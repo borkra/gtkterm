@@ -59,7 +59,6 @@
             <child>
               <object class="GtkFontDialogButton" id="cfg_terminal_font">
                 <property name="dialog">font_dialog</property>
-                <property name="font-desc">Sans 12</property>
                 <signal name="notify::font-desc" handler="read_font_button"/>
               <layout>
                 <property name="column">1</property>

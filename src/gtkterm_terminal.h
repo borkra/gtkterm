@@ -32,6 +32,7 @@
 #include <vte/vte.h>
 
 #include "gtkterm.h"
+#include "gtkterm_window.h"
 
 /**
  * @brief The typedef for mode in which the output of the terminal can be viewed.
