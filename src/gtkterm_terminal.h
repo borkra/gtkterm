@@ -54,26 +54,26 @@ typedef struct {
 	
 	bool block_cursor;					/**< Show a block shape cursor	*/
 	bool show_cursor;					/**< Show cursor in window. \todo This is not possible, so remove? */
-	char char_queue;            		/** character in queue			*/
-	bool echo;               			/** local echo 					*/
-	bool auto_lf;           			/** auto line feed				*/
-	bool auto_cr;           			/** auto return					*/
-	bool timestamp;						/** Show timestamp in output	*/
-	int delay;                  		/** end of char delay: in ms	*/
-	int rows;							/** Number of rows in terminal  */
-	int columns;						/** Number of cols in terminal  */
-	int scrollback;						/** Number of scrollback lines  */
-	int show_index;						/** Show index in output		*/
-	GtkTermTerminalView view_mode;		/** Mode to view output in		*/
-	int hex_chars;						/** Number of chars in hex mode	*/	
-	bool visual_bell;					/**	Visual bell					*/
+	char char_queue;            		/**< character in queue			*/
+	bool echo;               			/**< local echo 					*/
+	bool auto_lf;           			/**< auto line feed				*/
+	bool auto_cr;           			/**< auto return					*/
+	bool timestamp;						/**< Show timestamp in output	*/
+	int delay;                  		/**< end of char delay: in ms	*/
+	int rows;							/**< Number of rows in terminal  */
+	int columns;						/**< Number of cols in terminal  */
+	int scrollback;						/**< Number of scrollback lines  */
+	int show_index;						/**< Show index in output		*/
+	GtkTermTerminalView view_mode;		/**< Mode to view output in		*/
+	int hex_chars;						/**< Number of chars in hex mode	*/
+	bool visual_bell;					/**<	Visual bell					*/
 	bool esc_clear_screen;				/**< ESC key clears the screen	*/
 	bool disable_shortcuts;				/**< Keyboard shortcuts off		*/
 	int window_width;					/**< Saved window width, 0 = unset	*/
 	int window_height;					/**< Saved window height, 0 = unset	*/
 	GdkRGBA foreground_color;			/**< Terminal foreground color	*/
 	GdkRGBA background_color;			/**< Terminal background color   */
-	PangoFontDescription *font;			/** Terminal Font				*/
+	PangoFontDescription *font;			/**< Terminal Font				*/
 	char *default_file;              /**< File offered first when sending or saving */
 
 } term_config_t;
