@@ -60,7 +60,7 @@ struct _GtkTermWindow {
   GtkBox *statusbox;                    /**< Box for statusbar messages             */
   GtkBox *status_config;                /**< Displays the actual used configuration */
   GtkWidget *menubutton;                /**< Toolbar                                */
-  GMenuModel *toolmenu;                 /**< Menu                                   */
+  GtkPopover *context_menu;             /**< Right click menu of the terminal       */
   GtkScrolledWindow *scrolled_window;   /**< Make the terminal window scrolled      */
   GtkTermTerminal *terminal_window;     /**< The terminal window                    */
   GtkWidget *search_bar;                /**< Searchbar                              */
@@ -83,7 +83,6 @@ G_DEFINE_TYPE (GtkTermWindow, gtkterm_window, GTK_TYPE_APPLICATION_WINDOW)
 
 /** Internal functions            */
 static void gtkterm_window_update_statusbar (GtkTermWindow *, gpointer, gpointer, gpointer, gpointer);
-static void config_status_bar (GtkTermWindow *);
 static void update_statusbar (GtkTermWindow *, gpointer, gpointer, gpointer);
 void set_window_title (GtkTermWindow *, gpointer);
 
@@ -91,12 +90,11 @@ void set_window_title (GtkTermWindow *, gpointer);
 
 /** Serial signals                */
 static unsigned int signal_flags[] = {TIOCM_DTR, TIOCM_RTS, TIOCM_CTS, TIOCM_CD, TIOCM_DSR, TIOCM_RI};
-static char const *serial_signal[] = {"DTR", "RTS", "CTS", "CD", "DSR", "RI"};
 
-/** @brief A click on a signal in the status bar toggles it */
+/** @brief A click on DTR or RTS in the status bar toggles it */
 static void on_signal_clicked (GtkGestureClick *gesture, int n_press, double x, double y, gpointer user_data) {
-  GtkTermWindow *window = user_data;
   GtkWidget *label = gtk_event_controller_get_widget (GTK_EVENT_CONTROLLER (gesture));
+  GtkTermWindow *window = GTKTERM_WINDOW (gtk_widget_get_root (label));
 
   if (window->terminal_window != NULL)
     gtkterm_serial_port_set_signals (gtkterm_terminal_get_serial_port (window->terminal_window),
@@ -106,7 +104,7 @@ static void on_signal_clicked (GtkGestureClick *gesture, int n_press, double x, 
 /** @brief Send the bytes of a macro when its key is pressed */
 static gboolean on_macro_key_pressed (GtkEventControllerKey *controller, guint keyval, guint keycode,
                                       GdkModifierType state, gpointer user_data) {
-  GtkTermWindow *window = user_data;
+  GtkTermWindow *window = GTKTERM_WINDOW (gtk_event_controller_get_widget (GTK_EVENT_CONTROLLER (controller)));
   const macro_t *macro = gtkterm_macros_find (keyval, state);
 
   if (macro == NULL || window->terminal_window == NULL ||
@@ -124,49 +122,28 @@ static gboolean on_macro_key_pressed (GtkEventControllerKey *controller, guint k
 }
 
 /** @brief Right mouse button opens the edit menu */
-static void on_terminal_right_click (GtkGestureClick *gesture, int n_press, double x, double y, GtkPopover *popover) {
+static void on_terminal_right_click (GtkGestureClick *gesture, int n_press, double x, double y, gpointer user_data) {
+  GtkWidget *box = gtk_event_controller_get_widget (GTK_EVENT_CONTROLLER (gesture));
+  GtkTermWindow *window = GTKTERM_WINDOW (gtk_widget_get_root (box));
   GdkRectangle where = { x, y, 1, 1 };
 
-  gtk_popover_set_pointing_to (popover, &where);
-  gtk_popover_popup (popover);
-}
-
-static void on_terminal_destroyed (GtkWidget *terminal, GtkWidget *popover) {
-  gtk_widget_unparent (popover);
+  gtk_popover_set_pointing_to (window->context_menu, &where);
+  gtk_popover_popup (window->context_menu);
 }
 
 /** @brief The Menu key and Shift+F10 open the edit menu too */
 static gboolean on_terminal_menu_key (GtkEventControllerKey *controller, guint keyval, guint keycode,
-                                      GdkModifierType state, GtkPopover *popover) {
+                                      GdkModifierType state, gpointer user_data) {
+  GtkWidget *box = gtk_event_controller_get_widget (GTK_EVENT_CONTROLLER (controller));
+  GtkTermWindow *window = GTKTERM_WINDOW (gtk_widget_get_root (box));
+
   if (keyval != GDK_KEY_Menu && !(keyval == GDK_KEY_F10 && (state & GDK_SHIFT_MASK)))
     return FALSE;
 
-  gtk_popover_set_pointing_to (popover, NULL);
-  gtk_popover_popup (popover);
+  gtk_popover_set_pointing_to (window->context_menu, NULL);
+  gtk_popover_popup (window->context_menu);
 
   return TRUE;
-}
-
-/** @brief Add the context menu to the terminal */
-static void add_context_menu (GtkTermWindow *window) {
-  GtkWidget *terminal = GTK_WIDGET (window->terminal_window);
-  g_autoptr (GtkBuilder) builder = gtk_builder_new_from_resource ("/com/github/jeija/gtkterm/context_menu.ui");
-  GtkWidget *popover = GTK_WIDGET (gtk_builder_get_object (builder, "context_menu"));
-  GtkGesture *click = gtk_gesture_click_new ();
-  GtkEventController *keys = gtk_event_controller_key_new ();
-
-  gtk_widget_set_parent (popover, terminal);
-
-  gtk_gesture_single_set_button (GTK_GESTURE_SINGLE (click), GDK_BUTTON_SECONDARY);
-  g_signal_connect (click, "pressed", G_CALLBACK (on_terminal_right_click), popover);
-  gtk_widget_add_controller (terminal, GTK_EVENT_CONTROLLER (click));
-
-  /** Before the terminal, which would send the key to the port */
-  gtk_event_controller_set_propagation_phase (keys, GTK_PHASE_CAPTURE);
-  g_signal_connect (keys, "key-pressed", G_CALLBACK (on_terminal_menu_key), popover);
-  gtk_widget_add_controller (terminal, keys);
-
-  g_signal_connect (terminal, "destroy", G_CALLBACK (on_terminal_destroyed), popover);
 }
 
 static void on_selection_changed (VteTerminal *terminal, GtkTermWindow *window) {
@@ -200,7 +177,6 @@ void create_window (GApplication *app, GtkTermWindow *window) {
   window->search_bar = gtkterm_search_bar_new (GTK_WINDOW (window), VTE_TERMINAL (window->terminal_window));
   gtk_box_append (window->search_box, window->search_bar);
 
-  add_context_menu (window);
   g_signal_connect (window->terminal_window, "selection-changed", G_CALLBACK (on_selection_changed), window);
 
   apply_window_config (window);
@@ -289,17 +265,6 @@ void gtkterm_window_show_about (GtkTermWindow *window) {
   char *os_version;
   GString *s;
 
-  const char *authors[] = {
-    "Julien Schimtt", 
-    "Zach Davis", 
-    "Florian Euchner", 
-    "Stephan Enderlein",
-    "Kevin Picot",
-    "Jens Georg",
-    NULL};
-
-  const char *comments =  _("GTKTerm is a simple GTK+ terminal used to communicate with the serial port.");
-
   s = g_string_new ("");
 
   os_name = g_get_os_info (G_OS_INFO_KEY_NAME);
@@ -318,23 +283,16 @@ void gtkterm_window_show_about (GtkTermWindow *window) {
   g_string_append_printf (s, "\tGTK \t%d.%d.%d\n", gtk_get_major_version (),
                           gtk_get_minor_version (), gtk_get_micro_version ());
 
-  GdkTexture *logo = gdk_texture_new_from_resource ("/com/github/jeija/gtkterm/gtkterm_48x48.png");
+  g_autoptr (GtkBuilder) builder = gtk_builder_new_from_resource ("/com/github/jeija/gtkterm/about_dialog.ui");
+  GtkAboutDialog *dialog = GTK_ABOUT_DIALOG (gtk_builder_get_object (builder, "about_dialog"));
 
-  gtk_show_about_dialog (GTK_WINDOW (window),
-                         "program-name", "GTKTerm",
-                         "version", PACKAGE_VERSION,
-	                       "copyright", "Copyright © Julien Schimtt",
-	                       "license-type", GTK_LICENSE_LGPL_3_0, 
-	                       "website", "https://github.com/Jeija/gtkterm",
-	                       "website-label", "https://github.com/Jeija/gtkterm",
-                         "comments", "Program to demonstrate GTK functions.",
-                         "authors", authors,
-                         "logo-icon-name", "com.github.jeija.gtkterm",
-                         "title", "GTKTerm",
-                        "comments", comments,
-	                       "logo", logo,
-                         "system-information", s->str,
-                         NULL);
+  gtk_about_dialog_set_system_information (dialog, s->str);
+  gtk_window_set_transient_for (GTK_WINDOW (dialog), GTK_WINDOW (window));
+  gtk_window_present (GTK_WINDOW (dialog));
+
+  g_string_free (s, TRUE);
+  g_free (os_name);
+  g_free (os_version);
 }
 
 /**
@@ -357,50 +315,6 @@ static void gtkterm_window_set_signals (GtkTermWindow *window, unsigned int port
         else
             gtk_widget_set_sensitive (window->status_serial_signal[i], active);
     }
-}
-
-/**
- * @brief Set the statusbar with all relevant fields.
- * 
- * @param window The GtkTermWindow with the statusbar.
- * 
- */
-void config_status_bar (GtkTermWindow *window) {
-    GtkWidget *label;
-
-    /** Fields for the configuration and port */
-    for (int i = 0; i < 3; i++) {
-        label = gtk_label_new ("");
-        gtk_box_append (GTK_BOX (window->status_config), label);
-        gtk_widget_set_halign (GTK_WIDGET (label), GTK_ALIGN_START);
-        gtk_label_set_width_chars (GTK_LABEL(label), 25);
-        window->status_config_message[i] = label;
-    }
-
-    /** 
-     * Fill in the serial signals
-     * The signals are added at the statusbox so they can glide along when resizing the window
-     */
-    for (int i = 0; i < 6; i++) {
-        label = gtk_label_new (serial_signal[i]);
-        gtk_box_append (GTK_BOX (window->statusbox), label);
-        gtk_widget_set_sensitive (GTK_WIDGET (label), FALSE);
-        gtk_widget_set_halign (GTK_WIDGET (label), GTK_ALIGN_END);
-        window->status_serial_signal[i] = label;
-
-        if (i < 2) {
-            GtkGesture *click = gtk_gesture_click_new ();
-
-            gtk_widget_set_sensitive (label, TRUE);
-            gtk_widget_set_opacity (label, 0.3);
-            gtk_widget_set_cursor_from_name (label, "pointer");
-            g_signal_connect (click, "pressed", G_CALLBACK (on_signal_clicked), window);
-            gtk_widget_add_controller (label, GTK_EVENT_CONTROLLER (click));
-        }
-    }
-
-    window->status_message = gtk_label_new ("");
-    gtk_box_append (GTK_BOX (window->status_config), window->status_message);
 }
 
 /**
@@ -517,8 +431,6 @@ static void gtkterm_window_load_state (GtkTermWindow *window) {
  */
 static void gtkterm_window_init (GtkTermWindow *window) {
   
-  GtkWidget *popover;
-
   window->width = -1;
   window->height = -1;
   window->maximized = FALSE;
@@ -526,24 +438,15 @@ static void gtkterm_window_init (GtkTermWindow *window) {
 
   gtk_widget_init_template (GTK_WIDGET (window));
 
-  popover = gtk_popover_menu_new_from_model (window->toolmenu);
-  gtk_menu_button_set_popover (GTK_MENU_BUTTON (window->menubutton), popover);
-
   gtkterm_actions_add (window);
 
   window->hex_entry = gtkterm_hex_entry_new (window);
   gtk_box_append (window->hex_box, window->hex_entry);
   g_object_unref (window->hex_entry);
 
-  GtkEventController *macro_keys = gtk_event_controller_key_new ();
-  gtk_event_controller_set_propagation_phase (macro_keys, GTK_PHASE_CAPTURE);
-  g_signal_connect (macro_keys, "key-pressed", G_CALLBACK (on_macro_key_pressed), window);
-  gtk_widget_add_controller (GTK_WIDGET (window), macro_keys);
-
   /* 
    *  This means we have to do 'it by hand not from the UI' and store the GtkLabels for later use.
    */
-  config_status_bar (window);                               
 }
 
 /**
@@ -720,7 +623,27 @@ static void gtkterm_window_class_init (GtkTermWindowClass *class) {
   gtk_widget_class_set_template_from_resource (widget_class, "/com/github/jeija/gtkterm/gtkterm_main.ui");
   gtk_widget_class_bind_template_child (widget_class, GtkTermWindow, message);
   gtk_widget_class_bind_template_child (widget_class, GtkTermWindow, menubutton);
-  gtk_widget_class_bind_template_child (widget_class, GtkTermWindow, toolmenu);  
+  gtk_widget_class_bind_template_child (widget_class, GtkTermWindow, context_menu);
+
+  /** The labels of the status bar, kept in arrays */
+  for (int i = 0; i < 3; i++) {
+    g_autofree char *name = g_strdup_printf ("status_config_%d", i);
+
+    gtk_widget_class_bind_template_child_full (widget_class, name, FALSE,
+        G_STRUCT_OFFSET (GtkTermWindow, status_config_message) + i * sizeof (GtkWidget *));
+  }
+  for (int i = 0; i < SERIAL_SIGNALS; i++) {
+    g_autofree char *name = g_strdup_printf ("status_signal_%d", i);
+
+    gtk_widget_class_bind_template_child_full (widget_class, name, FALSE,
+        G_STRUCT_OFFSET (GtkTermWindow, status_serial_signal) + i * sizeof (GtkWidget *));
+  }
+  gtk_widget_class_bind_template_child (widget_class, GtkTermWindow, status_message);
+
+  gtk_widget_class_bind_template_callback (widget_class, on_signal_clicked);
+  gtk_widget_class_bind_template_callback (widget_class, on_terminal_right_click);
+  gtk_widget_class_bind_template_callback (widget_class, on_terminal_menu_key);
+  gtk_widget_class_bind_template_callback (widget_class, on_macro_key_pressed);
   gtk_widget_class_bind_template_child (widget_class, GtkTermWindow, infobar);
   gtk_widget_class_bind_template_child (widget_class, GtkTermWindow, scrolled_window);    
   gtk_widget_class_bind_template_child (widget_class, GtkTermWindow, statusbox); 

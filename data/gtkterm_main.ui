@@ -14,6 +14,7 @@
             <child>
               <object class="GtkMenuButton" id="menubutton">
                 <property name="icon-name">document-open</property>
+                <property name="menu-model">toolmenu</property>
               </object>
             </child>
             <child>
@@ -58,11 +59,35 @@
           </object>
         </child>
         <child>
-          <object class="GtkScrolledWindow" id="scrolled_window">
+          <object class="GtkBox" id="terminal_box">
+            <property name="orientation">vertical</property>
             <property name="vexpand">1</property>
-            <property name="focusable">1</property>
             <child>
-              <placeholder/>
+              <object class="GtkGestureClick">
+                <property name="button">3</property>
+                <signal name="pressed" handler="on_terminal_right_click"/>
+              </object>
+            </child>
+            <child>
+              <object class="GtkEventControllerKey">
+                <property name="propagation-phase">capture</property>
+                <signal name="key-pressed" handler="on_terminal_menu_key"/>
+              </object>
+            </child>
+          <child>
+            <object class="GtkScrolledWindow" id="scrolled_window">
+              <property name="vexpand">1</property>
+              <property name="focusable">1</property>
+              <child>
+                <placeholder/>
+              </child>
+            </object>
+          </child>
+            <child>
+              <object class="GtkPopoverMenu" id="context_menu">
+                <property name="menu-model">context_menu_model</property>
+                <property name="has-arrow">False</property>
+              </object>
             </child>
           </object>
         </child>
@@ -84,13 +109,127 @@
               <object class="GtkBox" id="status_config">
                 <property name="valign">center</property>
                 <property name="hexpand">1</property>                
+              <child>
+                <object class="GtkLabel" id="status_config_0">
+                  <property name="halign">start</property>
+                  <property name="width-chars">25</property>
+                </object>
+              </child>
+              <child>
+                <object class="GtkLabel" id="status_config_1">
+                  <property name="halign">start</property>
+                  <property name="width-chars">25</property>
+                </object>
+              </child>
+              <child>
+                <object class="GtkLabel" id="status_config_2">
+                  <property name="halign">start</property>
+                  <property name="width-chars">25</property>
+                </object>
+              </child>
+              <child>
+                <object class="GtkLabel" id="status_message">
+                </object>
+              </child>
               </object>
             </child>           
+            <child>
+              <object class="GtkLabel" id="status_signal_0">
+                <property name="label">DTR</property>
+                <property name="halign">end</property>
+                <property name="opacity">0.3</property>
+                <property name="cursor">
+                  <object class="GdkCursor">
+                    <property name="name">pointer</property>
+                  </object>
+                </property>
+                <child>
+                  <object class="GtkGestureClick">
+                    <signal name="pressed" handler="on_signal_clicked"/>
+                  </object>
+                </child>
+              </object>
+            </child>
+            <child>
+              <object class="GtkLabel" id="status_signal_1">
+                <property name="label">RTS</property>
+                <property name="halign">end</property>
+                <property name="opacity">0.3</property>
+                <property name="cursor">
+                  <object class="GdkCursor">
+                    <property name="name">pointer</property>
+                  </object>
+                </property>
+                <child>
+                  <object class="GtkGestureClick">
+                    <signal name="pressed" handler="on_signal_clicked"/>
+                  </object>
+                </child>
+              </object>
+            </child>
+            <child>
+              <object class="GtkLabel" id="status_signal_2">
+                <property name="label">CTS</property>
+                <property name="halign">end</property>
+                <property name="sensitive">0</property>
+              </object>
+            </child>
+            <child>
+              <object class="GtkLabel" id="status_signal_3">
+                <property name="label">CD</property>
+                <property name="halign">end</property>
+                <property name="sensitive">0</property>
+              </object>
+            </child>
+            <child>
+              <object class="GtkLabel" id="status_signal_4">
+                <property name="label">DSR</property>
+                <property name="halign">end</property>
+                <property name="sensitive">0</property>
+              </object>
+            </child>
+            <child>
+              <object class="GtkLabel" id="status_signal_5">
+                <property name="label">RI</property>
+                <property name="halign">end</property>
+                <property name="sensitive">0</property>
+              </object>
+            </child>
           </object>
         </child>
       </object>
     </child>
+    <child>
+      <object class="GtkEventControllerKey">
+        <property name="propagation-phase">capture</property>
+        <signal name="key-pressed" handler="on_macro_key_pressed"/>
+      </object>
+    </child>
   </template>
+  <menu id="context_menu_model">
+    <section>
+      <item>
+        <attribute name="label" translatable="yes">_Copy</attribute>
+        <attribute name="action">win.copy</attribute>
+      </item>
+      <item>
+        <attribute name="label" translatable="yes">_Paste</attribute>
+        <attribute name="action">win.paste</attribute>
+      </item>
+      <item>
+        <attribute name="label" translatable="yes">_Find</attribute>
+        <attribute name="action">win.find</attribute>
+      </item>
+    </section>
+    <section>
+      <item>
+        <attribute name="label" translatable="yes">Select _All</attribute>
+        <attribute name="action">win.select-all</attribute>
+      </item>
+    </section>
+  </menu>
+
+
   <menu id="toolmenu">
     <item>
       <attribute name="label">File1</attribute>

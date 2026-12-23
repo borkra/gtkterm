@@ -11,12 +11,13 @@
     <property name="comments">@RELEASE_DATE@
 
 GTKTerm is a simple GTK+ terminal used to communicate with the serial port.</property>
-    <property name="logo-icon-name">gtkterm</property>
+    <property name="logo">resource:///com/github/jeija/gtkterm/gtkterm_48x48.png</property>
     <property name="authors">Julien Schimtt
 Zach Davis
 Florian Euchner
 Stephan Enderlein
 Kevin Picot
+Jens Georg
 Boris Krasnovskiy</property>
   </object>
 </interface>

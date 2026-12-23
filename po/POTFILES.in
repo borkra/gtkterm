@@ -23,5 +23,4 @@ data/port_config_dialog.ui
 data/save_config_dialog.ui
 data/select_config_dialog.ui
 data/shortcuts_window.ui
-data/context_menu.ui
 data/hex_entry.ui

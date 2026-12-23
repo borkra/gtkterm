@@ -76,8 +76,13 @@ static void select_config (GtkTermWindow *window, const char *title, GCallback o
 	GtkWindow *dialog = GTK_WINDOW (gtk_builder_get_object (builder, "select_config_window"));
 	GtkListBox *list = GTK_LIST_BOX (gtk_builder_get_object (builder, "select_config_list"));
 
-	for (char **section = sections; *section != NULL; section++)
-		gtk_list_box_append (list, gtk_label_new (*section));
+	for (char **section = sections; *section != NULL; section++) {
+		g_autoptr (GtkBuilder) row_builder = gtk_builder_new_from_resource ("/com/github/jeija/gtkterm/config_row.ui");
+		GtkLabel *row = GTK_LABEL (gtk_builder_get_object (row_builder, "config_row"));
+
+		gtk_label_set_text (row, *section);
+		gtk_list_box_append (list, GTK_WIDGET (row));
+	}
 
 	g_object_set_data (G_OBJECT (dialog), "gtkterm-window", window);
 	gtk_window_set_title (dialog, title);
