@@ -47,7 +47,7 @@ typedef gssize (*GtkTermTxWriteFunc) (const char *data, gsize length, gpointer u
  */
 typedef struct {
 	gboolean text_mode;		/**< Line by line with pacing, else raw binary		*/
-	gboolean crlf_auto;		/**< Send \r\n for a bare \n (text mode)				*/
+	gboolean crlf_auto;		/**< Send CR LF for a bare LF (text mode)				*/
 	unsigned int line_delay;/**< Pause after each line in ms (text mode)		*/
 	int wait_char;			/**< Wait for this character after a line, -1 = off	*/
 

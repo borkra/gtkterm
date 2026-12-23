@@ -39,7 +39,15 @@ const GtkTermBaudrate gtkterm_baudrate_list[] = {
 const gsize gtkterm_baudrate_count = G_N_ELEMENTS(gtkterm_baudrate_list);
 const gboolean gtkterm_speed_t_is_sane = SPEED_T_IS_SANE;
 
-/** @brief bsearch() comparison of a rate against a table entry */
+/**
+ * @brief bsearch() comparison of a rate against a table entry
+ *
+ * @param key The rate searched for.
+ *
+ * @param elem The table entry.
+ *
+ * @return Negative, zero or positive, as the rate is lower, equal or higher.
+ */
 static int cmp_baud(const void *key, const void *elem)
 {
 	unsigned int k = *(const unsigned int *)key;
@@ -49,6 +57,10 @@ static int cmp_baud(const void *key, const void *elem)
 
 /**
  * @brief Return the Bxxxx selector for a rate, or B0 if it is not a standard rate.
+ *
+ * @param baud Rate in bit/s.
+ *
+ * @return The selector, or B0.
  */
 speed_t gtkterm_find_standard_baudrate(unsigned int baud)
 {
@@ -59,6 +71,10 @@ speed_t gtkterm_find_standard_baudrate(unsigned int baud)
 
 /**
  * @brief Return the 0-based index of a rate in the table, or -1 if not found.
+ *
+ * @param baud Rate in bit/s.
+ *
+ * @return The index, or -1.
  */
 int gtkterm_baudrate_find_index(unsigned int baud)
 {
@@ -69,6 +85,10 @@ int gtkterm_baudrate_find_index(unsigned int baud)
 
 /**
  * @brief Convert a speed_t value back to bit/s. Returns 0 if unknown.
+ *
+ * @param speed The Bxxxx selector.
+ *
+ * @return The rate in bit/s, or 0.
  */
 unsigned int gtkterm_speed_t_to_baud(speed_t speed)
 {

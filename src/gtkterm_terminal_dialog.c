@@ -52,7 +52,17 @@ static void read_font_button (GtkFontDialogButton *button, GParamSpec *pspec, Gt
 	vte_terminal_set_font (VTE_TERMINAL (terminal), conf->font);
 }
 
-/** @brief Switches between block and I-beam cursor */
+/**
+ * @brief Switches between block and I-beam cursor
+ *
+ * @param widget The switch.
+ *
+ * @param state TRUE for a block cursor.
+ *
+ * @param terminal The terminal.
+ *
+ * @return FALSE, so the switch updates its state.
+ */
 static gboolean cursor_block (GtkSwitch *widget, gboolean state, GtkTermTerminal *terminal) {
 	gtkterm_terminal_get_config (terminal)->block_cursor = state;
 	vte_terminal_set_cursor_shape (VTE_TERMINAL (terminal),
@@ -61,7 +71,15 @@ static gboolean cursor_block (GtkSwitch *widget, gboolean state, GtkTermTerminal
 	return FALSE;
 }
 
-/** @brief Applies the text color */
+/**
+ * @brief Applies the text color
+ *
+ * @param button The color button.
+ *
+ * @param pspec Not used.
+ *
+ * @param terminal The terminal.
+ */
 static void config_fg_color (GtkColorDialogButton *button, GParamSpec *pspec, GtkTermTerminal *terminal) {
 	term_config_t *conf = gtkterm_terminal_get_config (terminal);
 
@@ -69,7 +87,15 @@ static void config_fg_color (GtkColorDialogButton *button, GParamSpec *pspec, Gt
 	vte_terminal_set_color_foreground (VTE_TERMINAL (terminal), &conf->foreground_color);
 }
 
-/** @brief Applies the background color */
+/**
+ * @brief Applies the background color
+ *
+ * @param button The color button.
+ *
+ * @param pspec Not used.
+ *
+ * @param terminal The terminal.
+ */
 static void config_bg_color (GtkColorDialogButton *button, GParamSpec *pspec, GtkTermTerminal *terminal) {
 	term_config_t *conf = gtkterm_terminal_get_config (terminal);
 
@@ -77,7 +103,13 @@ static void config_bg_color (GtkColorDialogButton *button, GParamSpec *pspec, Gt
 	vte_terminal_set_color_background (VTE_TERMINAL (terminal), &conf->background_color);
 }
 
-/** @brief Applies the number of scrollback lines */
+/**
+ * @brief Applies the number of scrollback lines
+ *
+ * @param adjustment Value of the spin button.
+ *
+ * @param terminal The terminal.
+ */
 static void scrollback_set (GtkAdjustment *adjustment, GtkTermTerminal *terminal) {
 	term_config_t *conf = gtkterm_terminal_get_config (terminal);
 

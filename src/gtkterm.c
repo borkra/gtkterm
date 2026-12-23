@@ -87,6 +87,12 @@ static void on_gtkterm_quit (GSimpleAction *action,
 
 /**
  * @brief Start another GTKTerm, offered in the menu of the desktop shell.
+ *
+ * @param action Not used.
+ *
+ * @param parameter Not used.
+ *
+ * @param user_data Not used.
  */
 static void on_gtkterm_new_window (GSimpleAction *action, GVariant *parameter, gpointer user_data) {
   const char *argv[] = { "gtkterm", NULL };
@@ -307,11 +313,12 @@ static void gtkterm_class_init (GtkTermClass *class) {
 
 /**
  * @brief The main function
- * 
+ *
  * @param argc Number of cli arguments
- * 
+ *
  * @param argv The cli arguments
- * 
+ *
+ * @return The exit status of the application.
  */
 int main (int argc, char *argv[]) {
 	GtkApplication *app;

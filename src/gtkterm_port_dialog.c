@@ -34,11 +34,20 @@
  */
 typedef struct {
 	GtkTermTerminal *terminal;		/**< The terminal we configure				*/
-	GtkEditable *port_entry, *baud_entry, *wait_entry;
-	GtkDropDown *port, *baud, *parity, *bits, *stopbits, *flow;
-	GtkSpinButton *delay, *rts_before, *rts_after;
-	GtkCheckButton *wait_check;
-	GtkExpander *expander;
+	GtkEditable *port_entry,	/**< Free text for the device */
+		*baud_entry,	/**< Free text for the rate */
+		*wait_entry;	/**< Character to wait for */
+	GtkDropDown *port,	/**< Device of the port */
+		*baud,	/**< Baud rate list */
+		*parity,	/**< Parity list */
+		*bits,	/**< Data bits list */
+		*stopbits,	/**< Stop bits list */
+		*flow;	/**< Flow control list */
+	GtkSpinButton *delay,	/**< Delay at the end of a line */
+		*rts_before,	/**< RS485 time before sending */
+		*rts_after;	/**< RS485 time after sending */
+	GtkCheckButton *wait_check;	/**< Wait for a character instead of a delay */
+	GtkExpander *expander;	/**< Advanced settings */
 	gboolean no_ports;				/**< The port list only has a placeholder	*/
 
 } PortDialog;
@@ -46,11 +55,24 @@ typedef struct {
 /** The flow control list of the dialog has RTS/CTS before Xon/Xoff */
 static const unsigned int flow_order[] = { 0, 2, 1, 3 };
 
+/**
+ * @brief Find the state of the dialog a widget is in.
+ *
+ * @param widget A widget in the dialog.
+ *
+ * @return The state.
+ */
 static PortDialog *dialog_of (gpointer widget) {
 	return g_object_get_data (G_OBJECT (gtk_widget_get_root (GTK_WIDGET (widget))), "gtkterm-dialog");
 }
 
-/** @brief The last item of the port and baud lists is a free text entry */
+/**
+ * @brief The last item of the port and baud lists is a free text entry
+ *
+ * @param d The dialog.
+ *
+ * @param list The port or baud rate list.
+ */
 static void apply_custom_state (PortDialog *d, GtkDropDown *list) {
 	GtkEditable *entry = list == d->port ? d->port_entry : d->baud_entry;
 	guint n = g_list_model_get_n_items (gtk_drop_down_get_model (list));
@@ -70,6 +92,15 @@ static void apply_custom_state (PortDialog *d, GtkDropDown *list) {
 	gtk_widget_set_sensitive (GTK_WIDGET (entry), custom);
 }
 
+/**
+ * @brief Update the free text entry when the selection changes.
+ *
+ * @param list The port or baud rate list.
+ *
+ * @param pspec Not used.
+ *
+ * @param user_data Not used.
+ */
 static void on_dd_changed (GtkDropDown *list, GParamSpec *pspec, gpointer user_data) {
 	/** Also emitted while the dialog is being built */
 	PortDialog *d = gtk_widget_get_root (GTK_WIDGET (list)) != NULL ? dialog_of (list) : NULL;
@@ -78,6 +109,19 @@ static void on_dd_changed (GtkDropDown *list, GParamSpec *pspec, gpointer user_d
 		apply_custom_state (d, list);
 }
 
+/**
+ * @brief Accept only digits.
+ *
+ * @param editable The entry.
+ *
+ * @param text Text being inserted.
+ *
+ * @param length Length of the text.
+ *
+ * @param position Not used.
+ *
+ * @param user_data Not used.
+ */
 static void check_baud_input (GtkEditable *editable, const char *text, int length, int *position, gpointer user_data) {
 	for (int i = 0; i < length; i++) {
 		if (!g_ascii_isdigit (text[i])) {
@@ -87,6 +131,13 @@ static void check_baud_input (GtkEditable *editable, const char *text, int lengt
 	}
 }
 
+/**
+ * @brief Use either a wait character or a delay.
+ *
+ * @param button The wait character check box.
+ *
+ * @param user_data Not used.
+ */
 static void wait_char_toggled (GtkCheckButton *button, gpointer user_data) {
 	PortDialog *d = gtk_widget_get_root (GTK_WIDGET (button)) != NULL ? dialog_of (button) : NULL;
 
@@ -98,6 +149,13 @@ static void wait_char_toggled (GtkCheckButton *button, gpointer user_data) {
 	gtk_widget_set_sensitive (GTK_WIDGET (d->delay), !active);
 }
 
+/**
+ * @brief Apply the port settings and reopen the port.
+ *
+ * @param button The button.
+ *
+ * @param user_data Not used.
+ */
 static void on_port_ok_clicked (GtkButton *button, gpointer user_data) {
 	PortDialog *d = dialog_of (button);
 	port_config_t *port = gtkterm_terminal_get_port_config (d->terminal);
@@ -128,7 +186,13 @@ static void on_port_ok_clicked (GtkButton *button, gpointer user_data) {
 	gtk_window_destroy (GTK_WINDOW (gtk_widget_get_root (GTK_WIDGET (button))));
 }
 
-/** @brief Fill the port list and select the configured port */
+/**
+ * @brief Fill the port list and select the configured port
+ *
+ * @param d The dialog.
+ *
+ * @param current The configured port.
+ */
 static void setup_ports (PortDialog *d, const char *current) {
 	g_autoptr (GPtrArray) ports = gtkterm_port_list_find ();
 	GtkStringList *model = gtk_string_list_new (NULL);
@@ -161,7 +225,13 @@ static void setup_ports (PortDialog *d, const char *current) {
 	apply_custom_state (d, d->port);
 }
 
-/** @brief Fill the baud rate list and select the configured rate */
+/**
+ * @brief Fill the baud rate list and select the configured rate
+ *
+ * @param d The dialog.
+ *
+ * @param current The configured rate.
+ */
 static void setup_baudrates (PortDialog *d, unsigned int current) {
 	GtkStringList *model = gtk_string_list_new (NULL);
 	int index = gtkterm_baudrate_find_index (current);

@@ -42,11 +42,12 @@
 /* Device path patterns                                                */
 /* ------------------------------------------------------------------ */
 
+/** @brief Device name pattern of a serial driver */
 struct device_path {
-	const char    *pat;
-	unsigned long  major;
-	unsigned long  minor;
-	unsigned long  nminors;   /* 0 = no device number matching */
+	const char    *pat;	/**< Device name pattern */
+	unsigned long  major;	/**< Major number of the driver */
+	unsigned long  minor;	/**< First minor number */
+	unsigned long  nminors;   /**< 0 = no device number matching */
 };
 
 static const struct device_path default_device_paths[] =
@@ -61,6 +62,13 @@ static const struct device_path default_device_paths[] =
 /* Helpers                                                             */
 /* ------------------------------------------------------------------ */
 
+/**
+ * @brief Skip to the next white space.
+ *
+ * @param p Position in a string.
+ *
+ * @return Position of the white space or the end.
+ */
 static inline char *skip_word(char *p)
 {
 	while (*p && !isspace((unsigned char)*p))
@@ -68,6 +76,13 @@ static inline char *skip_word(char *p)
 	return p;
 }
 
+/**
+ * @brief Skip white space.
+ *
+ * @param p Position in a string.
+ *
+ * @return Position of the next word or the end.
+ */
 static inline char *skip_space(char *p)
 {
 	while (isspace((unsigned char)*p))
@@ -79,6 +94,11 @@ static inline char *skip_space(char *p)
 /* Enumerate device-path patterns from /proc/tty/drivers (Linux only) */
 /* ------------------------------------------------------------------ */
 
+/**
+ * @brief Get the device name patterns of the serial drivers.
+ *
+ * @return List ending with an empty entry, freed with free_device_paths().
+ */
 static const struct device_path *get_device_paths(void)
 {
 #ifdef __linux__
@@ -151,6 +171,11 @@ static const struct device_path *get_device_paths(void)
 	return default_device_paths;
 }
 
+/**
+ * @brief Free the list of get_device_paths().
+ *
+ * @param paths The list.
+ */
 static void free_device_paths(const struct device_path *paths)
 {
 	const struct device_path *dpp;
@@ -168,6 +193,13 @@ static void free_device_paths(const struct device_path *paths)
 /* Port sorting                                                        */
 /* ------------------------------------------------------------------ */
 
+/**
+ * @brief Rank a port, USB adapters come first.
+ *
+ * @param path Device name.
+ *
+ * @return Lower is listed earlier.
+ */
 static int port_priority(const char *path)
 {
 	if (strstr(path, "ttyACM")) return 0;
@@ -175,6 +207,15 @@ static int port_priority(const char *path)
 	return 2;
 }
 
+/**
+ * @brief Sort ports by rank, then by name with numbers in numeric order.
+ *
+ * @param a First device name.
+ *
+ * @param b Second device name.
+ *
+ * @return Negative, zero or positive.
+ */
 static int compare_seminum(const void *a, const void *b)
 {
 	const char    *sa = a, *sb = b;
@@ -206,6 +247,15 @@ static int compare_seminum(const void *a, const void *b)
 /* Accessibility check                                                 */
 /* ------------------------------------------------------------------ */
 
+/**
+ * @brief Check that a device can be used as serial port.
+ *
+ * @param path Device name.
+ *
+ * @param dp Driver the device should belong to.
+ *
+ * @return TRUE if it can.
+ */
 static int is_serial_port(const char *path, const struct device_path *dp)
 {
 	struct stat st;

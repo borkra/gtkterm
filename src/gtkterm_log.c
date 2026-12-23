@@ -32,6 +32,7 @@
 
 #include "gtkterm_log.h"
 
+/** @brief The log object */
 struct _GtkTermLog {
 	GObject parent_instance;
 
@@ -45,13 +46,23 @@ G_DEFINE_TYPE (GtkTermLog, gtkterm_log, G_TYPE_OBJECT)
 
 /**
  * @brief Create a new log object.
+ *
+ * @return The log object.
  */
 GtkTermLog *gtkterm_log_new (void) {
 
 	return g_object_new (GTKTERM_TYPE_LOG, NULL);
 }
 
-/** @brief Set a GError from errno */
+/**
+ * @brief Set a GError from errno
+ *
+ * @param error Return location.
+ *
+ * @param format Message with the file name and the reason.
+ *
+ * @param filename The file.
+ */
 static void gtkterm_log_set_error (GError **error, const char *format, const char *filename) {
 	int saved = errno;
 
@@ -64,6 +75,12 @@ static void gtkterm_log_set_error (GError **error, const char *format, const cha
  * A running log is closed first.
  *
  * @return FALSE if the file cannot be opened.
+ *
+ * @param self The log.
+ *
+ * @param filename File to write to.
+ *
+ * @param error Return location, or NULL.
  */
 gboolean gtkterm_log_start (GtkTermLog *self, const char *filename, GError **error) {
 	g_return_val_if_fail (filename != NULL && *filename != '\0', FALSE);
@@ -87,6 +104,8 @@ gboolean gtkterm_log_start (GtkTermLog *self, const char *filename, GError **err
 
 /**
  * @brief Stop logging and close the file.
+ *
+ * @param self The log.
  */
 void gtkterm_log_stop (GtkTermLog *self) {
 
@@ -99,6 +118,10 @@ void gtkterm_log_stop (GtkTermLog *self) {
  * @brief Truncate the running log.
  *
  * @return FALSE if the file cannot be reopened, logging is then stopped.
+ *
+ * @param self The log.
+ *
+ * @param error Return location, or NULL.
  */
 gboolean gtkterm_log_clear (GtkTermLog *self, GError **error) {
 
@@ -118,7 +141,13 @@ gboolean gtkterm_log_clear (GtkTermLog *self, GError **error) {
 	return TRUE;
 }
 
-/** @brief Pause or resume a running log */
+/**
+ * @brief Pause or resume a running log
+ *
+ * @param self The log.
+ *
+ * @param paused TRUE to pause.
+ */
 void gtkterm_log_set_paused (GtkTermLog *self, gboolean paused) {
 
 	self->paused = self->file != NULL && paused;
@@ -128,6 +157,14 @@ void gtkterm_log_set_paused (GtkTermLog *self, gboolean paused) {
  * @brief Add data to the log. Does nothing if not logging or paused.
  *
  * @return FALSE if writing fails, logging is then stopped.
+ *
+ * @param self The log.
+ *
+ * @param data The data.
+ *
+ * @param length Number of bytes.
+ *
+ * @param error Return location, or NULL.
  */
 gboolean gtkterm_log_write (GtkTermLog *self, const char *data, gsize length, GError **error) {
 
@@ -150,25 +187,47 @@ gboolean gtkterm_log_write (GtkTermLog *self, const char *data, gsize length, GE
 	return ok;
 }
 
-/** @brief TRUE while a log file is open */
+/**
+ * @brief TRUE while a log file is open
+ *
+ * @param self The log.
+ *
+ * @return TRUE if logging.
+ */
 gboolean gtkterm_log_is_open (GtkTermLog *self) {
 
 	return self->file != NULL;
 }
 
-/** @brief TRUE while the log is paused */
+/**
+ * @brief TRUE while the log is paused
+ *
+ * @param self The log.
+ *
+ * @return TRUE if paused.
+ */
 gboolean gtkterm_log_is_paused (GtkTermLog *self) {
 
 	return self->paused;
 }
 
-/** @brief The current or last used log file, or NULL */
+/**
+ * @brief The current or last used log file, or NULL
+ *
+ * @param self The log.
+ *
+ * @return The file name, or NULL.
+ */
 const char *gtkterm_log_get_filename (GtkTermLog *self) {
 
 	return self->filename;
 }
 
-/** @brief Close the file and free the name */
+/**
+ * @brief Close the file and free the name
+ *
+ * @param object The log.
+ */
 static void gtkterm_log_finalize (GObject *object) {
 	GtkTermLog *self = GTKTERM_LOG (object);
 
@@ -178,12 +237,20 @@ static void gtkterm_log_finalize (GObject *object) {
 	G_OBJECT_CLASS (gtkterm_log_parent_class)->finalize (object);
 }
 
-/** @brief Initializing the log class */
+/**
+ * @brief Initializing the log class
+ *
+ * @param class The class.
+ */
 static void gtkterm_log_class_init (GtkTermLogClass *class) {
 
 	G_OBJECT_CLASS (class)->finalize = gtkterm_log_finalize;
 }
 
-/** @brief A new log is not open */
+/**
+ * @brief A new log is not open
+ *
+ * @param self The log.
+ */
 static void gtkterm_log_init (GtkTermLog *self G_GNUC_UNUSED) {
 }

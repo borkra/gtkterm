@@ -44,6 +44,7 @@
 
 #include "gtkterm_tx_queue.h"
 
+/** @brief State of one file transfer */
 typedef struct {
 	guint8 *buffer;					/**< Ring buffer, too big for private data	*/
 	gsize head;						/**< Index of the next byte to send			*/
@@ -70,18 +71,21 @@ typedef struct {
 
 } GtkTermTxQueuePrivate;
 
+/** @brief The queue object */
 struct _GtkTermTxQueue {
 	GObject parent_instance;
 };
 
 G_DEFINE_TYPE_WITH_PRIVATE (GtkTermTxQueue, gtkterm_tx_queue, G_TYPE_OBJECT)
 
+/** @brief Properties of the queue */
 enum {
 	PROP_0,
 	PROP_BUSY,
 	N_PROPS
 };
 
+/** @brief Signals of the queue */
 enum {
 	SIGNAL_DATA_WRITTEN,
 	SIGNAL_PROGRESS,
@@ -183,6 +187,12 @@ void gtkterm_tx_queue_detach (GtkTermTxQueue *self) {
  * cannot interleave with the file.
  *
  * @return The number of bytes accepted.
+ *
+ * @param self The queue.
+ *
+ * @param data The data.
+ *
+ * @param length Number of bytes.
  */
 gsize gtkterm_tx_queue_send (GtkTermTxQueue *self, const char *data, gsize length) {
 	GtkTermTxQueuePrivate *priv = gtkterm_tx_queue_get_instance_private (self);
@@ -260,6 +270,12 @@ gboolean gtkterm_tx_queue_send_file (GtkTermTxQueue *self, const char *filename,
 
 /**
  * @brief Pass received data to the queue, which may be waiting for a character.
+ *
+ * @param self The queue.
+ *
+ * @param data The received data.
+ *
+ * @param length Number of bytes.
  */
 void gtkterm_tx_queue_data_received (GtkTermTxQueue *self, const char *data, gsize length) {
 	GtkTermTxQueuePrivate *priv = gtkterm_tx_queue_get_instance_private (self);
@@ -275,6 +291,10 @@ void gtkterm_tx_queue_data_received (GtkTermTxQueue *self, const char *data, gsi
 
 /**
  * @brief TRUE while a file is being sent.
+ *
+ * @param self The queue.
+ *
+ * @return TRUE if busy.
  */
 gboolean gtkterm_tx_queue_is_busy (GtkTermTxQueue *self) {
 	GtkTermTxQueuePrivate *priv = gtkterm_tx_queue_get_instance_private (self);
@@ -284,6 +304,10 @@ gboolean gtkterm_tx_queue_is_busy (GtkTermTxQueue *self) {
 
 /**
  * @brief Set the stall watchdog timeout in milliseconds.
+ *
+ * @param self The queue.
+ *
+ * @param timeout Time in milliseconds.
  */
 void gtkterm_tx_queue_set_stall_timeout (GtkTermTxQueue *self, unsigned int timeout) {
 	GtkTermTxQueuePrivate *priv = gtkterm_tx_queue_get_instance_private (self);
@@ -297,6 +321,8 @@ void gtkterm_tx_queue_set_stall_timeout (GtkTermTxQueue *self, unsigned int time
  * Text mode reads one line, so a pause happens only after that line is sent.
  *
  * @return The number of bytes read, 0 at end of file, -1 on a read error.
+ *
+ * @param self The queue.
  */
 static gssize gtkterm_tx_queue_fill (GtkTermTxQueue *self) {
 	GtkTermTxQueuePrivate *priv = gtkterm_tx_queue_get_instance_private (self);
@@ -329,7 +355,13 @@ static gssize gtkterm_tx_queue_fill (GtkTermTxQueue *self) {
 	return ferror (priv->file) ? -1 : (gssize) n;
 }
 
-/** @brief The delay after a line has passed */
+/**
+ * @brief The delay after a line has passed
+ *
+ * @param user_data The queue.
+ *
+ * @return G_SOURCE_REMOVE.
+ */
 static gboolean gtkterm_tx_queue_delay_done (gpointer user_data) {
 	GtkTermTxQueue *self = GTKTERM_TX_QUEUE (user_data);
 	GtkTermTxQueuePrivate *priv = gtkterm_tx_queue_get_instance_private (self);
@@ -344,7 +376,17 @@ static gboolean gtkterm_tx_queue_delay_done (gpointer user_data) {
 	return G_SOURCE_REMOVE;
 }
 
-/** @brief The port has room again */
+/**
+ * @brief The port has room again
+ *
+ * @param channel Not used.
+ *
+ * @param condition Not used.
+ *
+ * @param user_data Data given when the callback was connected.
+ *
+ * @return Whether to keep watching the port.
+ */
 static gboolean gtkterm_tx_queue_writable (GIOChannel *channel G_GNUC_UNUSED,
 											 GIOCondition condition G_GNUC_UNUSED, gpointer user_data) {
 	GtkTermTxQueue *self = GTKTERM_TX_QUEUE (user_data);
@@ -365,7 +407,13 @@ static gboolean gtkterm_tx_queue_writable (GIOChannel *channel G_GNUC_UNUSED,
 	return G_SOURCE_REMOVE;
 }
 
-/** @brief Nothing could be written for the stall timeout */
+/**
+ * @brief Nothing could be written for the stall timeout
+ *
+ * @param user_data The queue.
+ *
+ * @return G_SOURCE_REMOVE.
+ */
 static gboolean gtkterm_tx_queue_stalled (gpointer user_data) {
 	GtkTermTxQueue *self = GTKTERM_TX_QUEUE (user_data);
 	GtkTermTxQueuePrivate *priv = gtkterm_tx_queue_get_instance_private (self);
@@ -465,7 +513,17 @@ static void gtkterm_tx_queue_drain (GtkTermTxQueue *self) {
 	g_object_unref (self);
 }
 
-/** @brief Get a property of the queue */
+/**
+ * @brief Get a property of the queue
+ *
+ * @param object The queue.
+ *
+ * @param prop_id The property.
+ *
+ * @param value Return location.
+ *
+ * @param pspec Description of the property.
+ */
 static void gtkterm_tx_queue_get_property (GObject *object, unsigned int prop_id, GValue *value, GParamSpec *pspec) {
 
 	switch (prop_id) {
@@ -478,14 +536,22 @@ static void gtkterm_tx_queue_get_property (GObject *object, unsigned int prop_id
 	}
 }
 
-/** @brief Cancel the sources before the object goes away */
+/**
+ * @brief Cancel the sources before the object goes away
+ *
+ * @param object The queue.
+ */
 static void gtkterm_tx_queue_dispose (GObject *object) {
 
 	gtkterm_tx_queue_detach (GTKTERM_TX_QUEUE (object));
 	G_OBJECT_CLASS (gtkterm_tx_queue_parent_class)->dispose (object);
 }
 
-/** @brief Free the ring buffer */
+/**
+ * @brief Free the ring buffer
+ *
+ * @param object The queue.
+ */
 static void gtkterm_tx_queue_finalize (GObject *object) {
 	GtkTermTxQueuePrivate *priv = gtkterm_tx_queue_get_instance_private (GTKTERM_TX_QUEUE (object));
 
@@ -495,6 +561,8 @@ static void gtkterm_tx_queue_finalize (GObject *object) {
 
 /**
  * @brief Initializing the tx_queue class
+ *
+ * @param class The class.
  */
 static void gtkterm_tx_queue_class_init (GtkTermTxQueueClass *class) {
 	GObjectClass *object_class = G_OBJECT_CLASS (class);
@@ -524,6 +592,8 @@ static void gtkterm_tx_queue_class_init (GtkTermTxQueueClass *class) {
 
 /**
  * @brief Initialize a detached queue
+ *
+ * @param self The queue.
  */
 static void gtkterm_tx_queue_init (GtkTermTxQueue *self) {
 	GtkTermTxQueuePrivate *priv = gtkterm_tx_queue_get_instance_private (self);

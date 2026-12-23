@@ -50,11 +50,12 @@
 
 #define TIMESTAMP_SIZE 50
 
+/** @brief State needed to complete lines and add timestamps */
 typedef struct {
     char *buffer;								/**< The actual buffer										*/
 	size_t tail;								/**< The tail of the buffer									*/
 	GString *chunk;								/**< Processed data of the last call						*/
-	term_config_t *term_conf;
+	term_config_t *term_conf;	/**< Settings of the terminal */
 
 	bool lf_received;							/**< Reminder if we have a LF received						*/
 	bool cr_received;							/**< Reminder if we have a CR received						*/
@@ -65,15 +66,17 @@ typedef struct {
 
 	GtkTermSerialPort *serial_port;				/**< For connecting to the serial-data-received signals 	*/
 	GtkTermTerminal *terminal;					/**< For connecting to the vte-data-received signals 		*/
-	GError *error;
+	GError *error;	/**< Last error */
 
 } GtkTermBufferPrivate;
 
+/** @brief The buffer object */
 struct _GtkTermBuffer {
 	
     GObject parent_instance;
 };
 
+/** @brief Class of the buffer */
 struct _GtkTermBufferClass {
 
     GObjectClass parent_class;
@@ -81,6 +84,7 @@ struct _GtkTermBufferClass {
 
 G_DEFINE_TYPE_WITH_PRIVATE (GtkTermBuffer, gtkterm_buffer, G_TYPE_OBJECT)
 
+/** @brief Signals of the buffer */
 enum { 
 	PROP_0, 
 	PROP_SERIAL_PORT,
@@ -98,9 +102,14 @@ static void gtkterm_buffer_append (GtkTermBuffer *, const char *, size_t);
 
 /**
  * @brief Create a new buffer object
- * 
+ *
  * @return The buffer object.
- * 
+ *
+ * @param serial_port The port which delivers the data.
+ *
+ * @param terminal The terminal which shows the data.
+ *
+ * @param term_conf Settings of the terminal.
  */
 GtkTermBuffer *gtkterm_buffer_new (GtkTermSerialPort * serial_port, GtkTermTerminal *terminal, term_config_t *term_conf) {
 
@@ -270,6 +279,7 @@ static void gtkterm_buffer_init (GtkTermBuffer *self) {
  *
  * @param user_data The buffer.
  *
+ * @return Result of the operation.
  */
 static GtkTermBufferState gtkterm_buffer_add_data (GObject *object, gpointer data, gpointer user_data) {
     GtkTermBuffer *self = GTKTERM_BUFFER(user_data);
@@ -323,6 +333,12 @@ static GtkTermBufferState gtkterm_buffer_add_data (GObject *object, gpointer dat
 
 /**
  * @brief Store data, dropping the oldest when the buffer is full.
+ *
+ * @param self The buffer.
+ *
+ * @param data The data to store.
+ *
+ * @param length Number of bytes.
  */
 static void gtkterm_buffer_append (GtkTermBuffer *self, const char *data, size_t length) {
     GtkTermBufferPrivate *priv = gtkterm_buffer_get_instance_private (self);

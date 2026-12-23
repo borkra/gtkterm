@@ -69,9 +69,9 @@ struct _GtkTermWindow {
   GtkWidget *hex_entry;                 /**< Hexadecimal send line                  */
   unsigned int status_source;           /**< Removes the temporary status message   */
   GActionGroup *action_group;           /**< Window action group                    */
-  GtkWidget *status_config_message[3];
-  GtkWidget *status_serial_signal[SERIAL_SIGNALS];  
-  GtkWidget *status_message;
+  GtkWidget *status_config_message[3];	/**< Status bar: section, port and state */
+  GtkWidget *status_serial_signal[SERIAL_SIGNALS];	/**< Status bar: the signal lines */
+  GtkWidget *status_message;	/**< Status bar: temporary message */
 
   int width;                            /**< Window width                           */
   int height;                           /**< Window height                          */
@@ -91,7 +91,19 @@ void set_window_title (GtkTermWindow *, gpointer);
 /** Serial signals                */
 static unsigned int signal_flags[] = {TIOCM_DTR, TIOCM_RTS, TIOCM_CTS, TIOCM_CD, TIOCM_DSR, TIOCM_RI};
 
-/** @brief A click on DTR or RTS in the status bar toggles it */
+/**
+ * @brief A click on DTR or RTS in the status bar toggles it
+ *
+ * @param gesture The click gesture.
+ *
+ * @param n_press Not used.
+ *
+ * @param x Not used.
+ *
+ * @param y Not used.
+ *
+ * @param user_data Not used.
+ */
 static void on_signal_clicked (GtkGestureClick *gesture, int n_press, double x, double y, gpointer user_data) {
   GtkWidget *label = gtk_event_controller_get_widget (GTK_EVENT_CONTROLLER (gesture));
   GtkTermWindow *window = GTKTERM_WINDOW (gtk_widget_get_root (label));
@@ -101,7 +113,21 @@ static void on_signal_clicked (GtkGestureClick *gesture, int n_press, double x, 
                                      label == window->status_serial_signal[1] ? 1 : 0);
 }
 
-/** @brief Send the bytes of a macro when its key is pressed */
+/**
+ * @brief Send the bytes of a macro when its key is pressed
+ *
+ * @param controller The key controller.
+ *
+ * @param keyval The key.
+ *
+ * @param keycode Not used.
+ *
+ * @param state Modifiers held down.
+ *
+ * @param user_data Not used.
+ *
+ * @return TRUE if a macro was sent.
+ */
 static gboolean on_macro_key_pressed (GtkEventControllerKey *controller, guint keyval, guint keycode,
                                       GdkModifierType state, gpointer user_data) {
   GtkTermWindow *window = GTKTERM_WINDOW (gtk_event_controller_get_widget (GTK_EVENT_CONTROLLER (controller)));
@@ -121,7 +147,19 @@ static gboolean on_macro_key_pressed (GtkEventControllerKey *controller, guint k
   return TRUE;
 }
 
-/** @brief Right mouse button opens the edit menu */
+/**
+ * @brief Right mouse button opens the edit menu
+ *
+ * @param gesture The click gesture.
+ *
+ * @param n_press Not used.
+ *
+ * @param x Pointer position.
+ *
+ * @param y Pointer position.
+ *
+ * @param user_data Not used.
+ */
 static void on_terminal_right_click (GtkGestureClick *gesture, int n_press, double x, double y, gpointer user_data) {
   GtkWidget *box = gtk_event_controller_get_widget (GTK_EVENT_CONTROLLER (gesture));
   GtkTermWindow *window = GTKTERM_WINDOW (gtk_widget_get_root (box));
@@ -131,7 +169,21 @@ static void on_terminal_right_click (GtkGestureClick *gesture, int n_press, doub
   gtk_popover_popup (window->context_menu);
 }
 
-/** @brief The Menu key and Shift+F10 open the edit menu too */
+/**
+ * @brief The Menu key and Shift+F10 open the edit menu too
+ *
+ * @param controller The key controller.
+ *
+ * @param keyval The key.
+ *
+ * @param keycode Not used.
+ *
+ * @param state Modifiers held down.
+ *
+ * @param user_data Not used.
+ *
+ * @return TRUE if the menu was opened.
+ */
 static gboolean on_terminal_menu_key (GtkEventControllerKey *controller, guint keyval, guint keycode,
                                       GdkModifierType state, gpointer user_data) {
   GtkWidget *box = gtk_event_controller_get_widget (GTK_EVENT_CONTROLLER (controller));
@@ -146,13 +198,24 @@ static gboolean on_terminal_menu_key (GtkEventControllerKey *controller, guint k
   return TRUE;
 }
 
+/**
+ * @brief Enable "copy" only while text is selected.
+ *
+ * @param terminal The terminal.
+ *
+ * @param window The main window.
+ */
 static void on_selection_changed (VteTerminal *terminal, GtkTermWindow *window) {
   GAction *copy = g_action_map_lookup_action (G_ACTION_MAP (window), "copy");
 
   g_simple_action_set_enabled (G_SIMPLE_ACTION (copy), vte_terminal_get_has_selection (terminal));
 }
 
-/** @brief Apply the parts of a configuration which belong to the window */
+/**
+ * @brief Apply the parts of a configuration which belong to the window
+ *
+ * @param window The main window.
+ */
 static void apply_window_config (GtkTermWindow *window) {
   term_config_t *conf = gtkterm_terminal_get_config (window->terminal_window);
 
@@ -175,7 +238,13 @@ static void apply_window_config (GtkTermWindow *window) {
   gtkterm_actions_update (window);
 }
 
-/** \todo remove and set it with properties. */
+/**
+ * \todo remove and set it with properties.
+ *
+ * @param app The application.
+ *
+ * @param window The window.
+ */
 void create_window (GApplication *app, GtkTermWindow *window) {
   /**
    * Create a new terminal window and send section and keyfile as parameter
@@ -195,18 +264,44 @@ void create_window (GApplication *app, GtkTermWindow *window) {
   gtk_widget_grab_focus (GTK_WIDGET (window->terminal_window));
 }
 
+/**
+ * @brief Get the terminal of the window.
+ *
+ * @param window The main window.
+ *
+ * @return The terminal.
+ */
 GtkTermTerminal *gtkterm_window_get_terminal (GtkTermWindow *window) {
   return window->terminal_window;
 }
 
+/**
+ * @brief Show or hide the search bar.
+ *
+ * @param window The main window.
+ */
 void gtkterm_window_toggle_search (GtkTermWindow *window) {
   gtkterm_search_bar_toggle (window->search_bar);
 }
 
+/**
+ * @brief Show or hide the line to send hex data.
+ *
+ * @param window The main window.
+ *
+ * @param show TRUE to show it.
+ */
 void gtkterm_window_show_hex_entry (GtkTermWindow *window, gboolean show) {
   gtk_widget_set_visible (window->hex_entry, show);
 }
 
+/**
+ * @brief Remove the message from the status bar.
+ *
+ * @param user_data The main window.
+ *
+ * @return G_SOURCE_REMOVE.
+ */
 static gboolean clear_status (gpointer user_data) {
   GtkTermWindow *window = user_data;
 
@@ -218,6 +313,10 @@ static gboolean clear_status (gpointer user_data) {
 
 /**
  * @brief Show a message in the status bar for a moment.
+ *
+ * @param window The main window.
+ *
+ * @param message The text.
  */
 void gtkterm_window_show_status (GtkTermWindow *window, const char *message) {
   gtk_label_set_text (GTK_LABEL (window->status_message), message);
@@ -227,6 +326,10 @@ void gtkterm_window_show_status (GtkTermWindow *window, const char *message) {
 
 /**
  * @brief Switch to another configuration.
+ *
+ * @param window The main window.
+ *
+ * @param section Name of the configuration.
  */
 void gtkterm_window_load_section (GtkTermWindow *window, const char *section) {
   gtkterm_terminal_load_section (window->terminal_window, section);
@@ -235,6 +338,10 @@ void gtkterm_window_load_section (GtkTermWindow *window, const char *section) {
 
 /**
  * @brief Save the settings and the window size as a configuration.
+ *
+ * @param window The main window.
+ *
+ * @param section Name of the configuration.
  */
 void gtkterm_window_save_section (GtkTermWindow *window, const char *section) {
   term_config_t *conf = gtkterm_terminal_get_config (window->terminal_window);
@@ -396,7 +503,13 @@ static void gtkterm_window_update_statusbar (GtkTermWindow *window, gpointer sec
   update_statusbar (window, section, serial_config_string, serial_status);
 }
 
-/** To be implemented */
+/**
+ * To be implemented
+ *
+ * @param widget The button.
+ *
+ * @param window The main window.
+ */
 static void clicked_cb (GtkWidget *widget, GtkTermWindow *window) {
 
   gtk_widget_hide (window->infobar);

@@ -74,6 +74,7 @@ const char GtkTermSerialPortStateString [][DEFAULT_STRING_LEN] = {
 	"Error"
 };
 
+/** @brief State of the serial port */
 typedef struct {
 	GUdevClient *udev_client;			/**< The udev client for monitoring the device status 	*/
 	GtkTermSleepMonitor *sleep_monitor;	/**< Reports suspend and resume							*/
@@ -91,20 +92,23 @@ typedef struct {
     int port_fd;						/**< The port file descriptor							*/
 	int control_signals;				/**< The last serial signals (updated from the timeout)	*/
 	GtkTermSerialPortState port_status;	/**< State of the serial port							*/
-	GError *port_error;					//*< Last error detected on the port					*/
+	GError *port_error;					/**< Last error detected on the port					*/
 
 } GtkTermSerialPortPrivate;
 
+/** @brief The serial port object */
 struct _GtkTermSerialPort {
     GObject parent_instance;
 };
 
+/** @brief Class of the serial port */
 struct _GtkTermSerialPortClass {
     GObjectClass parent_class;
 };
 
 G_DEFINE_TYPE_WITH_PRIVATE (GtkTermSerialPort, gtkterm_serial_port, G_TYPE_OBJECT)
 
+/** @brief Properties of the serial port */
 enum { 
 	PROP_0, 
 	PROP_PORT_CONFIG,
@@ -243,6 +247,11 @@ void gtkterm_serial_port_event_udev(GUdevClient *client, const char *action, GUd
 	gtkterm_serial_port_handle (self, action);
 }
 
+/**
+ * @brief Watch udev for the device and open the port if it exists.
+ *
+ * @param self The serial port.
+ */
 extern void gtkterm_serial_port_device_monitor (GtkTermSerialPort *self) {
     GtkTermSerialPortPrivate *priv = gtkterm_serial_port_get_instance_private (self);	
 	const char *const subsystems[] = {NULL, NULL};
@@ -263,6 +272,13 @@ extern void gtkterm_serial_port_device_monitor (GtkTermSerialPort *self) {
 	g_signal_connect(G_OBJECT(priv->udev_client), "uevent", G_CALLBACK(gtkterm_serial_port_event_udev), self);
 }
 
+/**
+ * @brief Set the terminal attributes from the port settings.
+ *
+ * @param self The serial port.
+ *
+ * @param termios_p Attributes to change.
+ */
 static void gtkterm_serial_port_config (GtkTermSerialPort *self,
                                     struct termios *termios_p) {
     GtkTermSerialPortPrivate *priv = gtkterm_serial_port_get_instance_private (self);

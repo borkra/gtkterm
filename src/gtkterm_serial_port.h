@@ -30,12 +30,14 @@
 #include <stdbool.h>
 #include "gtkterm_tx_queue.h"
 
+/** @brief State of the port */
 typedef enum {
 	GTKTERM_SERIAL_PORT_OPEN,
 	GTKTERM_SERIAL_PORT_CLOSE
 	
 } GtkTermSerialPortStatus;
 
+/** @brief Parity of a character */
 typedef enum {
 	GTKTERM_SERIAL_PORT_PARITY_NONE,	
 	GTKTERM_SERIAL_PORT_PARITY_EVEN,
@@ -43,6 +45,7 @@ typedef enum {
 
 } GtkTermSerialPortParity;
 
+/** @brief Flow control of the line */
 typedef enum {
 	GTKTERM_SERIAL_PORT_FLOWCONTROL_NONE,	
 	GTKTERM_SERIAL_PORT_FLOWCONTROL_XON_XOFF,
@@ -51,6 +54,7 @@ typedef enum {
 
 } GtkTermSerialPortFlowControl;
 
+/** @brief Signal lines of the port */
 typedef enum {
     GTKTERM_SERIAL_PORT_CONNECTED,
     GTKTERM_SERIAL_PORT_DISCONNECTED,
@@ -64,7 +68,7 @@ typedef enum {
  */
 typedef struct {
 
-	char *port;
+	char *port;	/**< Device of the port */
 	long int baudrate;              			/**< 300 - 600 - 1200 - ... - 2000000 								*/
 	int bits;                   				/**< 5 - 6 - 7 - 8													*/
 	int stopbits;                   			/**< 1 - 2															*/

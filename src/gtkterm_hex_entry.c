@@ -32,12 +32,17 @@
  * @brief State of the entry, attached to its widget.
  */
 typedef struct {
-	GtkTermWindow *window;
+	GtkTermWindow *window;	/**< The window it belongs to */
 	GPtrArray *history;				/**< Sent lines, oldest first				*/
 	guint position;					/**< Shown line, history->len for a new one	*/
 
 } HexEntry;
 
+/**
+ * @brief Free the state of a hex entry.
+ *
+ * @param data Data given when the callback was connected.
+ */
 static void hex_entry_free (gpointer data) {
 	HexEntry *h = data;
 
@@ -45,12 +50,24 @@ static void hex_entry_free (gpointer data) {
 	g_free (h);
 }
 
-/** @brief The state of the box the entry is in */
+/**
+ * @brief The state of the box the entry is in
+ *
+ * @param entry The entry.
+ *
+ * @return The state.
+ */
 static HexEntry *hex_entry_of (GtkWidget *entry) {
 	return g_object_get_data (G_OBJECT (gtk_widget_get_parent (entry)), "gtkterm-hex");
 }
 
-/** @brief Send the line, bytes are separated by spaces or semicolons */
+/**
+ * @brief Send the line, bytes are separated by spaces or semicolons
+ *
+ * @param entry The entry.
+ *
+ * @param user_data Not used.
+ */
 static void on_hex_activate (GtkEntry *entry, gpointer user_data) {
 	HexEntry *h = hex_entry_of (GTK_WIDGET (entry));
 	const char *text = gtk_editable_get_text (GTK_EDITABLE (entry));
@@ -93,7 +110,21 @@ static void on_hex_activate (GtkEntry *entry, gpointer user_data) {
 	gtkterm_window_show_status (h->window, message);
 }
 
-/** @brief Walk through the history with the arrow keys */
+/**
+ * @brief Walk through the history with the arrow keys
+ *
+ * @param controller The key controller.
+ *
+ * @param keyval The key.
+ *
+ * @param keycode Not used.
+ *
+ * @param state Not used.
+ *
+ * @param user_data Not used.
+ *
+ * @return TRUE if the key was handled.
+ */
 static gboolean on_hex_key_pressed (GtkEventControllerKey *controller, guint keyval, guint keycode,
 									GdkModifierType state, gpointer user_data) {
 	GtkWidget *entry = gtk_event_controller_get_widget (GTK_EVENT_CONTROLLER (controller));

@@ -43,12 +43,24 @@ typedef struct {
 
 } GtkTermSearch;
 
+/**
+ * @brief Find the state of the search bar a widget is in.
+ *
+ * @param widget The bar or a widget in it.
+ *
+ * @return The state.
+ */
 static GtkTermSearch *search_of (gpointer widget) {
 	GtkWidget *bar = GTK_IS_SEARCH_BAR (widget) ? widget : gtk_widget_get_ancestor (widget, GTK_TYPE_SEARCH_BAR);
 
 	return g_object_get_data (G_OBJECT (bar), "gtkterm-search");
 }
 
+/**
+ * @brief Free the state of a search bar.
+ *
+ * @param data Data given when the callback was connected.
+ */
 static void search_free (gpointer data) {
 	GtkTermSearch *search = data;
 
@@ -56,7 +68,13 @@ static void search_free (gpointer data) {
 	g_free (search);
 }
 
-/** @brief Run the search in one direction */
+/**
+ * @brief Run the search in one direction
+ *
+ * @param search The search state.
+ *
+ * @param backwards TRUE to search towards older data.
+ */
 static void search_find (GtkTermSearch *search, gboolean backwards) {
 	if (search->regex == NULL) {
 		g_autofree char *pattern = g_regex_escape_string (gtk_editable_get_text (search->entry), -1);
@@ -83,6 +101,11 @@ static void search_find (GtkTermSearch *search, gboolean backwards) {
 		vte_terminal_search_find_next (search->terminal);
 }
 
+/**
+ * @brief Forget the pattern and update the buttons when the text changes.
+ *
+ * @param entry The entry.
+ */
 static void entry_changed_callback (GtkEditable *entry) {
 	GtkTermSearch *search = search_of (entry);
 	gboolean has_text = *gtk_editable_get_text (entry) != '\0';
@@ -92,12 +115,22 @@ static void entry_changed_callback (GtkEditable *entry) {
 	gtk_widget_set_sensitive (search->next, has_text);
 }
 
+/**
+ * @brief Search in the direction of the button.
+ *
+ * @param button The button.
+ */
 static void search_direction_cb (GtkButton *button) {
 	GtkTermSearch *search = search_of (button);
 
 	search_find (search, GTK_WIDGET (button) == search->previous);
 }
 
+/**
+ * @brief Close the search bar.
+ *
+ * @param search The search state.
+ */
 static void search_hide (GtkTermSearch *search) {
 	gtk_widget_set_visible (GTK_WIDGET (search->bar), FALSE);
 	gtk_search_bar_set_search_mode (search->bar, FALSE);
@@ -106,6 +139,21 @@ static void search_hide (GtkTermSearch *search) {
 	gtk_widget_grab_focus (GTK_WIDGET (search->terminal));
 }
 
+/**
+ * @brief Handle Escape and Enter in the search entry.
+ *
+ * @param controller The key controller.
+ *
+ * @param keyval The key.
+ *
+ * @param keycode Not used.
+ *
+ * @param state Modifiers held down.
+ *
+ * @param user_data Not used.
+ *
+ * @return TRUE if the key was handled.
+ */
 static gboolean entry_key_press_cb (GtkEventControllerKey *controller, guint keyval, guint keycode,
 									GdkModifierType state, gpointer user_data) {
 	GtkTermSearch *search = search_of (gtk_event_controller_get_widget (GTK_EVENT_CONTROLLER (controller)));

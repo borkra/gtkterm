@@ -57,6 +57,10 @@ static const struct {
  * @brief Register or remove the keyboard shortcuts.
  *
  * Without shortcuts all keys reach the terminal.
+ *
+ * @param app The application.
+ *
+ * @param enabled TRUE to register the shortcuts.
  */
 void gtkterm_actions_set_accels (GtkApplication *app, gboolean enabled) {
 	for (guint i = 0; i < G_N_ELEMENTS (accels); i++) {
@@ -235,21 +239,43 @@ static const GActionEntry entries[] = {
 
 /**
  * @brief Add the actions to the window, as "win.<name>".
+ *
+ * @param window The window.
  */
 void gtkterm_actions_add (GtkTermWindow *window) {
 	g_action_map_add_action_entries (G_ACTION_MAP (window), entries, G_N_ELEMENTS (entries), window);
 }
 
+/**
+ * @brief Find an action of the window.
+ *
+ * @param window The window.
+ *
+ * @param name Name of the action.
+ *
+ * @return The action.
+ */
 static GSimpleAction *lookup (GtkTermWindow *window, const char *name) {
 	return G_SIMPLE_ACTION (g_action_map_lookup_action (G_ACTION_MAP (window), name));
 }
 
+/**
+ * @brief Set the state of a toggle action.
+ *
+ * @param window The window.
+ *
+ * @param name Name of the action.
+ *
+ * @param value The new state.
+ */
 static void set_boolean (GtkTermWindow *window, const char *name, gboolean value) {
 	g_simple_action_set_state (lookup (window, name), g_variant_new_boolean (value));
 }
 
 /**
  * @brief Make the menu reflect the settings of the terminal.
+ *
+ * @param window The window.
  */
 void gtkterm_actions_update (GtkTermWindow *window) {
 	GtkTermTerminal *terminal = TERMINAL (window);

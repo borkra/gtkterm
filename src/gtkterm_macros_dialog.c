@@ -31,16 +31,32 @@
  * @brief Widgets of one macro editor, attached to its window.
  */
 typedef struct {
-	GtkWindow *window;
-	GtkListBox *list;
+	GtkWindow *window;	/**< The window it belongs to */
+	GtkListBox *list;	/**< Rows of the macros */
 	GtkEventController *capture;	/**< Active while waiting for a shortcut	*/
 
 } MacroDialog;
 
+/**
+ * @brief Find the state of the dialog a widget is in.
+ *
+ * @param widget A widget in the dialog.
+ *
+ * @return The state.
+ */
 static MacroDialog *dialog_of (gpointer widget) {
 	return g_object_get_data (G_OBJECT (gtk_widget_get_root (GTK_WIDGET (widget))), "gtkterm-dialog");
 }
 
+/**
+ * @brief Add a macro to the list.
+ *
+ * @param d The dialog.
+ *
+ * @param shortcut Name of the key.
+ *
+ * @param action Text to send.
+ */
 static void append_row (MacroDialog *d, const char *shortcut, const char *action) {
 	g_autoptr (GtkBuilder) builder = gtk_builder_new_from_resource ("/com/github/jeija/gtkterm/macro_row.ui");
 	GtkWidget *row = GTK_WIDGET (gtk_builder_get_object (builder, "macro_row"));
@@ -50,6 +66,13 @@ static void append_row (MacroDialog *d, const char *shortcut, const char *action
 	gtk_list_box_append (d->list, row);
 }
 
+/**
+ * @brief Add an empty macro and select it.
+ *
+ * @param button The button.
+ *
+ * @param user_data Not used.
+ */
 static void Add_shortcut (GtkButton *button, gpointer user_data) {
 	MacroDialog *d = dialog_of (button);
 	int n = 0;
@@ -60,6 +83,13 @@ static void Add_shortcut (GtkButton *button, gpointer user_data) {
 	gtk_list_box_select_row (d->list, gtk_list_box_get_row_at_index (d->list, n - 1));
 }
 
+/**
+ * @brief Remove the selected macro.
+ *
+ * @param button The button.
+ *
+ * @param user_data Not used.
+ */
 static void Delete_shortcut (GtkButton *button, gpointer user_data) {
 	MacroDialog *d = dialog_of (button);
 	GtkListBoxRow *row = gtk_list_box_get_selected_row (d->list);
@@ -68,6 +98,21 @@ static void Delete_shortcut (GtkButton *button, gpointer user_data) {
 		gtk_list_box_remove (d->list, GTK_WIDGET (row));
 }
 
+/**
+ * @brief Use the pressed key as shortcut of the selected macro.
+ *
+ * @param controller Not used.
+ *
+ * @param keyval The key.
+ *
+ * @param keycode Not used.
+ *
+ * @param state Modifiers held down.
+ *
+ * @param d The dialog.
+ *
+ * @return FALSE for a modifier, which is passed on.
+ */
 static gboolean key_capture_pressed (GtkEventControllerKey *controller, guint keyval, guint keycode,
 									 GdkModifierType state, MacroDialog *d) {
 	/** Wait for a key which is not a modifier */
@@ -91,6 +136,13 @@ static gboolean key_capture_pressed (GtkEventControllerKey *controller, guint ke
 	return TRUE;
 }
 
+/**
+ * @brief Wait for the next key press.
+ *
+ * @param button The button.
+ *
+ * @param user_data Not used.
+ */
 static void Capture_shortcut (GtkButton *button, gpointer user_data) {
 	MacroDialog *d = dialog_of (button);
 
@@ -103,6 +155,13 @@ static void Capture_shortcut (GtkButton *button, gpointer user_data) {
 	gtk_widget_add_controller (GTK_WIDGET (d->window), d->capture);
 }
 
+/**
+ * @brief Explain the format of the action field.
+ *
+ * @param button The button.
+ *
+ * @param user_data Not used.
+ */
 static void Help_screen (GtkButton *button, gpointer user_data) {
 	GtkAlertDialog *dialog = gtk_alert_dialog_new ("%s",
 		_("The \"action\" field of a macro is the data to be sent on the port. "
@@ -116,6 +175,13 @@ static void Help_screen (GtkButton *button, gpointer user_data) {
 	g_object_unref (dialog);
 }
 
+/**
+ * @brief Make the macros of the list the active ones.
+ *
+ * @param button The button.
+ *
+ * @param user_data Not used.
+ */
 static void on_ok_clicked (GtkButton *button, gpointer user_data) {
 	MacroDialog *d = dialog_of (button);
 	g_autoptr (GArray) list = g_array_new (FALSE, FALSE, sizeof (macro_t));
@@ -136,10 +202,26 @@ static void on_ok_clicked (GtkButton *button, gpointer user_data) {
 	gtk_window_close (d->window);
 }
 
+/**
+ * @brief Close the window of the button.
+ *
+ * @param button The button.
+ *
+ * @param user_data Not used.
+ */
 static void on_cancel_clicked (GtkButton *button, gpointer user_data) {
 	gtk_window_close (dialog_of (button)->window);
 }
 
+/**
+ * @brief Allow the dialog to close.
+ *
+ * @param window Not used.
+ *
+ * @param user_data Not used.
+ *
+ * @return FALSE, so the window closes.
+ */
 static gboolean on_macros_close_request (GtkWindow *window, gpointer user_data) {
 	return FALSE;
 }

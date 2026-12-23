@@ -152,6 +152,7 @@ const char GtkTermCLIShortOption[][CONF_ITEM_LENGTH] = {
 
 G_BEGIN_DECLS
 
+/** @brief State of the configuration */
 typedef struct
 {
 	GKeyFile *key_file;	 						/**< The memory loaded keyfile				*/
@@ -164,12 +165,14 @@ typedef struct
 
 } GtkTermConfigurationPrivate;
 
+/** @brief The configuration object */
 struct _GtkTermConfiguration
 {
 
 	GObject parent_instance;
 };
 
+/** @brief Class of the configuration */
 struct _GtkTermConfigurationClass
 {
 
@@ -514,7 +517,15 @@ static int gtkterm_configuration_save_keyfile(GtkTermConfiguration *self, gpoint
 	return gtkterm_configuration_set_status(self, rc, error);
 }
 
-/** @brief Print one item, or "-" if the section doesn't have it */
+/**
+ * @brief Print one item, or "-" if the section doesn't have it
+ *
+ * @param key_file The loaded configuration.
+ *
+ * @param section The section.
+ *
+ * @param key The key to print.
+ */
 static void print_value(GKeyFile *key_file, const char *section, const char *key) {
 	g_autofree char *value = g_key_file_get_value(key_file, section, key, NULL);
 
@@ -671,6 +682,14 @@ static int gtkterm_configuration_remove_section(GtkTermConfiguration *self, gpoi
  *
  * g_ascii_formatd() always writes a decimal point, whatever the locale, and
  * the point tells the old format apart from integers from 0 to 255.
+ *
+ * @param key_file The loaded configuration.
+ *
+ * @param section The section.
+ *
+ * @param item Which item of GtkTermConfigurationItems.
+ *
+ * @param value The component, 0.0 to 1.0.
  */
 static void set_color_key(GKeyFile *key_file, const char *section, int item, double value) {
 	char buffer[G_ASCII_DTOSTR_BUF_SIZE];
@@ -1355,6 +1374,12 @@ char **gtkterm_configuration_get_sections (GtkTermConfiguration *self) {
 
 /**
  * @brief Check if a configuration with this name is stored.
+ *
+ * @param self The configuration.
+ *
+ * @param section Name of the configuration.
+ *
+ * @return TRUE if it exists.
  */
 gboolean gtkterm_configuration_has_section (GtkTermConfiguration *self, const char *section) {
 	GtkTermConfigurationPrivate *priv = gtkterm_configuration_get_instance_private (self);
@@ -1366,6 +1391,10 @@ gboolean gtkterm_configuration_has_section (GtkTermConfiguration *self, const ch
  * @brief Remove a configuration and write the file.
  *
  * @return FALSE if the section does not exist or the file cannot be written.
+ *
+ * @param self The configuration.
+ *
+ * @param section Name of the configuration.
  */
 gboolean gtkterm_configuration_delete_section (GtkTermConfiguration *self, const char *section) {
 	GtkTermConfigurationPrivate *priv = gtkterm_configuration_get_instance_private (self);
@@ -1406,6 +1435,10 @@ gboolean gtkterm_configuration_save_section (GtkTermConfiguration *self, const c
 
 /**
  * @brief Make the macros of a configuration the active ones.
+ *
+ * @param self The configuration.
+ *
+ * @param section Name of the configuration.
  */
 void gtkterm_configuration_load_macros (GtkTermConfiguration *self, const char *section) {
 	GtkTermConfigurationPrivate *priv = gtkterm_configuration_get_instance_private (self);

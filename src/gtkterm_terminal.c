@@ -87,6 +87,7 @@
 #include "gtkterm_hex.h"
 #include "gtkterm_actions.h"
 
+/** @brief State of the terminal */
 typedef struct  {
     GtkTermBuffer *term_buffer;     /**< Terminal buffer for serial port and terminal                       */
     GtkTermSerialPort *serial_port; /**< The active serial port for this terminal                           */
@@ -104,11 +105,13 @@ typedef struct  {
 
 } GtkTermTerminalPrivate;
 
+/** @brief The terminal object */
 struct _GtkTermTerminal {
 
     VteTerminal vte_object;         /**< The actual terminal object                                         */
 };
 
+/** @brief Class of the terminal */
 struct _GtkTermTerminalClass {
 
     VteTerminalClass vte_class; 
@@ -116,6 +119,7 @@ struct _GtkTermTerminalClass {
 
 G_DEFINE_TYPE_WITH_PRIVATE  (GtkTermTerminal, gtkterm_terminal, VTE_TYPE_TERMINAL)
 
+/** @brief Properties of the terminal */
 enum { 
 	PROP_0, 
 	PROP_SECTION,
@@ -206,7 +210,17 @@ static void gtkterm_terminal_vte_data_received (VteTerminal *widget, char *text,
         gtkterm_terminal_send (self, text, length);
 }
 
-/** @brief Data went out on the port, show it when local echo is on */
+/**
+ * @brief Data went out on the port, show it when local echo is on
+ *
+ * @param queue Not used.
+ *
+ * @param data The bytes written.
+ *
+ * @param length Number of bytes.
+ *
+ * @param self The terminal.
+ */
 static void gtkterm_terminal_data_written (GtkTermTxQueue *queue, gpointer data, unsigned int length, GtkTermTerminal *self) {
     GtkTermTerminalPrivate *priv = gtkterm_terminal_get_instance_private (self);
 
@@ -214,7 +228,13 @@ static void gtkterm_terminal_data_written (GtkTermTxQueue *queue, gpointer data,
         g_signal_emit (self, gtkterm_signals[SIGNAL_GTKTERM_VTE_DATA_RECEIVED], 0, g_bytes_new (data, length));
 }
 
-/** @brief The port did not accept data for too long */
+/**
+ * @brief The port did not accept data for too long
+ *
+ * @param queue Not used.
+ *
+ * @param self The terminal.
+ */
 static void gtkterm_terminal_tx_stalled (GtkTermTxQueue *queue, GtkTermTerminal *self) {
     GtkTermTerminalPrivate *priv = gtkterm_terminal_get_instance_private (self);
 
@@ -332,6 +352,13 @@ static void gtkterm_terminal_buffer_updated (GObject *object, gpointer data, uns
     gtkterm_terminal_show (GTKTERM_TERMINAL (user_data), data, length, TRUE);
 }
 
+/**
+ * @brief Accept typed data again after a redraw.
+ *
+ * @param user_data The terminal.
+ *
+ * @return G_SOURCE_REMOVE.
+ */
 static gboolean gtkterm_terminal_redraw_done (gpointer user_data) {
     GtkTermTerminalPrivate *priv = gtkterm_terminal_get_instance_private (GTKTERM_TERMINAL (user_data));
 
@@ -364,6 +391,8 @@ void gtkterm_terminal_redraw (GtkTermTerminal *self) {
 
 /**
  * @brief Forget the received data and clear the screen.
+ *
+ * @param self The terminal.
  */
 void gtkterm_terminal_clear_screen (GtkTermTerminal *self) {
     GtkTermTerminalPrivate *priv = gtkterm_terminal_get_instance_private (self);
@@ -375,6 +404,8 @@ void gtkterm_terminal_clear_screen (GtkTermTerminal *self) {
 
 /**
  * @brief Drop the lines above the visible screen.
+ *
+ * @param self The terminal.
  */
 void gtkterm_terminal_clear_scrollback (GtkTermTerminal *self) {
     GtkTermTerminalPrivate *priv = gtkterm_terminal_get_instance_private (self);
@@ -385,6 +416,12 @@ void gtkterm_terminal_clear_scrollback (GtkTermTerminal *self) {
 
 /**
  * @brief The data received so far.
+ *
+ * @param self The terminal.
+ *
+ * @param length Set to the number of bytes.
+ *
+ * @return The data, owned by the terminal.
  */
 const char *gtkterm_terminal_get_data (GtkTermTerminal *self, gsize *length) {
     GtkTermTerminalPrivate *priv = gtkterm_terminal_get_instance_private (self);
@@ -396,18 +433,39 @@ const char *gtkterm_terminal_get_data (GtkTermTerminal *self, gsize *length) {
     return data;
 }
 
+/**
+ * @brief Get the serial port of the terminal.
+ *
+ * @param self The terminal.
+ *
+ * @return The serial port.
+ */
 GtkTermSerialPort *gtkterm_terminal_get_serial_port (GtkTermTerminal *self) {
     GtkTermTerminalPrivate *priv = gtkterm_terminal_get_instance_private (self);
 
     return priv->serial_port;
 }
 
+/**
+ * @brief Get the port settings of the terminal.
+ *
+ * @param self The terminal.
+ *
+ * @return The settings, owned by the terminal.
+ */
 port_config_t *gtkterm_terminal_get_port_config (GtkTermTerminal *self) {
     GtkTermTerminalPrivate *priv = gtkterm_terminal_get_instance_private (self);
 
     return priv->port_conf;
 }
 
+/**
+ * @brief Get the log of the terminal.
+ *
+ * @param self The terminal.
+ *
+ * @return The log.
+ */
 GtkTermLog *gtkterm_terminal_get_log (GtkTermTerminal *self) {
     GtkTermTerminalPrivate *priv = gtkterm_terminal_get_instance_private (self);
 
@@ -416,6 +474,10 @@ GtkTermLog *gtkterm_terminal_get_log (GtkTermTerminal *self) {
 
 /**
  * @brief Block the keyboard while a file is sent.
+ *
+ * @param self The terminal.
+ *
+ * @param sending TRUE while a file is sent.
  */
 void gtkterm_terminal_set_sending_file (GtkTermTerminal *self, gboolean sending) {
     GtkTermTerminalPrivate *priv = gtkterm_terminal_get_instance_private (self);
@@ -425,6 +487,8 @@ void gtkterm_terminal_set_sending_file (GtkTermTerminal *self, gboolean sending)
 
 /**
  * @brief Set the look of the terminal as configured.
+ *
+ * @param self The terminal.
  */
 static void gtkterm_terminal_apply_config (GtkTermTerminal *self) {
     GtkTermTerminalPrivate *priv = gtkterm_terminal_get_instance_private (self);
@@ -487,6 +551,10 @@ void gtkterm_terminal_load_section (GtkTermTerminal *self, const char *section) 
  * @brief Save the settings of the terminal as a configuration.
  *
  * @return FALSE if the file cannot be written.
+ *
+ * @param self The terminal.
+ *
+ * @param section Name of the configuration.
  */
 gboolean gtkterm_terminal_save_section (GtkTermTerminal *self, const char *section) {
     GtkTermTerminalPrivate *priv = gtkterm_terminal_get_instance_private (self);
@@ -593,6 +661,11 @@ static void gtkterm_terminal_dispose (GObject *object) {
     G_OBJECT_CLASS (gtkterm_terminal_parent_class)->dispose (object);
 }
 
+/**
+ * @brief Free the data of the terminal.
+ *
+ * @param object The terminal.
+ */
 static void gtkterm_terminal_finalize (GObject *object) {
     GtkTermTerminalPrivate *priv = gtkterm_terminal_get_instance_private (GTKTERM_TERMINAL (object));
 

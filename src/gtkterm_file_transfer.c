@@ -42,11 +42,20 @@ typedef struct {
 	GtkTermWindow *window;			/**< The window which started it			*/
 	gboolean text;					/**< Script resp. ASCII instead of binary	*/
 	GtkWindow *progress_window;		/**< Progress of a transfer					*/
-	GtkProgressBar *progress;
-	GtkTermTxQueue *queue;
+	GtkProgressBar *progress;	/**< Progress of the transfer */
+	GtkTermTxQueue *queue;	/**< Queue which sends the file */
 
 } FileJob;
 
+/**
+ * @brief Create the state of one file dialog.
+ *
+ * @param window The main window.
+ *
+ * @param text TRUE to treat the file as text.
+ *
+ * @return The job, freed with job_free().
+ */
 static FileJob *job_new (GtkTermWindow *window, gboolean text) {
 	FileJob *job = g_new0 (FileJob, 1);
 
@@ -56,19 +65,42 @@ static FileJob *job_new (GtkTermWindow *window, gboolean text) {
 	return job;
 }
 
+/**
+ * @brief Free the state of a file dialog.
+ *
+ * @param job State of the file transfer.
+ */
 static void job_free (FileJob *job) {
 	g_object_unref (job->window);
 	g_clear_object (&job->queue);
 	g_free (job);
 }
 
-/** @brief The last used file, else the one given with --term_raw_filename */
+/**
+ * @brief The last used file, else the one given with --term_raw_filename
+ *
+ * @param window The main window.
+ *
+ * @return The file to preselect, or NULL.
+ */
 static const char *data_file (GtkTermWindow *window) {
 	return last_file != NULL ? last_file :
 		   gtkterm_terminal_get_config (gtkterm_window_get_terminal (window))->default_file;
 }
 
-/** @brief Show a file dialog, the callback receives the job */
+/**
+ * @brief Show a file dialog, the callback receives the job
+ *
+ * @param job State handed to the callback.
+ *
+ * @param title Title of the dialog.
+ *
+ * @param save TRUE to choose a file to write.
+ *
+ * @param initial File to preselect, or NULL.
+ *
+ * @param callback Called with the answer.
+ */
 static void run_dialog (FileJob *job, const char *title, gboolean save, const char *initial,
 						GAsyncReadyCallback callback) {
 	GtkFileDialog *dialog = gtk_file_dialog_new ();
@@ -89,7 +121,17 @@ static void run_dialog (FileJob *job, const char *title, gboolean save, const ch
 	g_object_unref (dialog);
 }
 
-/** @brief The chosen file name, NULL if the dialog was cancelled */
+/**
+ * @brief The chosen file name, NULL if the dialog was cancelled
+ *
+ * @param source The file dialog.
+ *
+ * @param result The answer.
+ *
+ * @param save TRUE if the file is written.
+ *
+ * @return The file name, to be freed, or NULL.
+ */
 static char *finish_dialog (GObject *source, GAsyncResult *result, gboolean save) {
 	g_autoptr (GFile) file = save ? gtk_file_dialog_save_finish (GTK_FILE_DIALOG (source), result, NULL)
 								  : gtk_file_dialog_open_finish (GTK_FILE_DIALOG (source), result, NULL);
@@ -97,6 +139,13 @@ static char *finish_dialog (GObject *source, GAsyncResult *result, gboolean save
 	return file != NULL ? g_file_get_path (file) : NULL;
 }
 
+/**
+ * @brief Report that a file cannot be opened.
+ *
+ * @param window The main window.
+ *
+ * @param filename The file, errno holds the reason.
+ */
 static void show_file_error (GtkTermWindow *window, const char *filename) {
 	g_autofree char *message = g_strdup_printf (_("Cannot open file %s: %s"), filename, g_strerror (errno));
 
@@ -105,12 +154,27 @@ static void show_file_error (GtkTermWindow *window, const char *filename) {
 
 /* ---- Sending ---- */
 
+/**
+ * @brief Show how much of the file is sent.
+ *
+ * @param queue Not used.
+ *
+ * @param written Bytes sent.
+ *
+ * @param total Size of the file.
+ *
+ * @param job State of the file transfer.
+ */
 static void on_progress (GtkTermTxQueue *queue, gint64 written, gint64 total, FileJob *job) {
 	if (total > 0)
 		gtk_progress_bar_set_fraction (job->progress, (double)written / total);
 }
 
-/** @brief Disconnect from the queue and close the progress window */
+/**
+ * @brief Disconnect from the queue and close the progress window
+ *
+ * @param job State of the file transfer.
+ */
 static void transfer_end (FileJob *job) {
 	g_signal_handlers_disconnect_by_data (job->queue, job);
 	gtkterm_terminal_set_sending_file (gtkterm_window_get_terminal (job->window), FALSE);
@@ -118,6 +182,15 @@ static void transfer_end (FileJob *job) {
 	job_free (job);
 }
 
+/**
+ * @brief Report a failed transfer and close the progress window.
+ *
+ * @param queue Not used.
+ *
+ * @param success FALSE if the file was not sent.
+ *
+ * @param job State of the file transfer.
+ */
 static void on_file_done (GtkTermTxQueue *queue, gboolean success, FileJob *job) {
 	if (!success)
 		gtkterm_show_infobar (job->window, _("Error sending file"), GTK_MESSAGE_ERROR);
@@ -125,6 +198,15 @@ static void on_file_done (GtkTermTxQueue *queue, gboolean success, FileJob *job)
 	transfer_end (job);
 }
 
+/**
+ * @brief Abort the transfer when the progress window is closed.
+ *
+ * @param window The window.
+ *
+ * @param job State of the file transfer.
+ *
+ * @return FALSE, so the window closes.
+ */
 static gboolean on_transfer_close_request (GtkWindow *window, FileJob *job) {
 	g_signal_handlers_disconnect_by_data (job->queue, job);
 	gtkterm_tx_queue_abort (job->queue);
@@ -134,10 +216,26 @@ static gboolean on_transfer_close_request (GtkWindow *window, FileJob *job) {
 	return FALSE;
 }
 
+/**
+ * @brief Close the window of the button.
+ *
+ * @param button The button.
+ *
+ * @param user_data Not used.
+ */
 static void on_cancel_clicked (GtkButton *button, gpointer user_data) {
 	gtk_window_close (GTK_WINDOW (gtk_widget_get_root (GTK_WIDGET (button))));
 }
 
+/**
+ * @brief Start sending the chosen file.
+ *
+ * @param source The object which finished.
+ *
+ * @param result The result.
+ *
+ * @param data Data given when the callback was connected.
+ */
 static void on_send_response (GObject *source, GAsyncResult *result, gpointer data) {
 	FileJob *job = data;
 	GtkTermTerminal *terminal = gtkterm_window_get_terminal (job->window);
@@ -202,6 +300,15 @@ void gtkterm_file_transfer_send (GtkTermWindow *window, gboolean script) {
 
 /* ---- Saving ---- */
 
+/**
+ * @brief Write the received data to the chosen file.
+ *
+ * @param source The object which finished.
+ *
+ * @param result The result.
+ *
+ * @param data Data given when the callback was connected.
+ */
 static void on_save_response (GObject *source, GAsyncResult *result, gpointer data) {
 	FileJob *job = data;
 	g_autofree char *filename = finish_dialog (source, result, TRUE);
@@ -244,6 +351,15 @@ void gtkterm_file_transfer_save (GtkTermWindow *window, gboolean ascii) {
 
 /* ---- Logging ---- */
 
+/**
+ * @brief Start logging to the chosen file.
+ *
+ * @param source The object which finished.
+ *
+ * @param result The result.
+ *
+ * @param data Data given when the callback was connected.
+ */
 static void on_log_response (GObject *source, GAsyncResult *result, gpointer data) {
 	FileJob *job = data;
 	g_autofree char *filename = finish_dialog (source, result, TRUE);
@@ -259,6 +375,8 @@ static void on_log_response (GObject *source, GAsyncResult *result, gpointer dat
 
 /**
  * @brief Choose a log file and start logging.
+ *
+ * @param window The main window.
  */
 void gtkterm_file_transfer_log (GtkTermWindow *window) {
 	GtkTermLog *log = gtkterm_terminal_get_log (gtkterm_window_get_terminal (window));

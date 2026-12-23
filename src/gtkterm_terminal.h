@@ -52,7 +52,7 @@ typedef enum  {
  */
 typedef struct {
 	
-	bool block_cursor;					/** Show a block shape cursor	*/
+	bool block_cursor;					/**< Show a block shape cursor	*/
 	bool show_cursor;					/** Show cursor in window. \todo This is not possible, so remove? */
 	char char_queue;            		/** character in queue			*/
 	bool echo;               			/** local echo 					*/
@@ -71,7 +71,7 @@ typedef struct {
 	bool disable_shortcuts;				/**< Keyboard shortcuts off		*/
 	int window_width;					/**< Saved window width, 0 = unset	*/
 	int window_height;					/**< Saved window height, 0 = unset	*/
-	GdkRGBA foreground_color;			/** Terminal Background color	*/
+	GdkRGBA foreground_color;			/**< Terminal foreground color	*/
 	GdkRGBA background_color;			/** Terminal Foreground color   */
 	PangoFontDescription *font;			/** Terminal Font				*/
 	char *default_file;              /**< File offered first when sending or saving */

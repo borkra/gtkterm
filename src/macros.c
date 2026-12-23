@@ -33,6 +33,8 @@ static int nr_of_macros = 0;
 
 /**
  * @brief The number of active macros.
+ *
+ * @return The number of macros.
  */
 int macro_count (void) {
 	return nr_of_macros;
@@ -107,6 +109,10 @@ void gtkterm_macros_store (GKeyFile *key_file, const char *section) {
  * @brief The macro bound to a key press.
  *
  * @return The macro or NULL.
+ *
+ * @param keyval The key.
+ *
+ * @param state Modifiers held down.
  */
 const macro_t *gtkterm_macros_find (guint keyval, GdkModifierType state) {
 	state &= gtk_accelerator_get_default_mod_mask ();

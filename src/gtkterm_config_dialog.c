@@ -30,17 +30,35 @@
 #include "gtkterm_terminal.h"
 #include "gtkterm_config_dialog.h"
 
-/** @brief The window a dialog was opened for */
+/**
+ * @brief The window a dialog was opened for
+ *
+ * @param widget A widget in the dialog.
+ *
+ * @return The main window.
+ */
 static GtkTermWindow *owner_of (gpointer widget) {
 	return g_object_get_data (G_OBJECT (gtk_widget_get_root (GTK_WIDGET (widget))), "gtkterm-window");
 }
 
+/**
+ * @brief Get the configuration selected in a list.
+ *
+ * @param list The list of configurations.
+ *
+ * @return The name, or NULL if nothing is selected.
+ */
 static const char *selected_name (GtkListBox *list) {
 	GtkListBoxRow *row = gtk_list_box_get_selected_row (list);
 
 	return row != NULL ? gtk_label_get_text (GTK_LABEL (gtk_list_box_row_get_child (row))) : NULL;
 }
 
+/**
+ * @brief Load the selected configuration.
+ *
+ * @param list The list of configurations.
+ */
 static void on_load_ok_clicked (GtkListBox *list) {
 	const char *name = selected_name (list);
 	GtkTermWindow *window = owner_of (list);
@@ -49,6 +67,11 @@ static void on_load_ok_clicked (GtkListBox *list) {
 		gtkterm_window_load_section (window, name);
 }
 
+/**
+ * @brief Delete the selected configuration.
+ *
+ * @param list The list of configurations.
+ */
 static void on_delete_ok_clicked (GtkListBox *list) {
 	const char *name = selected_name (list);
 	GtkTermWindow *window = owner_of (list);
@@ -58,7 +81,15 @@ static void on_delete_ok_clicked (GtkListBox *list) {
 		gtkterm_show_infobar (window, _("Cannot delete section!"), GTK_MESSAGE_ERROR);
 }
 
-/** @brief Show the list of configurations with an action for the OK button */
+/**
+ * @brief Show the list of configurations with an action for the OK button
+ *
+ * @param window The main window.
+ *
+ * @param title Title of the dialog.
+ *
+ * @param on_ok Callback of the OK button.
+ */
 static void select_config (GtkTermWindow *window, const char *title, GCallback on_ok) {
 	g_autoptr (GtkBuilderScope) scope = gtk_builder_cscope_new ();
 	g_autoptr (GtkBuilder) builder = gtk_builder_new ();
@@ -90,6 +121,15 @@ static void select_config (GtkTermWindow *window, const char *title, GCallback o
 	gtk_window_present (dialog);
 }
 
+/**
+ * @brief Save the configuration when overwriting it is confirmed.
+ *
+ * @param source The alert dialog.
+ *
+ * @param result The answer.
+ *
+ * @param data Name of the configuration, freed here.
+ */
 static void on_overwrite_response (GObject *source, GAsyncResult *result, gpointer data) {
 	GtkTermWindow *window = g_object_get_data (source, "gtkterm-window");
 
@@ -99,6 +139,11 @@ static void on_overwrite_response (GObject *source, GAsyncResult *result, gpoint
 	g_free (data);
 }
 
+/**
+ * @brief Save under the entered name, ask first if it exists.
+ *
+ * @param entry The entry.
+ */
 static void on_save_ok_clicked (GtkEditable *entry) {
 	const char *name = gtk_editable_get_text (entry);
 	GtkTermWindow *window = owner_of (entry);
@@ -124,6 +169,19 @@ static void on_save_ok_clicked (GtkEditable *entry) {
 	g_object_unref (alert);
 }
 
+/**
+ * @brief Accept only letters and digits.
+ *
+ * @param editable The entry.
+ *
+ * @param text Text being inserted.
+ *
+ * @param length Length of the text.
+ *
+ * @param position Not used.
+ *
+ * @param user_data Not used.
+ */
 static void check_text_input_alnum (GtkEditable *editable, const char *text, int length, int *position, gpointer user_data) {
 	for (int i = 0; i < length; i++) {
 		if (!g_ascii_isalnum (text[i])) {
@@ -135,6 +193,8 @@ static void check_text_input_alnum (GtkEditable *editable, const char *text, int
 
 /**
  * @brief Choose a configuration and load it.
+ *
+ * @param window The main window.
  */
 void gtkterm_config_dialog_load (GtkTermWindow *window) {
 	select_config (window, _("Load configuration"), G_CALLBACK (on_load_ok_clicked));
@@ -142,6 +202,8 @@ void gtkterm_config_dialog_load (GtkTermWindow *window) {
 
 /**
  * @brief Choose a configuration and delete it.
+ *
+ * @param window The main window.
  */
 void gtkterm_config_dialog_delete (GtkTermWindow *window) {
 	select_config (window, _("Delete configuration"), G_CALLBACK (on_delete_ok_clicked));
@@ -149,6 +211,8 @@ void gtkterm_config_dialog_delete (GtkTermWindow *window) {
 
 /**
  * @brief Ask for a name and save the active settings.
+ *
+ * @param window The main window.
  */
 void gtkterm_config_dialog_save (GtkTermWindow *window) {
 	g_autoptr (GtkBuilderScope) scope = gtk_builder_cscope_new ();

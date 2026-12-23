@@ -29,6 +29,7 @@
 
 #include "gtkterm_sleep_monitor.h"
 
+/** @brief The sleep monitor object */
 struct _GtkTermSleepMonitor {
 	GObject parent_instance;
 
@@ -38,6 +39,7 @@ struct _GtkTermSleepMonitor {
 
 G_DEFINE_TYPE (GtkTermSleepMonitor, gtkterm_sleep_monitor, G_TYPE_OBJECT)
 
+/** @brief Signals of the sleep monitor */
 enum {
 	SIGNAL_PREPARE_FOR_SLEEP,
 	N_SIGNALS
@@ -47,13 +49,31 @@ static unsigned int gtkterm_sleep_monitor_signals[N_SIGNALS];
 
 /**
  * @brief Create a new sleep monitor.
+ *
+ * @return The monitor.
  */
 GtkTermSleepMonitor *gtkterm_sleep_monitor_new (void) {
 
 	return g_object_new (GTKTERM_TYPE_SLEEP_MONITOR, NULL);
 }
 
-/** @brief Forward the PrepareForSleep signal of logind */
+/**
+ * @brief Forward the PrepareForSleep signal of logind
+ *
+ * @param bus Not used.
+ *
+ * @param sender Not used.
+ *
+ * @param path Not used.
+ *
+ * @param interface Not used.
+ *
+ * @param name Not used.
+ *
+ * @param parameters Argument of the signal.
+ *
+ * @param user_data Data given when the callback was connected.
+ */
 static void gtkterm_sleep_monitor_on_signal (GDBusConnection *bus G_GNUC_UNUSED,
 											 const char *sender G_GNUC_UNUSED,
 											 const char *path G_GNUC_UNUSED,
@@ -70,7 +90,11 @@ static void gtkterm_sleep_monitor_on_signal (GDBusConnection *bus G_GNUC_UNUSED,
 	g_signal_emit (user_data, gtkterm_sleep_monitor_signals[SIGNAL_PREPARE_FOR_SLEEP], 0, going_to_sleep);
 }
 
-/** @brief Drop the subscription and the bus */
+/**
+ * @brief Drop the subscription and the bus
+ *
+ * @param object The monitor.
+ */
 static void gtkterm_sleep_monitor_dispose (GObject *object) {
 	GtkTermSleepMonitor *self = GTKTERM_SLEEP_MONITOR (object);
 
@@ -83,7 +107,11 @@ static void gtkterm_sleep_monitor_dispose (GObject *object) {
 	G_OBJECT_CLASS (gtkterm_sleep_monitor_parent_class)->dispose (object);
 }
 
-/** @brief Initializing the sleep_monitor class */
+/**
+ * @brief Initializing the sleep_monitor class
+ *
+ * @param class The class.
+ */
 static void gtkterm_sleep_monitor_class_init (GtkTermSleepMonitorClass *class) {
 	GObjectClass *object_class = G_OBJECT_CLASS (class);
 
@@ -94,7 +122,11 @@ static void gtkterm_sleep_monitor_class_init (GtkTermSleepMonitorClass *class) {
 		G_TYPE_NONE, 1, G_TYPE_BOOLEAN);
 }
 
-/** @brief Subscribe to logind. Without a system bus nothing is reported */
+/**
+ * @brief Subscribe to logind. Without a system bus nothing is reported
+ *
+ * @param self The monitor.
+ */
 static void gtkterm_sleep_monitor_init (GtkTermSleepMonitor *self) {
 
 	self->bus = g_bus_get_sync (G_BUS_TYPE_SYSTEM, NULL, NULL);

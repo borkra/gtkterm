@@ -57,7 +57,13 @@ static const struct {
 	{ "term_index",       "false" },
 };
 
-/** @brief Old files may hold colours as integers from 0 to 255 */
+/**
+ * @brief Old files may hold colours as integers from 0 to 255
+ *
+ * @param key_file The loaded configuration.
+ *
+ * @param section The section to change.
+ */
 static void upgrade_colors (GKeyFile *key_file, const char *section) {
 	static const char *const layers[] = { "foreground", "background" };
 	static const char *const parts[] = { "red", "green", "blue", "alpha" };
@@ -83,7 +89,13 @@ static void upgrade_colors (GKeyFile *key_file, const char *section) {
 	}
 }
 
-/** @brief The font was stored in shell quotes, under another name */
+/**
+ * @brief The font was stored in shell quotes, under another name
+ *
+ * @param key_file The loaded configuration.
+ *
+ * @param section The section to change.
+ */
 static void upgrade_font (GKeyFile *key_file, const char *section) {
 	g_autofree char *value = g_key_file_get_string (key_file, section, "font", NULL);
 	g_autofree char *font = value != NULL ? g_shell_unquote (value, NULL) : NULL;
@@ -91,7 +103,13 @@ static void upgrade_font (GKeyFile *key_file, const char *section) {
 	g_key_file_set_string (key_file, section, "term_font", font != NULL ? font : DEFAULT_FONT);
 }
 
-/** @brief Split "shortcut::action" entries into the flat list of pairs */
+/**
+ * @brief Split "shortcut::action" entries into the flat list of pairs
+ *
+ * @param key_file The loaded configuration.
+ *
+ * @param section The section to change.
+ */
 static void upgrade_macros (GKeyFile *key_file, const char *section) {
 	g_auto (GStrv) entries = g_key_file_get_string_list (key_file, section, "macros", NULL, NULL);
 	g_autoptr (GStrvBuilder) builder = g_strv_builder_new ();

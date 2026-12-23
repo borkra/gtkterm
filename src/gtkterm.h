@@ -72,9 +72,9 @@ struct _GtkTerm {
 
   GtkApplication parent_instance;
 
-  GOptionGroup *g_term_group;
-  GOptionGroup *g_port_group;
-  GOptionGroup *g_config_group;
+  GOptionGroup *g_term_group;	/**< Command line options of the terminal */
+  GOptionGroup *g_port_group;	/**< Command line options of the port */
+  GOptionGroup *g_config_group;	/**< Command line options of the configurations */
 
   GActionGroup *action_group;           //!< App action group
 
