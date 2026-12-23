@@ -64,6 +64,10 @@ typedef struct {
 	GtkTermTerminalView view_mode;		/** Mode to view output in		*/
 	int hex_chars;						/** Number of chars in hex mode	*/	
 	bool visual_bell;					/**	Visual bell					*/
+	bool esc_clear_screen;				/**< ESC key clears the screen	*/
+	bool disable_shortcuts;				/**< Keyboard shortcuts off		*/
+	int window_width;					/**< Saved window width, 0 = unset	*/
+	int window_height;					/**< Saved window height, 0 = unset	*/
 	GdkRGBA foreground_color;			/** Terminal Background color	*/
 	GdkRGBA background_color;			/** Terminal Foreground color   */
 	PangoFontDescription *font;			/** Terminal Font				*/
@@ -77,6 +81,7 @@ G_DECLARE_FINAL_TYPE (GtkTermTerminal, gtkterm_terminal, GTKTERM, TERMINAL, VteT
 typedef struct _GtkTermTerminal GtkTermTerminal;
 
 GtkTermTerminal *gtkterm_terminal_new (char *, GtkTerm *, GtkTermWindow *);
+term_config_t *gtkterm_terminal_get_config (GtkTermTerminal *);
 
 G_END_DECLS
 

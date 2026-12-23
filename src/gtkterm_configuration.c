@@ -93,6 +93,10 @@ const char GtkTermConfigurationItems[][CONF_ITEM_LENGTH] = {
 	"term_background_blue",
 	"term_background_alpha",
 	"auto_reconnect",
+	"esc_clear_screen",
+	"disable_shortcuts",
+	"window_width",
+	"window_height",
 };
 
 /**
@@ -125,6 +129,10 @@ const char GtkTermCLIShortOption[][CONF_ITEM_LENGTH] = {
 	"",
 	"o",
 	"c",
+	"",
+	"",
+	"",
+	"",
 	"",
 	"",
 	"",
@@ -503,6 +511,13 @@ static int gtkterm_configuration_save_keyfile(GtkTermConfiguration *self, gpoint
 	return gtkterm_configuration_set_status(self, rc, error);
 }
 
+/** @brief Print one item, or "-" if the section doesn't have it */
+static void print_value(GKeyFile *key_file, const char *section, const char *key) {
+	g_autofree char *value = g_key_file_get_value(key_file, section, key, NULL);
+
+	g_printf("%-24s : %s\n", key, value != NULL ? value : "-");
+}
+
 /**
  * @brief Print the section to CLI.
  *
@@ -566,6 +581,12 @@ static int gtkterm_configuration_print_section(GtkTermConfiguration *self, gpoin
 	g_printf(_("%-24s : %f\n"), GtkTermConfigurationItems[CONF_ITEM_TERM_FOREGROUND_BLUE], g_key_file_get_double(priv->key_file, section, GtkTermConfigurationItems[CONF_ITEM_TERM_FOREGROUND_BLUE], NULL));
 	g_printf(_("%-24s : %f\n"), GtkTermConfigurationItems[CONF_ITEM_TERM_FOREGROUND_GREEN], g_key_file_get_double(priv->key_file, section, GtkTermConfigurationItems[CONF_ITEM_TERM_FOREGROUND_GREEN], NULL));
 	g_printf(_("%-24s : %f\n"), GtkTermConfigurationItems[CONF_ITEM_TERM_FOREGROUND_ALPHA], g_key_file_get_double(priv->key_file, section, GtkTermConfigurationItems[CONF_ITEM_TERM_FOREGROUND_ALPHA], NULL));
+
+	print_value(priv->key_file, section, GtkTermConfigurationItems[CONF_ITEM_SERIAL_AUTO_RECONNECT]);
+	print_value(priv->key_file, section, GtkTermConfigurationItems[CONF_ITEM_TERM_ESC_CLEAR_SCREEN]);
+	print_value(priv->key_file, section, GtkTermConfigurationItems[CONF_ITEM_TERM_DISABLE_SHORTCUTS]);
+	print_value(priv->key_file, section, GtkTermConfigurationItems[CONF_ITEM_TERM_WINDOW_WIDTH]);
+	print_value(priv->key_file, section, GtkTermConfigurationItems[CONF_ITEM_TERM_WINDOW_HEIGHT]);
 
 	/** Convert the stringlist to macros. Existing shortcuts will be deleted from convert_string_to_macros */
 	macrostring = g_key_file_get_string_list(priv->key_file, section, GtkTermConfigurationItems[CONF_ITEM_TERM_MACROS], &nr_of_strings, NULL);
@@ -645,6 +666,19 @@ static int gtkterm_configuration_remove_section(GtkTermConfiguration *self, gpoi
 	}
 
 	return gtkterm_configuration_set_status(self, rc, error);
+}
+
+/**
+ * @brief Save a colour component with four decimals.
+ *
+ * g_ascii_formatd() always writes a decimal point, whatever the locale, and
+ * the point tells the old format apart from integers from 0 to 255.
+ */
+static void set_color_key(GKeyFile *key_file, const char *section, int item, double value) {
+	char buffer[G_ASCII_DTOSTR_BUF_SIZE];
+
+	g_key_file_set_string(key_file, section, GtkTermConfigurationItems[item],
+						  g_ascii_formatd(buffer, sizeof buffer, "%.4f", value));
 }
 
 /**
@@ -756,15 +790,23 @@ static int gtkterm_configuration_copy_section(GtkTermConfiguration *self, gpoint
 	g_key_file_set_integer(priv->key_file, section, GtkTermConfigurationItems[CONF_ITEM_TERM_HEX_CHARS], term_conf->hex_chars);
 	g_key_file_set_boolean(priv->key_file, section, GtkTermConfigurationItems[CONF_ITEM_TERM_VISUAL_BELL], term_conf->visual_bell);
 
-	g_key_file_set_double(priv->key_file, section, GtkTermConfigurationItems[CONF_ITEM_TERM_FOREGROUND_RED], term_conf->foreground_color.red);
-	g_key_file_set_double(priv->key_file, section, GtkTermConfigurationItems[CONF_ITEM_TERM_FOREGROUND_GREEN], term_conf->foreground_color.green);
-	g_key_file_set_double(priv->key_file, section, GtkTermConfigurationItems[CONF_ITEM_TERM_FOREGROUND_BLUE], term_conf->foreground_color.blue);
-	g_key_file_set_double(priv->key_file, section, GtkTermConfigurationItems[CONF_ITEM_TERM_FOREGROUND_ALPHA], term_conf->foreground_color.alpha);
+	set_color_key(priv->key_file, section, CONF_ITEM_TERM_FOREGROUND_RED, term_conf->foreground_color.red);
+	set_color_key(priv->key_file, section, CONF_ITEM_TERM_FOREGROUND_GREEN, term_conf->foreground_color.green);
+	set_color_key(priv->key_file, section, CONF_ITEM_TERM_FOREGROUND_BLUE, term_conf->foreground_color.blue);
+	set_color_key(priv->key_file, section, CONF_ITEM_TERM_FOREGROUND_ALPHA, term_conf->foreground_color.alpha);
+	set_color_key(priv->key_file, section, CONF_ITEM_TERM_BACKGROUND_RED, term_conf->background_color.red);
+	set_color_key(priv->key_file, section, CONF_ITEM_TERM_BACKGROUND_GREEN, term_conf->background_color.green);
+	set_color_key(priv->key_file, section, CONF_ITEM_TERM_BACKGROUND_BLUE, term_conf->background_color.blue);
+	set_color_key(priv->key_file, section, CONF_ITEM_TERM_BACKGROUND_ALPHA, term_conf->background_color.alpha);
 
-	g_key_file_set_double(priv->key_file, section, GtkTermConfigurationItems[CONF_ITEM_TERM_BACKGROUND_RED], term_conf->background_color.red);
-	g_key_file_set_double(priv->key_file, section, GtkTermConfigurationItems[CONF_ITEM_TERM_BACKGROUND_GREEN], term_conf->background_color.green);
-	g_key_file_set_double(priv->key_file, section, GtkTermConfigurationItems[CONF_ITEM_TERM_BACKGROUND_BLUE], term_conf->background_color.blue);
-	g_key_file_set_double(priv->key_file, section, GtkTermConfigurationItems[CONF_ITEM_TERM_BACKGROUND_ALPHA], term_conf->background_color.alpha);
+	g_key_file_set_boolean(priv->key_file, section, GtkTermConfigurationItems[CONF_ITEM_TERM_ESC_CLEAR_SCREEN], term_conf->esc_clear_screen);
+	g_key_file_set_boolean(priv->key_file, section, GtkTermConfigurationItems[CONF_ITEM_TERM_DISABLE_SHORTCUTS], term_conf->disable_shortcuts);
+
+	/** Only save a known window size */
+	if (term_conf->window_width > 0 && term_conf->window_height > 0) {
+		g_key_file_set_integer(priv->key_file, section, GtkTermConfigurationItems[CONF_ITEM_TERM_WINDOW_WIDTH], term_conf->window_width);
+		g_key_file_set_integer(priv->key_file, section, GtkTermConfigurationItems[CONF_ITEM_TERM_WINDOW_HEIGHT], term_conf->window_height);
+	}
 
 	return gtkterm_configuration_set_status (self, GTKTERM_CONFIGURATION_SUCCESS, NULL);
 }
@@ -808,6 +850,11 @@ static term_config_t *gtkterm_configuration_load_terminal_config(GtkTermConfigur
 	term_conf->echo = g_key_file_get_boolean(priv->key_file, section, GtkTermConfigurationItems[CONF_ITEM_TERM_ECHO], NULL);
 	term_conf->timestamp  = g_key_file_get_boolean(priv->key_file, section, GtkTermConfigurationItems[CONF_ITEM_TERM_TIMESTAMP], NULL);
 	term_conf->visual_bell= g_key_file_get_boolean( priv->key_file, section, GtkTermConfigurationItems[CONF_ITEM_TERM_VISUAL_BELL], NULL);
+
+	term_conf->esc_clear_screen = g_key_file_get_boolean(priv->key_file, section, GtkTermConfigurationItems[CONF_ITEM_TERM_ESC_CLEAR_SCREEN], NULL);
+	term_conf->disable_shortcuts = g_key_file_get_boolean(priv->key_file, section, GtkTermConfigurationItems[CONF_ITEM_TERM_DISABLE_SHORTCUTS], NULL);
+	term_conf->window_width = g_key_file_get_integer(priv->key_file, section, GtkTermConfigurationItems[CONF_ITEM_TERM_WINDOW_WIDTH], NULL);
+	term_conf->window_height = g_key_file_get_integer(priv->key_file, section, GtkTermConfigurationItems[CONF_ITEM_TERM_WINDOW_HEIGHT], NULL);
 
 	key_str = g_key_file_get_string(priv->key_file, section, GtkTermConfigurationItems[CONF_ITEM_TERM_VIEW_MODE], NULL);
 	if (key_str != NULL) {
@@ -900,9 +947,7 @@ static port_config_t *gtkterm_configuration_load_serial_config(GtkTermConfigurat
 
 	port_conf->disable_port_lock = g_key_file_get_boolean(priv->key_file, section, GtkTermConfigurationItems[CONF_ITEM_SERIAL_DISABLE_PORT_LOCK], NULL);
 
-	/** Sections without the key keep reconnecting, as before */
-	port_conf->auto_reconnect = !g_key_file_has_key(priv->key_file, section, GtkTermConfigurationItems[CONF_ITEM_SERIAL_AUTO_RECONNECT], NULL) ||
-								g_key_file_get_boolean(priv->key_file, section, GtkTermConfigurationItems[CONF_ITEM_SERIAL_AUTO_RECONNECT], NULL);
+	port_conf->auto_reconnect = g_key_file_get_boolean(priv->key_file, section, GtkTermConfigurationItems[CONF_ITEM_SERIAL_AUTO_RECONNECT], NULL);
 
 	return port_conf;
 }
@@ -927,7 +972,7 @@ void gtkterm_configuration_default_configuration(GtkTermConfiguration *self, cha
 	g_key_file_set_integer(priv->key_file, section, GtkTermConfigurationItems[CONF_ITEM_SERIAL_RS485_RTS_TIME_BEFORE_TX], DEFAULT_DELAY_RS485);
 	g_key_file_set_integer(priv->key_file, section, GtkTermConfigurationItems[CONF_ITEM_SERIAL_RS485_RTS_TIME_AFTER_TX], DEFAULT_DELAY_RS485);
 	g_key_file_set_boolean(priv->key_file, section, GtkTermConfigurationItems[CONF_ITEM_SERIAL_DISABLE_PORT_LOCK], false);
-	g_key_file_set_boolean(priv->key_file, section, GtkTermConfigurationItems[CONF_ITEM_SERIAL_AUTO_RECONNECT], true);
+	g_key_file_set_boolean(priv->key_file, section, GtkTermConfigurationItems[CONF_ITEM_SERIAL_AUTO_RECONNECT], false);
 
 	g_key_file_set_integer(priv->key_file, section, GtkTermConfigurationItems[CONF_ITEM_TERM_WAIT_CHAR], DEFAULT_CHAR);
 	g_key_file_set_integer(priv->key_file, section, GtkTermConfigurationItems[CONF_ITEM_TERM_WAIT_DELAY], DEFAULT_DELAY);
@@ -942,6 +987,8 @@ void gtkterm_configuration_default_configuration(GtkTermConfiguration *self, cha
 	g_key_file_set_integer(priv->key_file, section, GtkTermConfigurationItems[CONF_ITEM_TERM_COLS], 25);
 	g_key_file_set_integer(priv->key_file, section, GtkTermConfigurationItems[CONF_ITEM_TERM_SCROLLBACK], DEFAULT_SCROLLBACK);
 	g_key_file_set_boolean(priv->key_file, section, GtkTermConfigurationItems[CONF_ITEM_TERM_VISUAL_BELL], DEFAULT_VISUAL_BELL);
+	g_key_file_set_boolean(priv->key_file, section, GtkTermConfigurationItems[CONF_ITEM_TERM_ESC_CLEAR_SCREEN], false);
+	g_key_file_set_boolean(priv->key_file, section, GtkTermConfigurationItems[CONF_ITEM_TERM_DISABLE_SHORTCUTS], false);
 	g_key_file_set_boolean(priv->key_file, section, GtkTermConfigurationItems[CONF_ITEM_TERM_INDEX], false);
 	g_key_file_set_string(priv->key_file, section, GtkTermConfigurationItems[CONF_ITEM_TERM_VIEW_MODE], "ASCII");
 	g_key_file_set_integer(priv->key_file, section, GtkTermConfigurationItems[CONF_ITEM_TERM_HEX_CHARS], 16);	

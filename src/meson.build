@@ -19,6 +19,7 @@ gtkterm_sources = [
 	'gtkterm_configuration.c',
 	'gtkterm_serial_port.c',
 	'gtkterm_terminal.c',
+	'gtkterm_terminal_dialog.c',
 	'gtkterm_buffer.c',
 	gresources
 ]

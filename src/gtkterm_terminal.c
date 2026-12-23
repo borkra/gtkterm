@@ -144,6 +144,19 @@ GtkTermTerminal *gtkterm_terminal_new (char *section, GtkTerm *gtkterm_app, GtkT
 }
 
 /**
+ * @brief Returns the active configuration of a terminal.
+ *
+ * @param self The terminal.
+ *
+ * @return The configuration, owned by the terminal.
+ */
+term_config_t *gtkterm_terminal_get_config (GtkTermTerminal *self) {
+    GtkTermTerminalPrivate *priv = gtkterm_terminal_get_instance_private (self);
+
+    return priv->term_conf;
+}
+
+/**
  * @brief Callback when new data from the VTE widget is received.
  * 
  * If echo is enabled the string is also send to the buffer. Which will update

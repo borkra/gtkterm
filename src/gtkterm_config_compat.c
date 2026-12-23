@@ -67,6 +67,12 @@ static void upgrade_colors (GKeyFile *key_file, const char *section) {
 			g_autofree char *key = g_strdup_printf ("term_%s_%s", layers[i], parts[j]);
 			g_autofree char *value = g_key_file_get_string (key_file, section, key, NULL);
 
+			/** A comma comes from a save under a locale with a decimal comma */
+			if (value != NULL && strchr (value, ',') != NULL) {
+				g_strdelimit (value, ",", '.');
+				g_key_file_set_value (key_file, section, key, value);
+			}
+
 			if (value != NULL && strchr (value, '.') == NULL) {
 				gint64 number = g_ascii_strtoll (value, NULL, 10);
 

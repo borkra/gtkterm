@@ -1,7 +1,20 @@
 gnome = import('gnome')
 
 # Glade UI files
-gresources = gnome.compile_resources('resource', 'gresource.xml', source_dir: '.')
+about_config = configuration_data()
+about_config.set('VERSION', meson.project_version())
+about_config.set('RELEASE_DATE', release_date)
+
+about_ui = configure_file(
+	input: 'about_dialog.ui.in',
+	output: 'about_dialog.ui',
+	configuration: about_config,
+)
+
+gresources = gnome.compile_resources('resource', 'gresource.xml',
+	source_dir: ['.', meson.current_build_dir()],
+	dependencies: [about_ui],
+)
 
 # Desktop file
 desktop_config = configuration_data()

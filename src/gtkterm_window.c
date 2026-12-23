@@ -41,6 +41,7 @@
 #include "gtkterm.h"
 #include "gtkterm_window.h"
 #include "gtkterm_terminal.h"
+#include "gtkterm_terminal_dialog.h"
 
 #define SERIAL_SIGNALS    6
 
@@ -84,6 +85,8 @@ static void on_gtkterm_about (GSimpleAction *, GVariant *, gpointer);
 static void on_gtkterm_toggle_state (GSimpleAction *, GVariant *, gpointer);
 static void on_gtkterm_toggle_dark (GSimpleAction *, GVariant *, gpointer);
 
+static void on_gtkterm_config_main_window (GSimpleAction *, GVariant *, gpointer);
+
 /** Serial signals                */
 static unsigned int signal_flags[] = {TIOCM_DTR, TIOCM_RTS, TIOCM_CTS, TIOCM_CD, TIOCM_DSR, TIOCM_RI};
 static char const *serial_signal[] = {"DTR", "RTS", "CTS", "CD", "DSR", "RI"};
@@ -125,8 +128,17 @@ static GActionEntry gtkterm_window_entries[] = {
 
 /** GtkTermWindow definitions and callbacks */
 static GActionEntry win_entries[] = {
-  { "about", on_gtkterm_about, NULL, NULL, NULL }
+  { "about", on_gtkterm_about, NULL, NULL, NULL },
+  { "config_main_window", on_gtkterm_config_main_window, NULL, NULL, NULL }
 };
+
+/** @brief Opens the terminal settings dialog */
+static void on_gtkterm_config_main_window (GSimpleAction *action, GVariant *parameter, gpointer user_data) {
+  GtkTermWindow *window = user_data;
+
+  if (window->terminal_window != NULL)
+    gtkterm_terminal_dialog_show (GTK_WINDOW (window), window->terminal_window);
+}
 
 /** \todo remove and set it with properties. */
 void create_window (GApplication *app, GtkTermWindow *window) {

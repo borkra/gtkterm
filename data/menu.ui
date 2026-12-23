@@ -92,7 +92,7 @@
         </item>
         <item>
           <attribute name="label" translatable="yes">_Main window</attribute>
-          <attribute name="action">gtmterm_window.config_main_window</attribute>
+          <attribute name="action">gtkterm_window.config_main_window</attribute>
         </item>        
       </section> 
       <section>
