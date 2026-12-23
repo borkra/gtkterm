@@ -248,7 +248,8 @@ static void gtkterm_class_init (GtkTermClass *class) {
                                                NULL,
                                                NULL,
                                                G_TYPE_POINTER,
-                                               0,
+                                               1,
+                                               G_TYPE_POINTER,
                                                NULL);
 
   gtkterm_signals[SIGNAL_GTKTERM_CONFIG_CHECK_FILE] = g_signal_new ("config_check",
@@ -326,5 +327,7 @@ int main (int argc, char *argv[]) {
                                        G_APPLICATION_NON_UNIQUE,
                                        NULL));                                    
 
-	return g_application_run (G_APPLICATION (app), argc, argv);
+	g_auto (GStrv) args = gtkterm_cmdline_prepare (&argc, argv);
+
+	return g_application_run (G_APPLICATION (app), argc, args);
 }

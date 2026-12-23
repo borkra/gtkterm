@@ -66,10 +66,10 @@
  * 
  */
 static bool on_remove_config (const char *name, const char *value, gpointer data,  GError **error) {
-    int rc = GTKTERM_CONFIGURATION_SUCCESS;
+    gpointer result = NULL;
 
     /** Signal to load the configuration and dump it to the cli */
-    g_signal_emit(GTKTERM_APP(data)->config, gtkterm_signals[SIGNAL_GTKTERM_REMOVE_SECTION], 0, value, &rc);
+    g_signal_emit(GTKTERM_APP(data)->config, gtkterm_signals[SIGNAL_GTKTERM_REMOVE_SECTION], 0, value, &result);
 
     g_printf ("%s\n", gtkterm_configuration_get_error (GTKTERM_APP(data)->config)->message);
 
@@ -98,10 +98,10 @@ static bool on_remove_config (const char *name, const char *value, gpointer data
  * 
  */
 static bool on_save_section (const char *name, const char *value, gpointer data,  GError **error) {
-    int rc = GTKTERM_CONFIGURATION_SUCCESS;
+    gpointer result = NULL;
 
     /** Signal to save the configuration and dump it to the cli */
-    g_signal_emit(GTKTERM_APP(data)->config, gtkterm_signals[SIGNAL_GTKTERM_SAVE_CONFIG], 0, &rc);
+    g_signal_emit(GTKTERM_APP(data)->config, gtkterm_signals[SIGNAL_GTKTERM_SAVE_CONFIG], 0, &result);
 
     g_printf ("%s\n", gtkterm_configuration_get_error (GTKTERM_APP(data)->config)->message);
 
@@ -129,12 +129,12 @@ static bool on_save_section (const char *name, const char *value, gpointer data,
  * 
  */
 static bool on_print_section (const char *name, const char *value, gpointer data,  GError **error) {
-    int rc = GTKTERM_CONFIGURATION_SUCCESS;
+    gpointer result = NULL;
 
     /** Signal to load the configuration and dump it to the cli */
-    g_signal_emit(GTKTERM_APP(data)->config, gtkterm_signals[SIGNAL_GTKTERM_PRINT_SECTION], 0, value, &rc);
+    g_signal_emit(GTKTERM_APP(data)->config, gtkterm_signals[SIGNAL_GTKTERM_PRINT_SECTION], 0, value, &result);
 
-    if (rc != GTKTERM_CONFIGURATION_SUCCESS) {
+    if (GPOINTER_TO_INT (result) != GTKTERM_CONFIGURATION_SUCCESS) {
         g_printf ("%s\n", gtkterm_configuration_get_error (GTKTERM_APP(data)->config)->message);
     }
 
@@ -162,12 +162,12 @@ static bool on_print_section (const char *name, const char *value, gpointer data
  * 
  */
 static bool on_list_config (const char *name, const char *value, gpointer data,  GError **error) {
-    int rc = GTKTERM_CONFIGURATION_SUCCESS;
+    gpointer result = NULL;
 
     /** Signal to list the comfigurations and dump it to the cli */
-    g_signal_emit(GTKTERM_APP(data)->config, gtkterm_signals[SIGNAL_GTKTERM_LIST_CONFIG], 0, &rc);
+    g_signal_emit(GTKTERM_APP(data)->config, gtkterm_signals[SIGNAL_GTKTERM_LIST_CONFIG], 0, &result);
 
-    if (rc != GTKTERM_CONFIGURATION_SUCCESS) {
+    if (GPOINTER_TO_INT (result) != GTKTERM_CONFIGURATION_SUCCESS) {
         g_printf ("%s\n", gtkterm_configuration_get_error (GTKTERM_APP(data)->config)->message);
     }
 
@@ -221,8 +221,9 @@ static GOptionEntry gtkterm_config_options[] = {
     {"show_config", 'V', 0, G_OPTION_ARG_CALLBACK, on_print_section, N_("Show configuration"), "[configuration]"}, 
     {"save_config", 'S', G_OPTION_FLAG_NO_ARG, G_OPTION_ARG_CALLBACK, on_save_section, N_("Save configuration"), NULL},     
     {"remove_config", 'R', 0, G_OPTION_ARG_CALLBACK, on_remove_config, N_("Remove configuration"), "[configuration]"},
-    {"use_config", 'U', 0, G_OPTION_ARG_CALLBACK, on_use_config, N_("Use configuration (must be first argument)"), "[configuration]"},
-    {"list_config", 'L', G_OPTION_FLAG_NO_ARG, G_OPTION_ARG_CALLBACK, on_list_config, N_("List all configurations"), NULL},   
+    {"config", 'c', 0, G_OPTION_ARG_CALLBACK, on_use_config, N_("Use configuration"), "[configuration]"},
+    {"use_config", 'U', 0, G_OPTION_ARG_CALLBACK, on_use_config, N_("Same as --config"), "[configuration]"},
+    {"list_config", 'I', G_OPTION_FLAG_NO_ARG, G_OPTION_ARG_CALLBACK, on_list_config, N_("List all configurations"), NULL},   
     {NULL}
 };
 
@@ -232,13 +233,17 @@ static GOptionEntry gtkterm_config_options[] = {
  */
 static GOptionEntry gtkterm_term_options[] = {    
     {GtkTermConfigurationItems[CONF_ITEM_TERM_WAIT_DELAY], 'd', 0, G_OPTION_ARG_CALLBACK, on_set_config_options, N_("End of line delay in ms (default none)"), "<ms>"},
-    {GtkTermConfigurationItems[CONF_ITEM_TERM_ECHO], 'e', 0, G_OPTION_ARG_CALLBACK, on_set_config_options,  N_("Local echo"),  "<on|off>"},
+    {"echo", 'e', G_OPTION_FLAG_NO_ARG, G_OPTION_ARG_CALLBACK, on_set_config_options, N_("Switch on local echo"), NULL},
+    {GtkTermConfigurationItems[CONF_ITEM_TERM_ECHO], 0, 0, G_OPTION_ARG_CALLBACK, on_set_config_options,  N_("Local echo"),  "<on|off>"},
     {GtkTermConfigurationItems[CONF_ITEM_TERM_RAW_FILENAME], 'f', 0, G_OPTION_ARG_CALLBACK, on_set_config_options,  N_ ("Default file to send (default none)"), "<filename>"},
-    {GtkTermConfigurationItems[CONF_ITEM_TERM_WAIT_CHAR], 'r', 0, G_OPTION_ARG_CALLBACK, on_set_config_options, N_("Wait for a special char at end of line (default none)"), "<character in HEX>"},
+    {GtkTermConfigurationItems[CONF_ITEM_TERM_WAIT_CHAR], 'r', 0, G_OPTION_ARG_CALLBACK, on_set_config_options, N_("Wait for a special char at end of line (default none)"), "<char>"},
+    {"file", 0, 0, G_OPTION_ARG_CALLBACK, on_set_config_options, N_("Same as -f"), "<filename>"},
+    {"delay", 0, 0, G_OPTION_ARG_CALLBACK, on_set_config_options, N_("Same as -d"), "<ms>"},
+    {"char", 0, 0, G_OPTION_ARG_CALLBACK, on_set_config_options, N_("Same as -r"), "<char>"},
     {GtkTermConfigurationItems[CONF_ITEM_TERM_ROWS], 'o', 0, G_OPTION_ARG_CALLBACK, on_set_config_options, N_ ("Terminal rows (default 25)"), "<rows>"},
-    {GtkTermConfigurationItems[CONF_ITEM_TERM_COLS], 'c', 0, G_OPTION_ARG_CALLBACK, on_set_config_options, N_ ("Terminal cols (default 80)"), "<cols>"},
+    {GtkTermConfigurationItems[CONF_ITEM_TERM_COLS], 'C', 0, G_OPTION_ARG_CALLBACK, on_set_config_options, N_ ("Terminal cols (default 80)"), "<cols>"},
     {GtkTermConfigurationItems[CONF_ITEM_TERM_AUTO_CR], 'g', 0, G_OPTION_ARG_CALLBACK, on_set_config_options, N_ ("Auto LF (default off)"), "<on|off>"},
-    {GtkTermConfigurationItems[CONF_ITEM_TERM_AUTO_LF], 'h', 0, G_OPTION_ARG_CALLBACK, on_set_config_options, N_ ("Auto CR (default off)"), "<on|off>"},        
+    {GtkTermConfigurationItems[CONF_ITEM_TERM_AUTO_LF], 'G', 0, G_OPTION_ARG_CALLBACK, on_set_config_options, N_ ("Auto CR (default off)"), "<on|off>"},        
     {NULL}
 };
 
@@ -251,9 +256,80 @@ static GOptionEntry gtkterm_port_options[] = {
     {GtkTermConfigurationItems[CONF_ITEM_SERIAL_FLOW_CONTROL], 'w', 0, G_OPTION_ARG_CALLBACK, on_set_config_options, N_("Flow control (default none)"), "<Xon|RTS|RS485|none>"},
     {GtkTermConfigurationItems[CONF_ITEM_SERIAL_RS485_RTS_TIME_BEFORE_TX], 'x', 0, G_OPTION_ARG_CALLBACK, on_set_config_options, N_("For RS485, time in ms before transmit with RTS on"), "[ms]"},
     {GtkTermConfigurationItems[CONF_ITEM_SERIAL_RS485_RTS_TIME_AFTER_TX], 'y', 0, G_OPTION_ARG_CALLBACK, on_set_config_options, N_("For RS485, time in ms after transmit with RTS on"), "[ms]"},
+    {"disable-port-lock", 'L', G_OPTION_FLAG_NO_ARG, G_OPTION_ARG_CALLBACK, on_set_config_options, N_("Do not lock the serial port"), NULL},
+    {"speed", 0, 0, G_OPTION_ARG_CALLBACK, on_set_config_options, N_("Same as -s"), "[baudrate]"},
+    {"flow", 0, 0, G_OPTION_ARG_CALLBACK, on_set_config_options, N_("Same as -w"), "<Xon|RTS|RS485|none>"},
+    {"rts_time_before", 0, 0, G_OPTION_ARG_CALLBACK, on_set_config_options, N_("Same as -x"), "[ms]"},
+    {"rts_time_after", 0, 0, G_OPTION_ARG_CALLBACK, on_set_config_options, N_("Same as -y"), "[ms]"},
     {GtkTermConfigurationItems[CONF_ITEM_SERIAL_DISABLE_PORT_LOCK], 'l', 0, G_OPTION_ARG_CALLBACK, on_set_config_options,  N_("Disable lock serial port "), "<on|off>"},   
     {NULL}
 };
+
+/**
+ * @brief Prepare the arguments for the option parser.
+ *
+ * The options are handled in the order given, and the others change the
+ * configuration which is in use, so it is moved to the front. A value attached
+ * to a short option, as in -s9600, is split off as the parser does not know it.
+ *
+ * @param argc Number of cli arguments, updated.
+ *
+ * @param argv The cli arguments.
+ *
+ * @return The new arguments, to be freed with g_strfreev().
+ */
+char **gtkterm_cmdline_prepare (int *argc, char **argv)
+{
+    static const char with_value[] = "satbfpwdrcxyoCgGURV";
+    g_autoptr (GPtrArray) config = g_ptr_array_new ();
+    g_autoptr (GPtrArray) rest = g_ptr_array_new ();
+
+    g_ptr_array_add (config, g_strdup (argv[0]));
+
+    for (int i = 1; i < *argc; i++) {
+        const char *arg = argv[i];
+        GPtrArray *target = rest;
+        const char *value = NULL;
+
+        if (strcmp (arg, "--") == 0) {
+            while (i < *argc)
+                g_ptr_array_add (rest, g_strdup (argv[i++]));
+            break;
+        }
+
+        if (arg[0] == '-' && arg[1] != '-' && arg[1] != '\0' && strchr (with_value, arg[1]) != NULL) {
+            if (arg[1] == 'c' || arg[1] == 'U')
+                target = config;
+
+            g_ptr_array_add (target, g_strndup (arg, 2));
+
+            if (arg[2] != '\0')
+                value = arg + 2;
+            else if (i + 1 < *argc)
+                value = argv[++i];
+        } else if (strcmp (arg, "--config") == 0 || strcmp (arg, "--use_config") == 0) {
+            target = config;
+            g_ptr_array_add (target, g_strdup (arg));
+
+            if (i + 1 < *argc)
+                value = argv[++i];
+        } else {
+            if (g_str_has_prefix (arg, "--config=") || g_str_has_prefix (arg, "--use_config="))
+                target = config;
+
+            value = arg;
+        }
+
+        if (value != NULL)
+            g_ptr_array_add (target, g_strdup (value));
+    }
+
+    g_ptr_array_extend_and_steal (config, g_steal_pointer (&rest));
+    *argc = config->len;
+    g_ptr_array_add (config, NULL);
+
+    return (char **)g_ptr_array_free (g_steal_pointer (&config), FALSE);
+}
 
 /**
  * @brief Add the commandline options.

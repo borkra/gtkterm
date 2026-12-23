@@ -28,5 +28,6 @@
 #define GTKTERM_CMDLINE_H
 
 void gtkterm_add_cmdline_options (GtkTerm *app);
+char **gtkterm_cmdline_prepare (int *argc, char **argv);
 
 #endif // GTKTERM_CMDLINE_H

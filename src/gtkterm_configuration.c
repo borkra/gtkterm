@@ -121,15 +121,15 @@ const char GtkTermCLIShortOption[][CONF_ITEM_LENGTH] = {
 	"",
 	"f",
 	"e",
-	"",
-	"",
+	"G",
+	"g",
 	"l",
 	"",
 	"",
 	"",
 	"",
 	"o",
-	"c",
+	"C",
 	"",
 	"",
 	"",
@@ -1152,6 +1152,20 @@ GtkTermConfigurationState on_set_config_options(const char *name, const char *va
 	 */
 	name += strlen(name) > 2 ? 2 : 1;
 
+	/** Long options of gtk3 which are not named after their configuration key */
+	static const char *const aliases[][2] = {
+		{ "speed", "s" }, { "flow", "w" }, { "delay", "d" }, { "char", "r" },
+		{ "file", "f" }, { "echo", "e" }, { "L", "l" }, { "disable-port-lock", "l" },
+		{ "rts_time_before", "x" }, { "rts_time_after", "y" },
+	};
+
+	for (unsigned int i = 0; i < G_N_ELEMENTS (aliases); i++) {
+		if (!g_strcmp0 (name, aliases[i][0])) {
+			name = aliases[i][1];
+			break;
+		}
+	}
+
 	/** Search index for the option we want to set */
 	while (item_counter < CONF_ITEM_LAST) {
 		if (!g_strcmp0(name, GtkTermConfigurationItems[item_counter]) ||
@@ -1167,7 +1181,7 @@ GtkTermConfigurationState on_set_config_options(const char *name, const char *va
 		case CONF_ITEM_TERM_AUTO_CR:		
 		case CONF_ITEM_SERIAL_DISABLE_PORT_LOCK:
 		case CONF_ITEM_SERIAL_AUTO_RECONNECT:
-			g_key_file_set_boolean(priv->key_file, section, GtkTermConfigurationItems[item_counter], !g_ascii_strcasecmp (value, "on"));		
+			g_key_file_set_boolean(priv->key_file, section, GtkTermConfigurationItems[item_counter], value == NULL || !g_ascii_strcasecmp (value, "on"));		
 			break;
 
 		case CONF_ITEM_SERIAL_PARITY:
