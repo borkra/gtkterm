@@ -46,6 +46,7 @@
 #include "gtkterm_serial_port.h"
 #include "gtkterm_terminal.h"
 #include "gtkterm_configuration.h"
+#include "gtkterm_config_compat.h"
 #include "macros.h"
 
 /**
@@ -91,6 +92,7 @@ const char GtkTermConfigurationItems[][CONF_ITEM_LENGTH] = {
 	"term_background_green",
 	"term_background_blue",
 	"term_background_alpha",
+	"auto_reconnect",
 };
 
 /**
@@ -123,6 +125,7 @@ const char GtkTermCLIShortOption[][CONF_ITEM_LENGTH] = {
 	"",
 	"o",
 	"c",
+	"",
 	"",
 	"",
 	"",
@@ -443,6 +446,12 @@ static int gtkterm_configuration_load_keyfile (GtkTermConfiguration *self, gpoin
 							error->message));
 
 		rc = GTKTERM_CONFIGURATION_FILE_CONFIG_LOAD;
+	} else {
+		/** Sections written by gtk4-port use other key names */
+		g_auto (GStrv) sections = g_key_file_get_groups (priv->key_file, NULL);
+
+		for (char **section = sections; *section != NULL; section++)
+			gtkterm_config_compat_upgrade (priv->key_file, *section);
 	}
 
 	return gtkterm_configuration_set_status(self, rc, error);
@@ -722,6 +731,7 @@ static int gtkterm_configuration_copy_section(GtkTermConfiguration *self, gpoint
 	g_key_file_set_boolean(priv->key_file, section, GtkTermConfigurationItems[CONF_ITEM_TERM_AUTO_LF], term_conf->auto_lf);
 	g_key_file_set_boolean(priv->key_file, section, GtkTermConfigurationItems[CONF_ITEM_TERM_AUTO_CR], term_conf->auto_cr);	
 	g_key_file_set_boolean(priv->key_file, section, GtkTermConfigurationItems[CONF_ITEM_SERIAL_DISABLE_PORT_LOCK], port_conf->disable_port_lock);
+	g_key_file_set_boolean(priv->key_file, section, GtkTermConfigurationItems[CONF_ITEM_SERIAL_AUTO_RECONNECT], port_conf->auto_reconnect);
 
 	string = pango_font_description_to_string(term_conf->font);
 	g_key_file_set_string(priv->key_file, section, GtkTermConfigurationItems[CONF_ITEM_TERM_FONT], string);
@@ -738,7 +748,7 @@ static int gtkterm_configuration_copy_section(GtkTermConfiguration *self, gpoint
 	g_key_file_set_boolean(priv->key_file, section, GtkTermConfigurationItems[CONF_ITEM_TERM_SHOW_CURSOR], term_conf->show_cursor);
 	g_key_file_set_boolean(priv->key_file, section, GtkTermConfigurationItems[CONF_ITEM_TERM_TIMESTAMP], term_conf->timestamp);
 	g_key_file_set_boolean(priv->key_file, section, GtkTermConfigurationItems[CONF_ITEM_TERM_BLOCK_CURSOR], term_conf->block_cursor);
-	g_key_file_set_boolean(priv->key_file, section, GtkTermConfigurationItems[CONF_ITEM_TERM_BLOCK_CURSOR], term_conf->show_index);	
+	g_key_file_set_boolean(priv->key_file, section, GtkTermConfigurationItems[CONF_ITEM_TERM_INDEX], term_conf->show_index);	
 	g_key_file_set_integer(priv->key_file, section, GtkTermConfigurationItems[CONF_ITEM_TERM_ROWS], term_conf->rows);
 	g_key_file_set_integer(priv->key_file, section, GtkTermConfigurationItems[CONF_ITEM_TERM_COLS], term_conf->columns);
 	g_key_file_set_integer(priv->key_file, section, GtkTermConfigurationItems[CONF_ITEM_TERM_SCROLLBACK], term_conf->scrollback);
@@ -888,12 +898,11 @@ static port_config_t *gtkterm_configuration_load_serial_config(GtkTermConfigurat
 		g_free(key_str);
 	}
 
-	key_str = g_key_file_get_string(priv->key_file, section, GtkTermConfigurationItems[CONF_ITEM_SERIAL_DISABLE_PORT_LOCK], NULL);
-	if (key_str != NULL) {
-		port_conf->disable_port_lock = g_ascii_strcasecmp(key_str, "true") ? true : false;
+	port_conf->disable_port_lock = g_key_file_get_boolean(priv->key_file, section, GtkTermConfigurationItems[CONF_ITEM_SERIAL_DISABLE_PORT_LOCK], NULL);
 
-		g_free(key_str);
-	}
+	/** Sections without the key keep reconnecting, as before */
+	port_conf->auto_reconnect = !g_key_file_has_key(priv->key_file, section, GtkTermConfigurationItems[CONF_ITEM_SERIAL_AUTO_RECONNECT], NULL) ||
+								g_key_file_get_boolean(priv->key_file, section, GtkTermConfigurationItems[CONF_ITEM_SERIAL_AUTO_RECONNECT], NULL);
 
 	return port_conf;
 }
@@ -918,6 +927,7 @@ void gtkterm_configuration_default_configuration(GtkTermConfiguration *self, cha
 	g_key_file_set_integer(priv->key_file, section, GtkTermConfigurationItems[CONF_ITEM_SERIAL_RS485_RTS_TIME_BEFORE_TX], DEFAULT_DELAY_RS485);
 	g_key_file_set_integer(priv->key_file, section, GtkTermConfigurationItems[CONF_ITEM_SERIAL_RS485_RTS_TIME_AFTER_TX], DEFAULT_DELAY_RS485);
 	g_key_file_set_boolean(priv->key_file, section, GtkTermConfigurationItems[CONF_ITEM_SERIAL_DISABLE_PORT_LOCK], false);
+	g_key_file_set_boolean(priv->key_file, section, GtkTermConfigurationItems[CONF_ITEM_SERIAL_AUTO_RECONNECT], true);
 
 	g_key_file_set_integer(priv->key_file, section, GtkTermConfigurationItems[CONF_ITEM_TERM_WAIT_CHAR], DEFAULT_CHAR);
 	g_key_file_set_integer(priv->key_file, section, GtkTermConfigurationItems[CONF_ITEM_TERM_WAIT_DELAY], DEFAULT_DELAY);
@@ -931,7 +941,7 @@ void gtkterm_configuration_default_configuration(GtkTermConfiguration *self, cha
 	g_key_file_set_integer(priv->key_file, section, GtkTermConfigurationItems[CONF_ITEM_TERM_ROWS], 80);
 	g_key_file_set_integer(priv->key_file, section, GtkTermConfigurationItems[CONF_ITEM_TERM_COLS], 25);
 	g_key_file_set_integer(priv->key_file, section, GtkTermConfigurationItems[CONF_ITEM_TERM_SCROLLBACK], DEFAULT_SCROLLBACK);
-	g_key_file_set_string(priv->key_file, section, GtkTermConfigurationItems[CONF_ITEM_TERM_VISUAL_BELL], DEFAULT_VISUAL_BELL);
+	g_key_file_set_boolean(priv->key_file, section, GtkTermConfigurationItems[CONF_ITEM_TERM_VISUAL_BELL], DEFAULT_VISUAL_BELL);
 	g_key_file_set_boolean(priv->key_file, section, GtkTermConfigurationItems[CONF_ITEM_TERM_INDEX], false);
 	g_key_file_set_string(priv->key_file, section, GtkTermConfigurationItems[CONF_ITEM_TERM_VIEW_MODE], "ASCII");
 	g_key_file_set_integer(priv->key_file, section, GtkTermConfigurationItems[CONF_ITEM_TERM_HEX_CHARS], 16);	
@@ -1104,6 +1114,7 @@ GtkTermConfigurationState on_set_config_options(const char *name, const char *va
 		case CONF_ITEM_TERM_AUTO_LF:
 		case CONF_ITEM_TERM_AUTO_CR:		
 		case CONF_ITEM_SERIAL_DISABLE_PORT_LOCK:
+		case CONF_ITEM_SERIAL_AUTO_RECONNECT:
 			g_key_file_set_boolean(priv->key_file, section, GtkTermConfigurationItems[item_counter], g_strcmp0(value, "on") ? false : true);		
 			break;
 

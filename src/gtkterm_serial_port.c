@@ -225,8 +225,14 @@ void gtkterm_serial_port_event_udev(GUdevClient *client, const char *action, GUd
 		return;
 
 	/** Check if the uevent device file matches the port of this configuration */
-	if (g_strcmp0 (g_udev_device_get_device_file(device), priv->port_conf->port) == 0)
-		gtkterm_serial_port_handle (self, action);
+	if (g_strcmp0 (g_udev_device_get_device_file(device), priv->port_conf->port) != 0)
+		return;
+
+	/** Without auto reconnect, only a port closed by suspend is reopened */
+	if (g_strcmp0 (action, "add") == 0 && !priv->port_conf->auto_reconnect && !priv->reopen_on_resume)
+		return;
+
+	gtkterm_serial_port_handle (self, action);
 }
 
 extern void gtkterm_serial_port_device_monitor (GtkTermSerialPort *self) {

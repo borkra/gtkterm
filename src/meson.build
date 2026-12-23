@@ -11,6 +11,7 @@ gtkterm_sources = [
 	'gtkterm_tx_queue.c',
 	'gtkterm_sleep_monitor.c',
 	'gtkterm_log.c',
+	'gtkterm_config_compat.c',
 	'gtkterm_cmdline.c',
 	'gtkterm.c',
 	'gtkterm_window.c',

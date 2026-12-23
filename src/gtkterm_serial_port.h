@@ -70,6 +70,7 @@ typedef struct {
 	int rs485_rts_time_before_transmit; 		/**< Waiting time between RTS onand start to transmit				*/
 	int rs485_rts_time_after_transmit;			/**< Waiting time between end of transmit and RTS on				*/
 	bool disable_port_lock;						/**< Lock the serial port to one terminal (can cause garbage if no)	*/
+	bool auto_reconnect;						/**< Reopen the port when the device reappears						*/
 
 } port_config_t;
 
