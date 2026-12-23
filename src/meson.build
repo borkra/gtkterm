@@ -1,4 +1,14 @@
+baudrates_h = custom_target(
+	'gtkterm_baudrates.h',
+	output : 'gtkterm_baudrates.h',
+	input : 'gtkterm_baudrates.sh',
+	command : [find_program('sh'), '@INPUT@', '@OUTPUT@'])
+
 gtkterm_sources = [
+	'gtkterm_baud.c',
+	'gtkterm_baudrates.c',
+	baudrates_h,
+	'gtkterm_tx_queue.c',
 	'gtkterm_cmdline.c',
 	'gtkterm.c',
 	'gtkterm_window.c',

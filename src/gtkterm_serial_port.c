@@ -60,10 +60,8 @@
 
 #include "gtkterm.h"
 #include "gtkterm_serial_port.h"
-
-#ifdef HAVE_LINUX_SERIAL_H
-#include <linux/serial.h>
-#endif
+#include "gtkterm_baud.h"
+#include "gtkterm_tx_queue.h"
 
 /** In milliseconds for control signals */
 #define GTKTERM_SERIAL_PORT_CONTROL_POLL_DELAY	100
@@ -78,7 +76,7 @@ typedef struct {
 	GUdevClient *udev_client;			/**< The udev client for monitoring the device status 	*/
     port_config_t *port_conf;			/**< The configuration for the serial port				*/
     struct termios port_termios;		/**< Saved port termios configuration for this port		*/
-	GOutputStream *output_stream;		/**< The outgoing stream to the device					*/
+	GtkTermTxQueue *tx_queue;			/**< Queue for the data to the device					*/
     GInputStream *input_stream;			/**< The incomming stream from the device				*/
     GCancellable *cancellable;			/**< Allowing canceling async operation (reading port)	*/
     unsigned int control_signal_timeout;/**< Interval to check/update serial control signals	*/
@@ -117,6 +115,7 @@ int gtkterm_serial_port_lock (GtkTermSerialPort *, GError **);
 int gtkterm_serial_port_unlock (GtkTermSerialPort *);
 void gtkterm_serial_port_set_status (GtkTermSerialPort *, GtkTermSerialPortState, GError *);
 static void gtkterm_serial_port_serial_data_received (GObject *, GAsyncResult *, gpointer);
+static gssize gtkterm_serial_port_write (const char *, gsize, gpointer);
 static int gtkterm_serial_port_serial_data_transmit (GObject *, gpointer, unsigned int, gpointer);
 static int gtkterm_serial_port_control_signals_read (gpointer);
 void gtkterm_serial_port_set_signals (GtkTermSerialPort *, unsigned int);
@@ -124,10 +123,6 @@ void gtkterm_serial_port_set_signals (GtkTermSerialPort *, unsigned int);
 
 static bool gtkterm_serial_port_handle_usr1 (gpointer);
 static bool gtkterm_serial_port_handle_usr2 (gpointer);
-
-#ifdef HAVE_LINUX_SERIAL_H
-int gtkterm_serial_port_set_custom_speed(int, int);
-#endif
 
 /**
  * @brief Create a new serial port object.
@@ -223,56 +218,12 @@ extern void gtkterm_serial_port_device_monitor (GtkTermSerialPort *self) {
 	g_signal_connect(G_OBJECT(priv->udev_client), "uevent", G_CALLBACK(gtkterm_serial_port_event_udev), self);
 }
 
-static bool gtkterm_serial_port_config (GtkTermSerialPort *self,
-                                    struct termios *termios_p,
-                                    GError **error) {
+static void gtkterm_serial_port_config (GtkTermSerialPort *self,
+                                    struct termios *termios_p) {
     GtkTermSerialPortPrivate *priv = gtkterm_serial_port_get_instance_private (self);
 
-    switch (priv->port_conf->baudrate) {
-		case 300:
-			termios_p->c_cflag = B300;
-			break;
-		case 600:
-			termios_p->c_cflag = B600;
-			break;
-		case 1200:
-			termios_p->c_cflag = B1200;
-			break;
-		case 2400:
-			termios_p->c_cflag = B2400;
-			break;
-		case 4800:
-			termios_p->c_cflag = B4800;
-			break;
-		case 9600:
-			termios_p->c_cflag = B9600;
-			break;
-		case 19200:
-			termios_p->c_cflag = B19200;
-			break;
-		case 38400:
-			termios_p->c_cflag = B38400;
-			break;
-		case 57600:
-			termios_p->c_cflag = B57600;
-			break;
-		case 115200:
-			termios_p->c_cflag = B115200;
-			break;
-
-		default:
-#ifdef HAVE_LINUX_SERIAL_H
-			gtkterm_serial_port_set_custom_speed (priv->port_fd, priv->port_conf->baudrate);
-			termios_p->c_cflag |= B38400;
-#else
-			g_propagate_error (
-				error,
-				g_error_new_literal (G_IO_ERROR,
-									G_IO_ERROR_FAILED,
-									_ ("Arbitrary baud rates not supported")));
-			return FALSE;
-#endif
-    }
+	/** The speed is set separately, see gtkterm_set_port_baudrate() */
+	termios_p->c_cflag &= ~(CSIZE | PARENB | PARODD | CSTOPB | CRTSCTS | CLOCAL);
 
     switch (priv->port_conf->bits) {
 		case 5:
@@ -332,8 +283,6 @@ static bool gtkterm_serial_port_config (GtkTermSerialPort *self,
 
     termios_p->c_cc[VTIME] = 0;	 /**< Timeout in deciseconds for noncanonical read 	*/
     termios_p->c_cc[VMIN] = 1;	 /**< Minimal characters for noncanonical read 		*/
-
-    return TRUE;
 }
 
 /**
@@ -365,6 +314,11 @@ static int gtkterm_serial_port_open (GtkTermSerialPort *self) {
         return false;
     }
 
+	/** get termios for the file descriptor */
+    tcgetattr (priv->port_fd, &termios_p);
+	/** And back it up */
+    memcpy (&(priv->port_termios), &termios_p, sizeof (struct termios));
+
 	/** Lock the port */
     if (gtkterm_serial_port_lock (self, &error)) {
         gtkterm_serial_port_close (self);
@@ -373,27 +327,32 @@ static int gtkterm_serial_port_open (GtkTermSerialPort *self) {
         return false;
     }
 
-	/** get termios for the file descriptor */
-    tcgetattr (priv->port_fd, &termios_p);
-	/** And back it up */
-    memcpy (&(priv->port_termios), &termios_p, sizeof (struct termios));
-
-    if (!gtkterm_serial_port_config (self, &termios_p, &error)) {
-		gtkterm_serial_port_close (self);
-        gtkterm_serial_port_set_status (self, GTKTERM_SERIAL_PORT_ERROR, error);
-		
-		return false;
-    }
+    gtkterm_serial_port_config (self, &termios_p);
 
 	/** Set the created termios to the file descriptor */
     tcsetattr (priv->port_fd, TCSANOW, &termios_p);
+
+	/** Allow 1/3 bit time of error at the end of the first stop bit */
+	unsigned int baud = priv->port_conf->baudrate;
+	unsigned int margin = baud / (3U * (2U + priv->port_conf->bits +
+						(priv->port_conf->parity != GTKTERM_SERIAL_PORT_PARITY_NONE)));
+	unsigned int actual = gtkterm_set_port_baudrate (baud, priv->port_fd);
+
+	if (actual == 0 || actual + margin < baud || actual > baud + margin) {
+		error = g_error_new (G_IO_ERROR, G_IO_ERROR_FAILED,
+							 _ ("Unable to set baud rate %u"), baud);
+		gtkterm_serial_port_close (self);
+		gtkterm_serial_port_set_status (self, GTKTERM_SERIAL_PORT_ERROR, error);
+
+		return false;
+	}
 
 	/** Flush the in- output data which is not written/read */
     tcflush (priv->port_fd, TCIOFLUSH);
 
 	/** Set the streams for communicating with the device */
     priv->input_stream = g_unix_input_stream_new (priv->port_fd, FALSE);
-    priv->output_stream = g_unix_output_stream_new (priv->port_fd, FALSE);
+    gtkterm_tx_queue_attach (priv->tx_queue, priv->port_fd, gtkterm_serial_port_write, self);
 
     g_input_stream_read_bytes_async (priv->input_stream,
                                      GTKTERM_SERIAL_PORT_RECEIVE_BUFFER_SIZE,
@@ -427,6 +386,9 @@ static int gtkterm_serial_port_close (GtkTermSerialPort *self) {
 	
 	if(priv->port_fd != -1) {
 
+		/** Drop pending data while the port is still open */
+		gtkterm_tx_queue_detach (priv->tx_queue);
+
 		/** Set the saved termios back to the port */
 		tcsetattr(priv->port_fd , TCSANOW, &priv->port_termios);
 
@@ -443,8 +405,10 @@ static int gtkterm_serial_port_close (GtkTermSerialPort *self) {
 		gtkterm_serial_port_unlock (self);
 
 		/** Close streams and port **/
-        g_output_stream_close (priv->output_stream, NULL, NULL);
-        g_input_stream_close (priv->input_stream, NULL, NULL);
+        /** close() may run before the streams exist, e.g. when locking fails */
+        if (priv->input_stream != NULL)
+            g_input_stream_close (priv->input_stream, NULL, NULL);
+        g_clear_object (&priv->input_stream);
 		close(priv->port_fd);
 		priv->port_fd = -1;
 
@@ -620,6 +584,7 @@ static void gtkterm_serial_port_finalize (GObject *object) {
 	/** Close port, clear error */
 	gtkterm_serial_port_close (self);	
     g_clear_error (&priv->port_error);
+    g_clear_object (&priv->tx_queue);
 
     GObjectClass *object_class = G_OBJECT_CLASS (gtkterm_serial_port_parent_class);
     object_class->finalize (object);
@@ -683,6 +648,7 @@ static void gtkterm_serial_port_init (GtkTermSerialPort *self) {
 	/** Not yet connected */
 	priv->port_fd = -1;
 	priv->control_signals = 0;
+	priv->tx_queue = gtkterm_tx_queue_new ();
 }
 
 /**
@@ -782,65 +748,89 @@ GError *gtkterm_serial_port_get_error (GtkTermSerialPort *self) {
 }
 
 /**
- * @brief Callback for signal where data is transmitted to the output stream of the port
- * 
- * If necessary the RS485 signal are set.
- * 
- * @param object Not used
- * 
- * @param data The string with data to send.
- * 
- * @param length The length of the string.
- * 
+ * @brief Write function of the transmit queue.
+ *
+ * If necessary the RS485 signals are set.
+ *
+ * @param data The data to write.
+ *
+ * @param length The length of the data.
+ *
  * @param user_data The serial port struct.
- * 
- * @return int The bytes writen to the outputstream
+ *
+ * @return The bytes written, 0 if the port would block, -1 on error.
+ */
+static gssize gtkterm_serial_port_write (const char *data, gsize length, gpointer user_data) {
+    GtkTermSerialPort *self = GTKTERM_SERIAL_PORT (user_data);
+    GtkTermSerialPortPrivate *priv = gtkterm_serial_port_get_instance_private (self);
+	gboolean half_duplex = priv->port_conf->flow_control == GTKTERM_SERIAL_PORT_FLOWCONTROL_RS485_HD;
+	gssize written;
+
+	if (priv->port_fd == -1)
+		return -1;
+
+	if (half_duplex) {
+		/* set RTS (start to send) */
+		gtkterm_serial_port_set_signals (self, 1);
+
+		if (priv->port_conf->rs485_rts_time_before_transmit > 0)
+			usleep (priv->port_conf->rs485_rts_time_before_transmit * 1000);
+
+		/** Setting RTS closes the port on failure */
+		if (priv->port_fd == -1)
+			return -1;
+	}
+
+	written = write (priv->port_fd, data, length);
+
+	/** The port is non-blocking: a full kernel buffer is not an error */
+	if (written == -1 && (errno == EAGAIN || errno == EWOULDBLOCK || errno == EINTR))
+		written = 0;
+
+	if (written == -1) {
+		GError *error = g_error_new (G_IO_ERROR, g_io_error_from_errno (errno),
+									 _ ("Write failed: %s"), g_strerror (errno));
+
+		gtkterm_serial_port_close (self);
+		gtkterm_serial_port_set_status (self, GTKTERM_SERIAL_PORT_ERROR, error);
+
+		return -1;
+	}
+
+	if (half_duplex) {
+		/** Wait till all chars are send */
+		tcdrain (priv->port_fd);
+
+		if (priv->port_conf->rs485_rts_time_after_transmit > 0)
+			usleep (priv->port_conf->rs485_rts_time_after_transmit * 1000);
+
+		/** Reset RTS (end of send, now receiving back) */
+		gtkterm_serial_port_set_signals (self, 1);
+	}
+
+	return written;
+}
+
+/**
+ * @brief Callback for signal where data is transmitted to the port
+ *
+ * The data is queued and sent without blocking the main loop.
+ *
+ * @param object Not used
+ *
+ * @param data The string with data to send.
+ *
+ * @param length The length of the string.
+ *
+ * @param user_data The serial port struct.
+ *
+ * @return int The bytes accepted for transmission
  */
 static int gtkterm_serial_port_serial_data_transmit (GObject *object, gpointer data, unsigned int length, gpointer user_data) {
     GtkTermSerialPort *self = GTKTERM_SERIAL_PORT (user_data);
     GtkTermSerialPortPrivate *priv = gtkterm_serial_port_get_instance_private (self);
-    GError *error = NULL;
-    int chars_transmitted = 0;
 
-    /** Check if we have a string > 0 and an active open port */
-    if (length && (priv->port_fd != -1)) {
-
-		/** Are we in RS485 half-duplex mode */
-		if (priv->port_conf->flow_control == GTKTERM_SERIAL_PORT_FLOWCONTROL_RS485_HD) {
-			/* set RTS (start to send) */
-	        gtkterm_serial_port_set_signals (self, 1);
-
-	        if (priv->port_conf->rs485_rts_time_before_transmit > 0)
-	             usleep (priv->port_conf->rs485_rts_time_before_transmit * 1000);
-		}
-
-		chars_transmitted = g_output_stream_write (priv->output_stream, data, length, priv->cancellable, &error);
-
-		if (error != NULL) {
-			if (!g_error_matches (error, G_IO_ERROR, G_IO_ERROR_CANCELLED)) {
-				gtkterm_serial_port_close (self);
-	          	gtkterm_serial_port_set_status (self, GTKTERM_SERIAL_PORT_ERROR, error);
-			} else {
-				g_clear_error (&error);
-			}
-
-			return -1;
-		}
-
-		/* RS485 half-duplex mode ? */
-		if (priv->port_conf->flow_control == GTKTERM_SERIAL_PORT_FLOWCONTROL_RS485_HD) {
-			/** Wait till all chars are send */
-			tcdrain (priv->port_fd);
-	
-	        if (priv->port_conf->rs485_rts_time_after_transmit > 0)
-	            usleep (priv->port_conf->rs485_rts_time_after_transmit * 1000);
-
-			/** Reset RTS (end of send, now receiving back) */
-	        gtkterm_serial_port_set_signals (self, 1);
-		}
-	}
-
-	return chars_transmitted;
+	return gtkterm_tx_queue_send (priv->tx_queue, data, length);
 }
 
 /**
@@ -856,27 +846,40 @@ static int gtkterm_serial_port_serial_data_transmit (GObject *object, gpointer d
  * @param user_data The serial port struct.
  */
 static void gtkterm_serial_port_serial_data_received (GObject *source, GAsyncResult *res, gpointer user_data) {
-    GtkTermSerialPort *self = GTKTERM_SERIAL_PORT (user_data);
-    GtkTermSerialPortPrivate *priv = gtkterm_serial_port_get_instance_private (self);
     GError *error = NULL;
 
 	/** Read bytes from the inputstream */
     GBytes *data = g_input_stream_read_bytes_finish (G_INPUT_STREAM (source), res, &error);
 
+	/** A cancelled read can complete after the port object is freed: don't touch it */
+	if (g_error_matches (error, G_IO_ERROR, G_IO_ERROR_CANCELLED)) {
+		g_clear_error (&error);
+		return;
+	}
+
+    GtkTermSerialPort *self = GTKTERM_SERIAL_PORT (user_data);
+    GtkTermSerialPortPrivate *priv = gtkterm_serial_port_get_instance_private (self);
+
     if (error != NULL) {
-        if (!g_error_matches (error, G_IO_ERROR, G_IO_ERROR_CANCELLED)) {
-			/** \todo send to terminal window and show in infobar */
-            gtkterm_serial_port_close (self);
-            gtkterm_serial_port_set_status (self, GTKTERM_SERIAL_PORT_DISCONNECTED, NULL);
-        } else {
-            g_clear_error (&error);
-        }
+		/** \todo send to terminal window and show in infobar */
+        g_clear_error (&error);
+        gtkterm_serial_port_close (self);
+        gtkterm_serial_port_set_status (self, GTKTERM_SERIAL_PORT_DISCONNECTED, NULL);
 
         return;
     }
 
+	/** A file transfer may be waiting for a character from the device */
+	gsize size;
+	const char *bytes = g_bytes_get_data (data, &size);
+	gtkterm_tx_queue_data_received (priv->tx_queue, bytes, size);
+
 	/** Send signal to buffer when new data is arrived */
     g_signal_emit (self, gtkterm_signals[SIGNAL_GTKTERM_SERIAL_DATA_RECEIVED], 0, data);
+
+	/** Sending or a signal handler may have closed the port */
+	if (priv->port_fd == -1)
+		return;
 
 	/** Restart listener */
     g_input_stream_read_bytes_async (priv->input_stream,
@@ -1087,32 +1090,3 @@ static int gtkterm_serial_port_control_signals_read (gpointer data) {
 
     return 1;
 }
-
-#ifdef HAVE_LINUX_SERIAL_H
-/**
- * @brief Set the custom baudrate for a port
- * 
- * This can only be done on Linux systems.
- * 
- * @param port_fd File descriptor of the serial port.
- * 
- * @param baudrate The baudrate we try so set
- * 
- * @return int The result of the change.
- */
-int gtkterm_serial_port_set_custom_speed(int port_fd, int baudrate) {
-	struct serial_struct serial_conf;
-
-	ioctl(port_fd, TIOCGSERIAL, &serial_conf);
-	serial_conf.custom_divisor = serial_conf.baud_base / baudrate;
-	if(!(serial_conf.custom_divisor))
-		serial_conf.custom_divisor = 1;
-
-	serial_conf.flags &= ~ASYNC_SPD_MASK;
-	serial_conf.flags |= ASYNC_SPD_CUST;
-
-	ioctl(port_fd, TIOCSSERIAL, &serial_conf);
-
-	return 0;
-}
-#endif
