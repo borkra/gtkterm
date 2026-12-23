@@ -8,6 +8,9 @@
 /*   Purpose                                                            */
 /*      Entry line to send hexadecimal data                             */
 /*                                                                      */
+/*   ChangeLog                                                          */
+/*      - 2.0 : Ported from the gtk4-port branch                        */
+/*                                                                      */
 /* This GtkTerm is free software: you can redistribute it and/or modify */
 /* it under the terms of the GNU  General Public License as published   */
 /* by the Free Software Foundation, either version 3 of the License,    */
@@ -36,7 +39,7 @@ typedef struct {
 	GPtrArray *history;				/**< Sent lines, oldest first				*/
 	guint position;					/**< Shown line, history->len for a new one	*/
 
-} HexEntry;
+} GtkTermHexEntry;
 
 /**
  * @brief Free the state of a hex entry.
@@ -44,7 +47,7 @@ typedef struct {
  * @param data Data given when the callback was connected.
  */
 static void hex_entry_free (gpointer data) {
-	HexEntry *h = data;
+	GtkTermHexEntry *h = data;
 
 	g_ptr_array_unref (h->history);
 	g_free (h);
@@ -57,7 +60,7 @@ static void hex_entry_free (gpointer data) {
  *
  * @return The state.
  */
-static HexEntry *hex_entry_of (GtkWidget *entry) {
+static GtkTermHexEntry *hex_entry_of (GtkWidget *entry) {
 	return g_object_get_data (G_OBJECT (gtk_widget_get_parent (entry)), "gtkterm-hex");
 }
 
@@ -69,7 +72,7 @@ static HexEntry *hex_entry_of (GtkWidget *entry) {
  * @param user_data Not used.
  */
 static void on_hex_activate (GtkEntry *entry, gpointer user_data) {
-	HexEntry *h = hex_entry_of (GTK_WIDGET (entry));
+	GtkTermHexEntry *h = hex_entry_of (GTK_WIDGET (entry));
 	const char *text = gtk_editable_get_text (GTK_EDITABLE (entry));
 	g_auto (GStrv) tokens = g_strsplit_set (text, " ;", -1);
 	g_autoptr (GByteArray) bytes = g_byte_array_new ();
@@ -128,7 +131,7 @@ static void on_hex_activate (GtkEntry *entry, gpointer user_data) {
 static gboolean on_hex_key_pressed (GtkEventControllerKey *controller, guint keyval, guint keycode,
 									GdkModifierType state, gpointer user_data) {
 	GtkWidget *entry = gtk_event_controller_get_widget (GTK_EVENT_CONTROLLER (controller));
-	HexEntry *h = hex_entry_of (entry);
+	GtkTermHexEntry *h = hex_entry_of (entry);
 
 	if (keyval == GDK_KEY_Up && h->position > 0)
 		h->position--;
@@ -153,7 +156,7 @@ static gboolean on_hex_key_pressed (GtkEventControllerKey *controller, guint key
 GtkWidget *gtkterm_hex_entry_new (GtkTermWindow *window) {
 	g_autoptr (GtkBuilderScope) scope = gtk_builder_cscope_new ();
 	g_autoptr (GtkBuilder) builder = gtk_builder_new ();
-	HexEntry *h = g_new0 (HexEntry, 1);
+	GtkTermHexEntry *h = g_new0 (GtkTermHexEntry, 1);
 
 	gtk_builder_cscope_add_callback_symbols (GTK_BUILDER_CSCOPE (scope),
 		"on_hex_activate", G_CALLBACK (on_hex_activate),

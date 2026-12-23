@@ -8,6 +8,9 @@
 /*   Purpose                                                            */
 /*      Serial port settings dialog                                     */
 /*                                                                      */
+/*   ChangeLog                                                          */
+/*      - 2.0 : Ported from the gtk4-port branch                        */
+/*                                                                      */
 /* This GtkTerm is free software: you can redistribute it and/or modify */
 /* it under the terms of the GNU  General Public License as published   */
 /* by the Free Software Foundation, either version 3 of the License,    */
@@ -50,7 +53,7 @@ typedef struct {
 	GtkExpander *expander;	/**< Advanced settings */
 	gboolean no_ports;				/**< The port list only has a placeholder	*/
 
-} PortDialog;
+} GtkTermPortDialog;
 
 /** The flow control list of the dialog has RTS/CTS before Xon/Xoff */
 static const unsigned int flow_order[] = { 0, 2, 1, 3 };
@@ -62,7 +65,7 @@ static const unsigned int flow_order[] = { 0, 2, 1, 3 };
  *
  * @return The state.
  */
-static PortDialog *dialog_of (gpointer widget) {
+static GtkTermPortDialog *dialog_of (gpointer widget) {
 	return g_object_get_data (G_OBJECT (gtk_widget_get_root (GTK_WIDGET (widget))), "gtkterm-dialog");
 }
 
@@ -73,7 +76,7 @@ static PortDialog *dialog_of (gpointer widget) {
  *
  * @param list The port or baud rate list.
  */
-static void apply_custom_state (PortDialog *d, GtkDropDown *list) {
+static void apply_custom_state (GtkTermPortDialog *d, GtkDropDown *list) {
 	GtkEditable *entry = list == d->port ? d->port_entry : d->baud_entry;
 	guint n = g_list_model_get_n_items (gtk_drop_down_get_model (list));
 	gboolean custom = gtk_drop_down_get_selected (list) == n - 1;
@@ -103,7 +106,7 @@ static void apply_custom_state (PortDialog *d, GtkDropDown *list) {
  */
 static void on_dd_changed (GtkDropDown *list, GParamSpec *pspec, gpointer user_data) {
 	/** Also emitted while the dialog is being built */
-	PortDialog *d = gtk_widget_get_root (GTK_WIDGET (list)) != NULL ? dialog_of (list) : NULL;
+	GtkTermPortDialog *d = gtk_widget_get_root (GTK_WIDGET (list)) != NULL ? dialog_of (list) : NULL;
 
 	if (d != NULL)
 		apply_custom_state (d, list);
@@ -139,7 +142,7 @@ static void check_baud_input (GtkEditable *editable, const char *text, int lengt
  * @param user_data Not used.
  */
 static void wait_char_toggled (GtkCheckButton *button, gpointer user_data) {
-	PortDialog *d = gtk_widget_get_root (GTK_WIDGET (button)) != NULL ? dialog_of (button) : NULL;
+	GtkTermPortDialog *d = gtk_widget_get_root (GTK_WIDGET (button)) != NULL ? dialog_of (button) : NULL;
 
 	if (d == NULL)
 		return;
@@ -157,7 +160,7 @@ static void wait_char_toggled (GtkCheckButton *button, gpointer user_data) {
  * @param user_data Not used.
  */
 static void on_port_ok_clicked (GtkButton *button, gpointer user_data) {
-	PortDialog *d = dialog_of (button);
+	GtkTermPortDialog *d = dialog_of (button);
 	port_config_t *port = gtkterm_terminal_get_port_config (d->terminal);
 	term_config_t *term = gtkterm_terminal_get_config (d->terminal);
 	long baud = strtol (gtk_editable_get_text (d->baud_entry), NULL, 10);
@@ -193,7 +196,7 @@ static void on_port_ok_clicked (GtkButton *button, gpointer user_data) {
  *
  * @param current The configured port.
  */
-static void setup_ports (PortDialog *d, const char *current) {
+static void setup_ports (GtkTermPortDialog *d, const char *current) {
 	g_autoptr (GPtrArray) ports = gtkterm_port_list_find ();
 	GtkStringList *model = gtk_string_list_new (NULL);
 	guint selected = 0;
@@ -232,7 +235,7 @@ static void setup_ports (PortDialog *d, const char *current) {
  *
  * @param current The configured rate.
  */
-static void setup_baudrates (PortDialog *d, unsigned int current) {
+static void setup_baudrates (GtkTermPortDialog *d, unsigned int current) {
 	GtkStringList *model = gtk_string_list_new (NULL);
 	int index = gtkterm_baudrate_find_index (current);
 	char text[24];
@@ -263,7 +266,7 @@ void gtkterm_port_dialog_show (GtkWindow *parent, GtkTermTerminal *terminal) {
 	g_autoptr (GtkBuilder) builder = gtk_builder_new ();
 	port_config_t *port = gtkterm_terminal_get_port_config (terminal);
 	term_config_t *term = gtkterm_terminal_get_config (terminal);
-	PortDialog *d = g_new0 (PortDialog, 1);
+	GtkTermPortDialog *d = g_new0 (GtkTermPortDialog, 1);
 	GtkWindow *window;
 
 	gtk_builder_cscope_add_callback_symbols (GTK_BUILDER_CSCOPE (scope),

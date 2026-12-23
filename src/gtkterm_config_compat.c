@@ -9,6 +9,9 @@
 /*   Purpose                                                            */
 /*      Translate the key names used by gtk4-port and GTKTerm 1.x       */
 /*                                                                      */
+/*   ChangeLog                                                          */
+/*      - 2.0 : Ported from the gtk4-port branch                        */
+/*                                                                      */
 /* This GtkTerm is free software: you can redistribute it and/or modify	*/ 
 /* it under the terms of the GNU  General Public License as published  	*/
 /* by the Free Software Foundation, either version 3 of the License,   	*/

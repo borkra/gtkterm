@@ -8,6 +8,9 @@
 /*   Purpose                                                            */
 /*      Menu actions and keyboard shortcuts of the main window          */
 /*                                                                      */
+/*   ChangeLog                                                          */
+/*      - 2.0 : Ported from the gtk4-port branch                        */
+/*                                                                      */
 /* This GtkTerm is free software: you can redistribute it and/or modify */
 /* it under the terms of the GNU  General Public License as published   */
 /* by the Free Software Foundation, either version 3 of the License,    */

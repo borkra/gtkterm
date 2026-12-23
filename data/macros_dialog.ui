@@ -76,21 +76,21 @@
               <object class="GtkButton" id="macros_add_btn">
                 <property name="label" translatable="yes">_Add</property>
                 <property name="use-underline">True</property>
-                <signal name="clicked" handler="Add_shortcut"/>
+                <signal name="clicked" handler="on_add_clicked"/>
               </object>
             </child>
             <child>
               <object class="GtkButton" id="macros_delete_btn">
                 <property name="label" translatable="yes">_Delete</property>
                 <property name="use-underline">True</property>
-                <signal name="clicked" handler="Delete_shortcut"/>
+                <signal name="clicked" handler="on_delete_clicked"/>
               </object>
             </child>
             <child>
               <object class="GtkButton" id="macros_capture_btn">
                 <property name="label" translatable="yes">_Capture Shortcut</property>
                 <property name="use-underline">True</property>
-                <signal name="clicked" handler="Capture_shortcut"/>
+                <signal name="clicked" handler="on_capture_clicked"/>
               </object>
             </child>
           </object>
@@ -112,7 +112,7 @@
               <object class="GtkButton" id="macros_help_btn">
                 <property name="label" translatable="yes">_Help</property>
                 <property name="use-underline">True</property>
-                <signal name="clicked" handler="Help_screen"/>
+                <signal name="clicked" handler="on_help_clicked"/>
               </object>
             </child>
             <child>

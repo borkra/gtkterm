@@ -17,7 +17,6 @@ data/config_terminal_dialog.ui
 data/file_transfer_dialog.ui
 data/gtkterm_main.ui
 data/macros_dialog.ui
-data/main_window.ui
 data/menu.ui
 data/port_config_dialog.ui
 data/save_config_dialog.ui

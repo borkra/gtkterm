@@ -5,7 +5,6 @@
 		<file compressed="true">menu.ui</file>
 		<!-- From gtk4-port --><file compressed="true">about_dialog.ui</file>
 		<file compressed="true">config_terminal_dialog.ui</file>
-		<file compressed="true">main_window.ui</file>
 		<file compressed="true">macros_dialog.ui</file>
 		<file compressed="true">macro_row.ui</file>
 		<file compressed="true">save_config_dialog.ui</file>

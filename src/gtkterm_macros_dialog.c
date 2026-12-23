@@ -8,6 +8,9 @@
 /*   Purpose                                                            */
 /*      Editor for the keyboard macros                                  */
 /*                                                                      */
+/*   ChangeLog                                                          */
+/*      - 2.0 : Ported from the gtk4-port branch                        */
+/*                                                                      */
 /* This GtkTerm is free software: you can redistribute it and/or modify */
 /* it under the terms of the GNU  General Public License as published   */
 /* by the Free Software Foundation, either version 3 of the License,    */
@@ -35,7 +38,7 @@ typedef struct {
 	GtkListBox *list;	/**< Rows of the macros */
 	GtkEventController *capture;	/**< Active while waiting for a shortcut	*/
 
-} MacroDialog;
+} GtkTermMacrosDialog;
 
 /**
  * @brief Find the state of the dialog a widget is in.
@@ -44,7 +47,7 @@ typedef struct {
  *
  * @return The state.
  */
-static MacroDialog *dialog_of (gpointer widget) {
+static GtkTermMacrosDialog *dialog_of (gpointer widget) {
 	return g_object_get_data (G_OBJECT (gtk_widget_get_root (GTK_WIDGET (widget))), "gtkterm-dialog");
 }
 
@@ -57,7 +60,7 @@ static MacroDialog *dialog_of (gpointer widget) {
  *
  * @param action Text to send.
  */
-static void append_row (MacroDialog *d, const char *shortcut, const char *action) {
+static void append_row (GtkTermMacrosDialog *d, const char *shortcut, const char *action) {
 	g_autoptr (GtkBuilder) builder = gtk_builder_new_from_resource ("/com/github/jeija/gtkterm/macro_row.ui");
 	GtkWidget *row = GTK_WIDGET (gtk_builder_get_object (builder, "macro_row"));
 
@@ -73,8 +76,8 @@ static void append_row (MacroDialog *d, const char *shortcut, const char *action
  *
  * @param user_data Not used.
  */
-static void Add_shortcut (GtkButton *button, gpointer user_data) {
-	MacroDialog *d = dialog_of (button);
+static void on_add_clicked (GtkButton *button, gpointer user_data) {
+	GtkTermMacrosDialog *d = dialog_of (button);
 	int n = 0;
 
 	append_row (d, "None", "");
@@ -90,8 +93,8 @@ static void Add_shortcut (GtkButton *button, gpointer user_data) {
  *
  * @param user_data Not used.
  */
-static void Delete_shortcut (GtkButton *button, gpointer user_data) {
-	MacroDialog *d = dialog_of (button);
+static void on_delete_clicked (GtkButton *button, gpointer user_data) {
+	GtkTermMacrosDialog *d = dialog_of (button);
 	GtkListBoxRow *row = gtk_list_box_get_selected_row (d->list);
 
 	if (row != NULL)
@@ -114,7 +117,7 @@ static void Delete_shortcut (GtkButton *button, gpointer user_data) {
  * @return FALSE for a modifier, which is passed on.
  */
 static gboolean key_capture_pressed (GtkEventControllerKey *controller, guint keyval, guint keycode,
-									 GdkModifierType state, MacroDialog *d) {
+									 GdkModifierType state, GtkTermMacrosDialog *d) {
 	/** Wait for a key which is not a modifier */
 	if ((keyval >= GDK_KEY_Shift_L && keyval <= GDK_KEY_Hyper_R) || keyval == GDK_KEY_Mode_switch ||
 		keyval == GDK_KEY_ISO_Level3_Shift)
@@ -143,8 +146,8 @@ static gboolean key_capture_pressed (GtkEventControllerKey *controller, guint ke
  *
  * @param user_data Not used.
  */
-static void Capture_shortcut (GtkButton *button, gpointer user_data) {
-	MacroDialog *d = dialog_of (button);
+static void on_capture_clicked (GtkButton *button, gpointer user_data) {
+	GtkTermMacrosDialog *d = dialog_of (button);
 
 	if (d->capture != NULL)
 		return;
@@ -162,7 +165,7 @@ static void Capture_shortcut (GtkButton *button, gpointer user_data) {
  *
  * @param user_data Not used.
  */
-static void Help_screen (GtkButton *button, gpointer user_data) {
+static void on_help_clicked (GtkButton *button, gpointer user_data) {
 	GtkAlertDialog *dialog = gtk_alert_dialog_new ("%s",
 		_("The \"action\" field of a macro is the data to be sent on the port. "
 		  "Text can be entered, but also special chars, like \\n, \\t, \\r, etc. "
@@ -183,7 +186,7 @@ static void Help_screen (GtkButton *button, gpointer user_data) {
  * @param user_data Not used.
  */
 static void on_ok_clicked (GtkButton *button, gpointer user_data) {
-	MacroDialog *d = dialog_of (button);
+	GtkTermMacrosDialog *d = dialog_of (button);
 	g_autoptr (GArray) list = g_array_new (FALSE, FALSE, sizeof (macro_t));
 	GtkListBoxRow *row;
 
@@ -234,14 +237,14 @@ static gboolean on_macros_close_request (GtkWindow *window, gpointer user_data) 
 void gtkterm_macros_dialog_show (GtkWindow *parent) {
 	g_autoptr (GtkBuilderScope) scope = gtk_builder_cscope_new ();
 	g_autoptr (GtkBuilder) builder = gtk_builder_new ();
-	MacroDialog *d = g_new0 (MacroDialog, 1);
+	GtkTermMacrosDialog *d = g_new0 (GtkTermMacrosDialog, 1);
 
 	gtk_builder_cscope_add_callback_symbols (GTK_BUILDER_CSCOPE (scope),
 		"on_macros_close_request", G_CALLBACK (on_macros_close_request),
-		"Add_shortcut", G_CALLBACK (Add_shortcut),
-		"Delete_shortcut", G_CALLBACK (Delete_shortcut),
-		"Capture_shortcut", G_CALLBACK (Capture_shortcut),
-		"Help_screen", G_CALLBACK (Help_screen),
+		"on_add_clicked", G_CALLBACK (on_add_clicked),
+		"on_delete_clicked", G_CALLBACK (on_delete_clicked),
+		"on_capture_clicked", G_CALLBACK (on_capture_clicked),
+		"on_help_clicked", G_CALLBACK (on_help_clicked),
 		"on_ok_clicked", G_CALLBACK (on_ok_clicked),
 		"on_cancel_clicked", G_CALLBACK (on_cancel_clicked),
 		NULL);
