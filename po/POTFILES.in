@@ -15,3 +15,4 @@ src/parsecfg.c
 src/serial.c
 src/term_config.c
 src/gtkterm_tx_queue.c
+src/gtkterm_log.c
