@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<interface>
+  <requires lib="gtk" version="4.10"/>
+
+  <object class="GtkBox" id="hex_entry_box">
+    <property name="visible">False</property>
+    <property name="spacing">5</property>
+    <child>
+      <object class="GtkLabel">
+        <property name="label" translatable="yes">Hexadecimal data to send (separator: ';' or space): </property>
+      </object>
+    </child>
+    <child>
+      <object class="GtkEntry" id="hex_send_entry">
+        <property name="hexpand">True</property>
+        <signal name="activate" handler="on_hex_activate"/>
+        <child>
+          <object class="GtkEventControllerKey">
+            <signal name="key-pressed" handler="on_hex_key_pressed"/>
+          </object>
+        </child>
+      </object>
+    </child>
+  </object>
+
+</interface>

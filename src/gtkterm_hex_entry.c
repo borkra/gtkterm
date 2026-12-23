@@ -45,8 +45,14 @@ static void hex_entry_free (gpointer data) {
 	g_free (h);
 }
 
+/** @brief The state of the box the entry is in */
+static HexEntry *hex_entry_of (GtkWidget *entry) {
+	return g_object_get_data (G_OBJECT (gtk_widget_get_parent (entry)), "gtkterm-hex");
+}
+
 /** @brief Send the line, bytes are separated by spaces or semicolons */
-static void on_activate (GtkEntry *entry, HexEntry *h) {
+static void on_hex_activate (GtkEntry *entry, gpointer user_data) {
+	HexEntry *h = hex_entry_of (GTK_WIDGET (entry));
 	const char *text = gtk_editable_get_text (GTK_EDITABLE (entry));
 	g_auto (GStrv) tokens = g_strsplit_set (text, " ;", -1);
 	g_autoptr (GByteArray) bytes = g_byte_array_new ();
@@ -80,9 +86,10 @@ static void on_activate (GtkEntry *entry, HexEntry *h) {
 }
 
 /** @brief Walk through the history with the arrow keys */
-static gboolean on_key_pressed (GtkEventControllerKey *controller, guint keyval, guint keycode,
-								GdkModifierType state, HexEntry *h) {
+static gboolean on_hex_key_pressed (GtkEventControllerKey *controller, guint keyval, guint keycode,
+									GdkModifierType state, gpointer user_data) {
 	GtkWidget *entry = gtk_event_controller_get_widget (GTK_EVENT_CONTROLLER (controller));
+	HexEntry *h = hex_entry_of (entry);
 
 	if (keyval == GDK_KEY_Up && h->position > 0)
 		h->position--;
@@ -105,24 +112,22 @@ static gboolean on_key_pressed (GtkEventControllerKey *controller, guint keyval,
  * @return The widget.
  */
 GtkWidget *gtkterm_hex_entry_new (GtkTermWindow *window) {
-	GtkWidget *box = gtk_box_new (GTK_ORIENTATION_HORIZONTAL, 5);
-	GtkWidget *entry = gtk_entry_new ();
-	GtkEventController *keys = gtk_event_controller_key_new ();
+	g_autoptr (GtkBuilderScope) scope = gtk_builder_cscope_new ();
+	g_autoptr (GtkBuilder) builder = gtk_builder_new ();
 	HexEntry *h = g_new0 (HexEntry, 1);
+
+	gtk_builder_cscope_add_callback_symbols (GTK_BUILDER_CSCOPE (scope),
+		"on_hex_activate", G_CALLBACK (on_hex_activate),
+		"on_hex_key_pressed", G_CALLBACK (on_hex_key_pressed),
+		NULL);
+	gtk_builder_set_scope (builder, scope);
+	gtk_builder_add_from_resource (builder, "/com/github/jeija/gtkterm/hex_entry.ui", NULL);
+
+	GtkWidget *box = GTK_WIDGET (gtk_builder_get_object (builder, "hex_entry_box"));
 
 	h->window = window;
 	h->history = g_ptr_array_new_with_free_func (g_free);
 	g_object_set_data_full (G_OBJECT (box), "gtkterm-hex", h, hex_entry_free);
 
-	gtk_box_append (GTK_BOX (box), gtk_label_new (_("Hexadecimal data to send (separator: ';' or space): ")));
-	gtk_widget_set_hexpand (entry, TRUE);
-	gtk_box_append (GTK_BOX (box), entry);
-
-	g_signal_connect (entry, "activate", G_CALLBACK (on_activate), h);
-	g_signal_connect (keys, "key-pressed", G_CALLBACK (on_key_pressed), h);
-	gtk_widget_add_controller (entry, keys);
-
-	gtk_widget_set_visible (box, FALSE);
-
-	return box;
+	return GTK_WIDGET (g_object_ref (box));
 }

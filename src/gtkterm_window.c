@@ -135,24 +135,37 @@ static void on_terminal_destroyed (GtkWidget *terminal, GtkWidget *popover) {
   gtk_widget_unparent (popover);
 }
 
+/** @brief The Menu key and Shift+F10 open the edit menu too */
+static gboolean on_terminal_menu_key (GtkEventControllerKey *controller, guint keyval, guint keycode,
+                                      GdkModifierType state, GtkPopover *popover) {
+  if (keyval != GDK_KEY_Menu && !(keyval == GDK_KEY_F10 && (state & GDK_SHIFT_MASK)))
+    return FALSE;
+
+  gtk_popover_set_pointing_to (popover, NULL);
+  gtk_popover_popup (popover);
+
+  return TRUE;
+}
+
 /** @brief Add the context menu to the terminal */
 static void add_context_menu (GtkTermWindow *window) {
   GtkWidget *terminal = GTK_WIDGET (window->terminal_window);
-  g_autoptr (GMenu) menu = g_menu_new ();
+  g_autoptr (GtkBuilder) builder = gtk_builder_new_from_resource ("/com/github/jeija/gtkterm/context_menu.ui");
+  GtkWidget *popover = GTK_WIDGET (gtk_builder_get_object (builder, "context_menu"));
   GtkGesture *click = gtk_gesture_click_new ();
+  GtkEventController *keys = gtk_event_controller_key_new ();
 
-  g_menu_append (menu, _("_Copy"), "win.copy");
-  g_menu_append (menu, _("_Paste"), "win.paste");
-  g_menu_append (menu, _("_Find"), "win.find");
-  g_menu_append (menu, _("Select _All"), "win.select-all");
-
-  GtkWidget *popover = gtk_popover_menu_new_from_model (G_MENU_MODEL (menu));
-  gtk_popover_set_has_arrow (GTK_POPOVER (popover), FALSE);
   gtk_widget_set_parent (popover, terminal);
 
   gtk_gesture_single_set_button (GTK_GESTURE_SINGLE (click), GDK_BUTTON_SECONDARY);
   g_signal_connect (click, "pressed", G_CALLBACK (on_terminal_right_click), popover);
   gtk_widget_add_controller (terminal, GTK_EVENT_CONTROLLER (click));
+
+  /** Before the terminal, which would send the key to the port */
+  gtk_event_controller_set_propagation_phase (keys, GTK_PHASE_CAPTURE);
+  g_signal_connect (keys, "key-pressed", G_CALLBACK (on_terminal_menu_key), popover);
+  gtk_widget_add_controller (terminal, keys);
+
   g_signal_connect (terminal, "destroy", G_CALLBACK (on_terminal_destroyed), popover);
 }
 
@@ -520,6 +533,7 @@ static void gtkterm_window_init (GtkTermWindow *window) {
 
   window->hex_entry = gtkterm_hex_entry_new (window);
   gtk_box_append (window->hex_box, window->hex_entry);
+  g_object_unref (window->hex_entry);
 
   GtkEventController *macro_keys = gtk_event_controller_key_new ();
   gtk_event_controller_set_propagation_phase (macro_keys, GTK_PHASE_CAPTURE);
