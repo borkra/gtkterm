@@ -160,6 +160,7 @@ ACTION (disable_shortcuts) {
 	CONFIG (window)->disable_shortcuts = g_variant_get_boolean (value);
 	g_simple_action_set_state (action, value);
 	gtkterm_actions_set_accels (gtk_window_get_application (window), !CONFIG (window)->disable_shortcuts);
+	gtkterm_actions_update (window);
 }
 
 ACTION (view_mode) {
@@ -272,6 +273,8 @@ void gtkterm_actions_update (GtkTermWindow *window) {
 	g_simple_action_set_state (lookup (window, "view-mode"), g_variant_new_string (hex ? "hex" : "ascii"));
 	g_simple_action_set_state (lookup (window, "hex-chars"), g_variant_new_string (chars));
 
+	g_simple_action_set_enabled (lookup (window, "macros"), !conf->disable_shortcuts);
+	g_simple_action_set_enabled (lookup (window, "shortcuts"), !conf->disable_shortcuts);
 	g_simple_action_set_enabled (lookup (window, "hex-chars"), hex);
 	g_simple_action_set_enabled (lookup (window, "show-index"), hex);
 	g_simple_action_set_enabled (lookup (window, "copy"), vte_terminal_get_has_selection (VTE_TERMINAL (terminal)));

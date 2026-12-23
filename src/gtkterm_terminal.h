@@ -74,6 +74,7 @@ typedef struct {
 	GdkRGBA foreground_color;			/** Terminal Background color	*/
 	GdkRGBA background_color;			/** Terminal Foreground color   */
 	PangoFontDescription *font;			/** Terminal Font				*/
+	char *default_file;              /**< File offered first when sending or saving */
 
 } term_config_t;
 
@@ -89,7 +90,7 @@ port_config_t *gtkterm_terminal_get_port_config (GtkTermTerminal *);
 GtkTermSerialPort *gtkterm_terminal_get_serial_port (GtkTermTerminal *);
 GtkTermLog *gtkterm_terminal_get_log (GtkTermTerminal *);
 const char *gtkterm_terminal_get_data (GtkTermTerminal *, gsize *);
-void gtkterm_terminal_send (GtkTermTerminal *, const char *, gsize);
+gsize gtkterm_terminal_send (GtkTermTerminal *, const char *, gsize);
 void gtkterm_terminal_set_sending_file (GtkTermTerminal *, gboolean);
 void gtkterm_terminal_redraw (GtkTermTerminal *);
 void gtkterm_terminal_clear_screen (GtkTermTerminal *);

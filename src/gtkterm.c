@@ -85,7 +85,19 @@ static void on_gtkterm_quit (GSimpleAction *action,
   g_free (app->section);
 }
 
+/**
+ * @brief Start another GTKTerm, offered in the menu of the desktop shell.
+ */
+static void on_gtkterm_new_window (GSimpleAction *action, GVariant *parameter, gpointer user_data) {
+  const char *argv[] = { "gtkterm", NULL };
+  g_autoptr (GError) error = NULL;
+
+  if (!g_spawn_async (NULL, (char **)argv, NULL, G_SPAWN_SEARCH_PATH, NULL, NULL, NULL, &error))
+    g_warning ("Failed to open new window: %s", error->message);
+}
+
 static GActionEntry gtkterm_entries[] = {
+  { "new-window", on_gtkterm_new_window },
   { "quit", on_gtkterm_quit, NULL, NULL, NULL },
 
 };
@@ -311,7 +323,7 @@ int main (int argc, char *argv[]) {
                                        "application-id", 
                                        "com.github.jeija.gtkterm",
                                        "flags", 
-                                       G_APPLICATION_HANDLES_OPEN,
+                                       G_APPLICATION_NON_UNIQUE,
                                        NULL));                                    
 
 	return g_application_run (G_APPLICATION (app), argc, argv);

@@ -161,27 +161,23 @@ term_config_t *gtkterm_terminal_get_config (GtkTermTerminal *self) {
 }
 
 /**
- * @brief Send data to the port, and show it when local echo is on.
+ * @brief Send data to the port.
  *
  * @param self The terminal.
  *
  * @param text The data to send.
  *
  * @param length Number of bytes.
+ *
+ * @return The number of bytes accepted by the transmit queue.
  */
-void gtkterm_terminal_send (GtkTermTerminal *self, const char *text, gsize length) {
+gsize gtkterm_terminal_send (GtkTermTerminal *self, const char *text, gsize length) {
     GtkTermTerminalPrivate *priv = gtkterm_terminal_get_instance_private (self);
     int chars_transmitted = 0;
 
     g_signal_emit(priv->serial_port, gtkterm_signals[SIGNAL_GTKTERM_SERIAL_DATA_TRANSMIT], 0, text, (unsigned int)length, &chars_transmitted);
 
-    if (chars_transmitted > 0 && priv->term_conf->echo) {
-        /** Convert to GBytes, needed for the buffer */
-        GBytes *data = g_bytes_new (text, chars_transmitted);
-
-        /** Send signal to buffer when new data is arrived */
-        g_signal_emit (self, gtkterm_signals[SIGNAL_GTKTERM_VTE_DATA_RECEIVED], 0, data);
-    }
+    return MAX (chars_transmitted, 0);
 }
 
 /**
@@ -210,12 +206,19 @@ static void gtkterm_terminal_vte_data_received (VteTerminal *widget, char *text,
         gtkterm_terminal_send (self, text, length);
 }
 
-/** @brief Data of a file went out, echo it */
+/** @brief Data went out on the port, show it when local echo is on */
 static void gtkterm_terminal_data_written (GtkTermTxQueue *queue, gpointer data, unsigned int length, GtkTermTerminal *self) {
     GtkTermTerminalPrivate *priv = gtkterm_terminal_get_instance_private (self);
 
-    if (priv->sending_file && priv->term_conf->echo)
+    if (priv->term_conf->echo)
         g_signal_emit (self, gtkterm_signals[SIGNAL_GTKTERM_VTE_DATA_RECEIVED], 0, g_bytes_new (data, length));
+}
+
+/** @brief The port did not accept data for too long */
+static void gtkterm_terminal_tx_stalled (GtkTermTxQueue *queue, GtkTermTerminal *self) {
+    GtkTermTerminalPrivate *priv = gtkterm_terminal_get_instance_private (self);
+
+    gtkterm_window_show_status (priv->main_window, _("TX stalled \u2014 output buffer full, data discarded"));
 }
 
 /**
@@ -464,6 +467,7 @@ void gtkterm_terminal_load_section (GtkTermTerminal *self, const char *section) 
 
     /** The buffer and the port point to these structures, so copy into them */
     g_clear_pointer (&priv->term_conf->font, pango_font_description_free);
+    g_free (priv->term_conf->default_file);
     *priv->term_conf = *term_conf;
     g_free (priv->port_conf->port);
     *priv->port_conf = *port_conf;
@@ -556,6 +560,8 @@ static void gtkterm_terminal_constructed (GObject *object) {
 
     g_signal_connect (gtkterm_serial_port_get_tx_queue (priv->serial_port), "data-written",
                       G_CALLBACK (gtkterm_terminal_data_written), self);
+    g_signal_connect (gtkterm_serial_port_get_tx_queue (priv->serial_port), "stalled",
+                      G_CALLBACK (gtkterm_terminal_tx_stalled), self);
 
     G_OBJECT_CLASS (gtkterm_terminal_parent_class)->constructed (object);
 }
@@ -593,6 +599,8 @@ static void gtkterm_terminal_finalize (GObject *object) {
     g_free (priv->section);
     if (priv->term_conf != NULL)
         g_clear_pointer (&priv->term_conf->font, pango_font_description_free);
+    if (priv->term_conf != NULL)
+        g_free (priv->term_conf->default_file);
     g_free (priv->term_conf);
     if (priv->port_conf != NULL)
         g_free (priv->port_conf->port);

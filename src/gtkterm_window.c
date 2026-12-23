@@ -156,8 +156,20 @@ static void on_selection_changed (VteTerminal *terminal, GtkTermWindow *window) 
 static void apply_window_config (GtkTermWindow *window) {
   term_config_t *conf = gtkterm_terminal_get_config (window->terminal_window);
 
-  if (conf->window_width > 0 && conf->window_height > 0)
-    gtk_window_set_default_size (GTK_WINDOW (window), conf->window_width, conf->window_height);
+  if (conf->window_width > 0 && conf->window_height > 0) {
+    int width = conf->window_width, height = conf->window_height;
+    g_autoptr (GdkMonitor) monitor = g_list_model_get_item (gdk_display_get_monitors (gtk_widget_get_display (GTK_WIDGET (window))), 0);
+
+    /** A size saved on a larger screen must still fit */
+    if (monitor != NULL) {
+      GdkRectangle area;
+
+      gdk_monitor_get_geometry (monitor, &area);
+      width = CLAMP (width, 100, area.width);
+      height = CLAMP (height, 100, area.height);
+    }
+    gtk_window_set_default_size (GTK_WINDOW (window), width, height);
+  }
 
   gtkterm_actions_set_accels (gtk_window_get_application (GTK_WINDOW (window)), !conf->disable_shortcuts);
   gtkterm_actions_update (window);

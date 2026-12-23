@@ -754,6 +754,8 @@ static int gtkterm_configuration_copy_section(GtkTermConfiguration *self, gpoint
 
 	g_key_file_set_integer(priv->key_file, section, GtkTermConfigurationItems[CONF_ITEM_TERM_WAIT_DELAY], term_conf->delay);
 	g_key_file_set_integer(priv->key_file, section, GtkTermConfigurationItems[CONF_ITEM_TERM_WAIT_CHAR], term_conf->char_queue);
+	if (term_conf->default_file != NULL)
+		g_key_file_set_string(priv->key_file, section, GtkTermConfigurationItems[CONF_ITEM_TERM_RAW_FILENAME], term_conf->default_file);
 	g_key_file_set_integer(priv->key_file, section, GtkTermConfigurationItems[CONF_ITEM_SERIAL_RS485_RTS_TIME_BEFORE_TX],
 						   port_conf->rs485_rts_time_before_transmit);
 	g_key_file_set_integer(priv->key_file, section, GtkTermConfigurationItems[CONF_ITEM_SERIAL_RS485_RTS_TIME_AFTER_TX],
@@ -862,6 +864,7 @@ static term_config_t *gtkterm_configuration_load_terminal_config(GtkTermConfigur
 	}
 
 	term_conf->char_queue = g_key_file_get_integer(priv->key_file, section, GtkTermConfigurationItems[CONF_ITEM_TERM_WAIT_CHAR], NULL);
+	term_conf->default_file = g_key_file_get_string(priv->key_file, section, GtkTermConfigurationItems[CONF_ITEM_TERM_RAW_FILENAME], NULL);
 
 	set_color(&term_conf->foreground_color,
 			  g_key_file_get_double(priv->key_file, section, GtkTermConfigurationItems[CONF_ITEM_TERM_FOREGROUND_RED], NULL),
@@ -1172,6 +1175,10 @@ GtkTermConfigurationState on_set_config_options(const char *name, const char *va
 			g_key_file_set_string(priv->key_file, section, GtkTermConfigurationItems[item_counter], value);
 			break;
 
+		case CONF_ITEM_TERM_WAIT_CHAR:
+			g_key_file_set_integer(priv->key_file, section, GtkTermConfigurationItems[item_counter], *value ? (unsigned char)*value : -1);
+			break;
+
 		case CONF_ITEM_SERIAL_BAUDRATE:
 			g_key_file_set_integer(priv->key_file, section, GtkTermConfigurationItems[item_counter], atol(value));
 			break;
@@ -1180,7 +1187,6 @@ GtkTermConfigurationState on_set_config_options(const char *name, const char *va
 		case CONF_ITEM_SERIAL_STOPBITS:
 		case CONF_ITEM_SERIAL_RS485_RTS_TIME_BEFORE_TX:
 		case CONF_ITEM_SERIAL_RS485_RTS_TIME_AFTER_TX:
-		case CONF_ITEM_TERM_WAIT_CHAR:
 		case CONF_ITEM_TERM_WAIT_DELAY:
 		case CONF_ITEM_TERM_COLS:
 		case CONF_ITEM_TERM_ROWS:				

@@ -74,14 +74,22 @@ static void on_hex_activate (GtkEntry *entry, gpointer user_data) {
 		g_byte_array_append (bytes, &byte, 1);
 	}
 
+	gsize sent = 0;
+
 	if (bytes->len > 0) {
-		gtkterm_terminal_send (gtkterm_window_get_terminal (h->window), (const char *)bytes->data, bytes->len);
-		g_ptr_array_add (h->history, g_strdup (text));
+		g_autofree char *line = g_strdup (text);
+
+		sent = gtkterm_terminal_send (gtkterm_window_get_terminal (h->window), (const char *)bytes->data, bytes->len);
+
+		/** A recalled line moves to the end of the history */
+		if (h->position < h->history->len && g_str_equal (h->history->pdata[h->position], line))
+			g_ptr_array_remove_index (h->history, h->position);
+		g_ptr_array_add (h->history, g_steal_pointer (&line));
 		h->position = h->history->len;
 		gtk_editable_set_text (GTK_EDITABLE (entry), "");
 	}
 
-	message = g_strdup_printf (_("%u byte(s) sent!"), bytes->len);
+	message = g_strdup_printf (_("%u byte(s) sent!"), (unsigned int)sent);
 	gtkterm_window_show_status (h->window, message);
 }
 

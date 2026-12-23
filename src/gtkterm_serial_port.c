@@ -363,6 +363,15 @@ static int gtkterm_serial_port_open (GtkTermSerialPort *self) {
         return false;
     }
 
+	if (!isatty (priv->port_fd)) {
+		error = g_error_new (G_IO_ERROR, G_IO_ERROR_FAILED,
+							 _ ("%s is not a valid serial port"), priv->port_conf->port);
+		close (priv->port_fd);
+		priv->port_fd = -1;
+		gtkterm_serial_port_set_status (self, GTKTERM_SERIAL_PORT_ERROR, error);
+		return false;
+	}
+
 	/** Remember the device, a symlink is gone already when it is unplugged */
 	g_free (priv->device_path);
 	priv->device_path = realpath (priv->port_conf->port, NULL);

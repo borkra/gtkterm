@@ -62,14 +62,21 @@ static void job_free (FileJob *job) {
 	g_free (job);
 }
 
+/** @brief The last used file, else the one given with --term_raw_filename */
+static const char *data_file (GtkTermWindow *window) {
+	return last_file != NULL ? last_file :
+		   gtkterm_terminal_get_config (gtkterm_window_get_terminal (window))->default_file;
+}
+
 /** @brief Show a file dialog, the callback receives the job */
-static void run_dialog (FileJob *job, const char *title, gboolean save, GAsyncReadyCallback callback) {
+static void run_dialog (FileJob *job, const char *title, gboolean save, const char *initial,
+						GAsyncReadyCallback callback) {
 	GtkFileDialog *dialog = gtk_file_dialog_new ();
 
 	gtk_file_dialog_set_title (dialog, title);
 
-	if (last_file != NULL) {
-		g_autoptr (GFile) file = g_file_new_for_path (last_file);
+	if (initial != NULL) {
+		g_autoptr (GFile) file = g_file_new_for_path (initial);
 
 		gtk_file_dialog_set_initial_file (dialog, file);
 	}
@@ -83,17 +90,11 @@ static void run_dialog (FileJob *job, const char *title, gboolean save, GAsyncRe
 }
 
 /** @brief The chosen file name, NULL if the dialog was cancelled */
-static const char *finish_dialog (GObject *source, GAsyncResult *result, gboolean save) {
+static char *finish_dialog (GObject *source, GAsyncResult *result, gboolean save) {
 	g_autoptr (GFile) file = save ? gtk_file_dialog_save_finish (GTK_FILE_DIALOG (source), result, NULL)
 								  : gtk_file_dialog_open_finish (GTK_FILE_DIALOG (source), result, NULL);
 
-	if (file == NULL)
-		return NULL;
-
-	g_free (last_file);
-	last_file = g_file_get_path (file);
-
-	return last_file;
+	return file != NULL ? g_file_get_path (file) : NULL;
 }
 
 static void show_file_error (GtkTermWindow *window, const char *filename) {
@@ -141,13 +142,15 @@ static void on_send_response (GObject *source, GAsyncResult *result, gpointer da
 	FileJob *job = data;
 	GtkTermTerminal *terminal = gtkterm_window_get_terminal (job->window);
 	term_config_t *conf = gtkterm_terminal_get_config (terminal);
-	const char *filename = finish_dialog (source, result, FALSE);
+	g_autofree char *filename = finish_dialog (source, result, FALSE);
 	g_autoptr (GError) error = NULL;
 
 	if (filename == NULL) {
 		job_free (job);
 		return;
 	}
+
+	g_set_str (&last_file, filename);
 
 	g_autoptr (GtkBuilderScope) scope = gtk_builder_cscope_new ();
 	g_autoptr (GtkBuilder) builder = gtk_builder_new ();
@@ -164,7 +167,7 @@ static void on_send_response (GObject *source, GAsyncResult *result, gpointer da
 
 	GtkTermTxFileOptions options = {
 		.text_mode = job->text,
-		.crlf_auto = conf->auto_lf,
+		.crlf_auto = conf->auto_lf || conf->auto_cr,
 		.line_delay = conf->delay,
 		.wait_char = conf->char_queue > 0 ? conf->char_queue : -1,
 	};
@@ -194,17 +197,19 @@ static void on_send_response (GObject *source, GAsyncResult *result, gpointer da
  */
 void gtkterm_file_transfer_send (GtkTermWindow *window, gboolean script) {
 	run_dialog (job_new (window, script), script ? _("Execute Script File") : _("Send Binary File"),
-				FALSE, on_send_response);
+				FALSE, data_file (window), on_send_response);
 }
 
 /* ---- Saving ---- */
 
 static void on_save_response (GObject *source, GAsyncResult *result, gpointer data) {
 	FileJob *job = data;
-	const char *filename = finish_dialog (source, result, TRUE);
+	g_autofree char *filename = finish_dialog (source, result, TRUE);
 	gsize length;
 
 	if (filename != NULL) {
+		g_set_str (&last_file, filename);
+
 		const char *bytes = gtkterm_terminal_get_data (gtkterm_window_get_terminal (job->window), &length);
 		FILE *file = g_fopen (filename, "w");
 
@@ -234,14 +239,14 @@ static void on_save_response (GObject *source, GAsyncResult *result, gpointer da
  */
 void gtkterm_file_transfer_save (GtkTermWindow *window, gboolean ascii) {
 	run_dialog (job_new (window, ascii), ascii ? _("Save ASCII File") : _("Save RAW File"),
-				TRUE, on_save_response);
+				TRUE, data_file (window), on_save_response);
 }
 
 /* ---- Logging ---- */
 
 static void on_log_response (GObject *source, GAsyncResult *result, gpointer data) {
 	FileJob *job = data;
-	const char *filename = finish_dialog (source, result, TRUE);
+	g_autofree char *filename = finish_dialog (source, result, TRUE);
 	g_autoptr (GError) error = NULL;
 
 	if (filename != NULL &&
@@ -256,5 +261,7 @@ static void on_log_response (GObject *source, GAsyncResult *result, gpointer dat
  * @brief Choose a log file and start logging.
  */
 void gtkterm_file_transfer_log (GtkTermWindow *window) {
-	run_dialog (job_new (window, TRUE), _("Log to file"), TRUE, on_log_response);
+	GtkTermLog *log = gtkterm_terminal_get_log (gtkterm_window_get_terminal (window));
+
+	run_dialog (job_new (window, TRUE), _("Log to file"), TRUE, gtkterm_log_get_filename (log), on_log_response);
 }
