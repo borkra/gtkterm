@@ -41,6 +41,7 @@
 #include "gtkterm_window.h"
 #include "gtkterm_terminal.h"
 #include "gtkterm_cmdline.h"
+#include "gtkterm_actions.h"
 #include "gtkterm_serial_port.h"
 
 /** The gtkterm signals available */
@@ -82,11 +83,6 @@ static void on_gtkterm_quit (GSimpleAction *action,
 
   /** Clean up memory */
   g_free (app->section);
-
-  /** \todo: Should be part of the Gtkterm application struct */
-  g_option_group_unref (app->g_term_group);
-  g_option_group_unref (app->g_port_group);
-  g_option_group_unref (app->g_config_group); 
 }
 
 static GActionEntry gtkterm_entries[] = {
@@ -115,6 +111,8 @@ static void gtkterm_startup (GApplication *app) {
                                G_MENU_MODEL (gtk_builder_get_object (builder, "gtkterm_menubar")));
 
   g_object_unref (builder);
+
+  gtkterm_actions_set_accels (GTK_APPLICATION (app), TRUE);
 }
 
 /**

@@ -48,6 +48,7 @@
 #include "gtkterm_configuration.h"
 #include "gtkterm_config_compat.h"
 #include "macros.h"
+#include "gtkterm_configuration_save.h"
 
 /**
  * @brief Configuration options
@@ -198,6 +199,7 @@ static void set_color(GdkRGBA *, float, float, float, float);
 
 static GtkTermConfigurationState gtkterm_configuration_check_configuration_file(GtkTermConfiguration *);
 void gtkterm_configuration_default_configuration(GtkTermConfiguration *, char *);
+GtkTermConfigurationState check_keyfile (GtkTermConfiguration *, char *);
 GtkTermConfigurationState gtkterm_configuration_validate(GtkTermConfiguration *, char *);
 GtkTermConfigurationState gtkterm_configuration_set_status(GtkTermConfiguration *self, GtkTermConfigurationState, GError *);
 
@@ -489,7 +491,8 @@ static int gtkterm_configuration_save_keyfile(GtkTermConfiguration *self, gpoint
                              );
 		rc = GTKTERM_CONFIGURATION_NO_KEYFILE_LOADED;
 
-	} else  if (!g_key_file_save_to_file(priv->key_file, g_file_get_path(priv->config_file), &error)){
+	} else  if (g_mkdir_with_parents (g_get_user_config_dir (), 0700),
+				!g_key_file_save_to_file(priv->key_file, g_file_get_path(priv->config_file), &error)){
 		g_propagate_error (&error, 
 							g_error_new (g_quark_from_static_string ("GTKTERM_CONFIGURATION"),
                           	GTKTERM_CONFIGURATION_FILE_NOT_SAVED,
@@ -533,8 +536,6 @@ static int gtkterm_configuration_print_section(GtkTermConfiguration *self, gpoin
 {
 	char *section = (char *)data;
 	GtkTermConfigurationState rc;
-	gsize nr_of_strings;
-	char **macrostring;
 	GtkTermConfigurationPrivate *priv = gtkterm_configuration_get_instance_private(self);
 
 	if ((rc = check_keyfile(self, section) != GTKTERM_CONFIGURATION_SUCCESS))
@@ -588,10 +589,7 @@ static int gtkterm_configuration_print_section(GtkTermConfiguration *self, gpoin
 	print_value(priv->key_file, section, GtkTermConfigurationItems[CONF_ITEM_TERM_WINDOW_WIDTH]);
 	print_value(priv->key_file, section, GtkTermConfigurationItems[CONF_ITEM_TERM_WINDOW_HEIGHT]);
 
-	/** Convert the stringlist to macros. Existing shortcuts will be deleted from convert_string_to_macros */
-	macrostring = g_key_file_get_string_list(priv->key_file, section, GtkTermConfigurationItems[CONF_ITEM_TERM_MACROS], &nr_of_strings, NULL);
-	convert_string_to_macros(macrostring, nr_of_strings);
-	g_strfreev(macrostring);
+	gtkterm_macros_load (priv->key_file, section);
 
 	/** ... and the macro's */
 	g_printf(_("\nMacros:\n"));
@@ -1136,9 +1134,13 @@ GtkTermConfigurationState on_set_config_options(const char *name, const char *va
 	GtkTermConfiguration *self = GTKTERM_APP(data)->config;
 	GtkTermConfigurationPrivate *priv = gtkterm_configuration_get_instance_private(self);
 
-	/** First check and load the keyfile */
-	if ((rc = check_keyfile(self, section)) != GTKTERM_CONFIGURATION_SUCCESS)
-		return rc;
+	/**
+	 * First load the keyfile, so the option overrides the stored value.
+	 * A newly created file is not an error.
+	 */
+	check_keyfile (self, section);
+	if (priv->key_file == NULL)
+		return TRUE;
 
 	/**
 	 * Check if we use the long or short option.
@@ -1162,7 +1164,7 @@ GtkTermConfigurationState on_set_config_options(const char *name, const char *va
 		case CONF_ITEM_TERM_AUTO_CR:		
 		case CONF_ITEM_SERIAL_DISABLE_PORT_LOCK:
 		case CONF_ITEM_SERIAL_AUTO_RECONNECT:
-			g_key_file_set_boolean(priv->key_file, section, GtkTermConfigurationItems[item_counter], g_strcmp0(value, "on") ? false : true);		
+			g_key_file_set_boolean(priv->key_file, section, GtkTermConfigurationItems[item_counter], !g_ascii_strcasecmp (value, "on"));		
 			break;
 
 		case CONF_ITEM_SERIAL_PARITY:
@@ -1315,4 +1317,79 @@ GError *gtkterm_configuration_get_error (GtkTermConfiguration *self) {
     GtkTermConfigurationPrivate *priv = gtkterm_configuration_get_instance_private (self);
 
 	return (priv->config_error);
+}
+/**
+ * @brief The names of all stored configurations.
+ *
+ * @param self The configuration.
+ *
+ * @return A NULL terminated array, free with g_strfreev().
+ */
+char **gtkterm_configuration_get_sections (GtkTermConfiguration *self) {
+	GtkTermConfigurationPrivate *priv = gtkterm_configuration_get_instance_private (self);
+
+	check_keyfile (self, DEFAULT_SECTION);
+
+	return g_key_file_get_groups (priv->key_file, NULL);
+}
+
+/**
+ * @brief Check if a configuration with this name is stored.
+ */
+gboolean gtkterm_configuration_has_section (GtkTermConfiguration *self, const char *section) {
+	GtkTermConfigurationPrivate *priv = gtkterm_configuration_get_instance_private (self);
+
+	return priv->key_file != NULL && g_key_file_has_group (priv->key_file, section);
+}
+
+/**
+ * @brief Remove a configuration and write the file.
+ *
+ * @return FALSE if the section does not exist or the file cannot be written.
+ */
+gboolean gtkterm_configuration_delete_section (GtkTermConfiguration *self, const char *section) {
+	GtkTermConfigurationPrivate *priv = gtkterm_configuration_get_instance_private (self);
+
+	if (!gtkterm_configuration_has_section (self, section) ||
+		!g_key_file_remove_group (priv->key_file, section, NULL))
+		return FALSE;
+
+	return gtkterm_configuration_save_keyfile (self, NULL) == GTKTERM_CONFIGURATION_FILE_SAVED;
+}
+
+/**
+ * @brief Store the active settings as a configuration and write the file.
+ *
+ * @param self The configuration.
+ *
+ * @param section Name of the configuration.
+ *
+ * @param port_conf The port settings.
+ *
+ * @param term_conf The terminal settings.
+ *
+ * @return FALSE if the file cannot be written.
+ */
+gboolean gtkterm_configuration_save_section (GtkTermConfiguration *self, const char *section,
+											 port_config_t *port_conf, term_config_t *term_conf) {
+	GtkTermConfigurationPrivate *priv = gtkterm_configuration_get_instance_private (self);
+	GKeyFile *key_file = priv->key_file;
+
+	gtkterm_configuration_copy_section (self, (gpointer)section, port_conf, term_conf, NULL);
+
+	g_key_file_set_integer (key_file, section, GtkTermConfigurationItems[CONF_ITEM_TERM_WINDOW_WIDTH], term_conf->window_width);
+	g_key_file_set_integer (key_file, section, GtkTermConfigurationItems[CONF_ITEM_TERM_WINDOW_HEIGHT], term_conf->window_height);
+	gtkterm_macros_store (key_file, section);
+
+	return gtkterm_configuration_save_keyfile (self, NULL) == GTKTERM_CONFIGURATION_FILE_SAVED;
+}
+
+/**
+ * @brief Make the macros of a configuration the active ones.
+ */
+void gtkterm_configuration_load_macros (GtkTermConfiguration *self, const char *section) {
+	GtkTermConfigurationPrivate *priv = gtkterm_configuration_get_instance_private (self);
+
+	if (priv->key_file != NULL)
+		gtkterm_macros_load (priv->key_file, section);
 }

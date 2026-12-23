@@ -2,17 +2,24 @@
 # Copyright (C) 1995 Free Software Foundation, Inc.
 
 # Package source files
-src/buffer.c
-src/cmdline.c
-src/device_monitor.c
-src/files.c
-src/gtkterm.c
-src/i18n.c
-src/interface.c
-src/logging.c
-src/macros.c
-src/parsecfg.c
-src/serial.c
-src/term_config.c
-src/gtkterm_tx_queue.c
-src/gtkterm_log.c
+src/gtkterm_actions.c
+src/gtkterm_cmdline.c
+src/gtkterm_config_dialog.c
+src/gtkterm_configuration.c
+src/gtkterm_file_transfer.c
+src/gtkterm_hex_entry.c
+src/gtkterm_macros_dialog.c
+src/gtkterm_port_dialog.c
+src/gtkterm_serial_port.c
+src/gtkterm_terminal.c
+src/gtkterm_window.c
+data/config_terminal_dialog.ui
+data/file_transfer_dialog.ui
+data/gtkterm_main.ui
+data/macros_dialog.ui
+data/main_window.ui
+data/menu.ui
+data/port_config_dialog.ui
+data/save_config_dialog.ui
+data/select_config_dialog.ui
+data/shortcuts_window.ui

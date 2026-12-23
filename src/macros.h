@@ -1,41 +1,50 @@
-/***********************************************************************
- * macros.h                                                            
- * --------                                                            
- *           GTKTerm Software                                          
- *                      (c) Julien Schmitt                             
- *                                                                     
- * ------------------------------------------------------------------- 
- *                                                                     
- * \brief Purpose                                                    
- *        Functions for the management of the macros                   
- *        - Header file -                                               
- *                                                                     
- ***********************************************************************/
+/************************************************************************/
+/* macros.h                                                             */
+/* --------                                                             */
+/*           GTKTerm Software                                           */
+/*                      (c) Julien Schmitt                              */
+/* -------------------------------------------------------------------  */
+/*                                                                      */
+/*   Purpose                                                            */
+/*      Include file for macros.c                                       */
+/*                                                                      */
+/* This GtkTerm is free software: you can redistribute it and/or modify */
+/* it under the terms of the GNU  General Public License as published   */
+/* by the Free Software Foundation, either version 3 of the License,    */
+/* or (at your option) any later version.                               */
+/*                                                                      */
+/* GtkTerm is distributed in the hope that it will be useful, but       */
+/* WITHOUT ANY WARRANTY; without even the implied warranty of           */
+/* MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.                 */
+/* See the GNU General Public License for more details.                 */
+/*                                                                      */
+/* You should have received a copy of the GNU General Public License    */
+/* along with GtkTerm If not, see <https://www.gnu.org/licenses/>.      */
+/************************************************************************/
 
-#ifndef MACROS_H_
-#define MACROS_H_
+#ifndef MACROS_H
+#define MACROS_H
 
-/** todo: Migrate to GObject */
+#include <glib.h>
+#include <gdk/gdk.h>
 
-//! Define macro structure type
+/**
+ * @brief A key combination and the text it sends.
+ */
 typedef struct
 {
-	char *shortcut;		//!< Shortcut of the macro
-	char *action;		//!< Command to perform
-	GClosure *closure;	//!<
+	char *shortcut;		//!< Shortcut of the macro, in accelerator notation
+	char *action;		//!< Text to send, with C style escapes
 }
 macro_t;
 
-//void config_macros(GtkAction *action, gpointer data);
-void remove_shortcuts(void); 				//!< Remove shortcuts from accel_group and free memory
-void add_shortcuts(void);					//!< 
-macro_t *get_shortcuts(gint *);				//!<
-
-void convert_string_to_macros (char **, int);
-int convert_macros_to_string (char **);
-
-int macro_count ();
+int macro_count (void);
+void gtkterm_macros_set (const macro_t *, int);
+void gtkterm_macros_load (GKeyFile *, const char *);
+void gtkterm_macros_store (GKeyFile *, const char *);
+const macro_t *gtkterm_macros_find (guint, GdkModifierType);
+char *gtkterm_macros_expand (const macro_t *, gsize *);
 
 extern macro_t *macros;
 
-#endif
+#endif // MACROS_H

@@ -83,13 +83,19 @@
 #include "gtkterm_buffer.h"
 #include "macros.h"
 #include "gtkterm_configuration.h"
+#include "gtkterm_configuration_save.h"
+#include "gtkterm_hex.h"
+#include "gtkterm_actions.h"
 
 typedef struct  {
     GtkTermBuffer *term_buffer;     /**< Terminal buffer for serial port and terminal                       */
     GtkTermSerialPort *serial_port; /**< The active serial port for this terminal                           */
     term_config_t *term_conf;       /**< The configuration loaded from the keyfile                          */
     port_config_t *port_conf;       /**< Port configuration used in this terminal                           */
-    macro_t       *macros;          /**< \todo convert macros -> object                                     */
+    GtkTermLog    *log;             /**< Log file of the received data                                      */
+    GtkTermHex     hex;             /**< State of the hexadecimal view                                      */
+    unsigned int   redraw_source;   /**< Set while the input is blocked for a redraw                        */
+    gboolean       sending_file;    /**< A file is being sent, do not accept keys                           */
     GActionGroup *action_group;     /**< Terminal action group                                              */
  
     char *section;           		/**< Section used in this terminal for configuration from config file   */
@@ -121,8 +127,6 @@ enum {
 static GParamSpec *gtkterm_terminal_properties[N_PROPS] = {NULL};
 
 
-void gtkterm_terminal_view_ascii (GtkTermTerminal *, char *, uint);
-void gtkterm_terminal_view_hex (GtkTermTerminal *, char *, uint);
 
 /**
  * @brief Create a new terminal object.
@@ -157,35 +161,61 @@ term_config_t *gtkterm_terminal_get_config (GtkTermTerminal *self) {
 }
 
 /**
+ * @brief Send data to the port, and show it when local echo is on.
+ *
+ * @param self The terminal.
+ *
+ * @param text The data to send.
+ *
+ * @param length Number of bytes.
+ */
+void gtkterm_terminal_send (GtkTermTerminal *self, const char *text, gsize length) {
+    GtkTermTerminalPrivate *priv = gtkterm_terminal_get_instance_private (self);
+    int chars_transmitted = 0;
+
+    g_signal_emit(priv->serial_port, gtkterm_signals[SIGNAL_GTKTERM_SERIAL_DATA_TRANSMIT], 0, text, (unsigned int)length, &chars_transmitted);
+
+    if (chars_transmitted > 0 && priv->term_conf->echo) {
+        /** Convert to GBytes, needed for the buffer */
+        GBytes *data = g_bytes_new (text, chars_transmitted);
+
+        /** Send signal to buffer when new data is arrived */
+        g_signal_emit (self, gtkterm_signals[SIGNAL_GTKTERM_VTE_DATA_RECEIVED], 0, data);
+    }
+}
+
+/**
  * @brief Callback when new data from the VTE widget is received.
- * 
- * If echo is enabled the string is also send to the buffer. Which will update
- * the terminal by sending the new data signal.
- * 
+ *
  * @param widget The VTE widget.
- * 
+ *
  * @param text The text which is entered
- * 
+ *
  * @param length The length of the text
- * 
+ *
  * @param ptr Not used.
- * 
+ *
  */
 static void gtkterm_terminal_vte_data_received (VteTerminal *widget, char *text, unsigned int length, gpointer ptr) {
     GtkTermTerminal *self = GTKTERM_TERMINAL(ptr);
     GtkTermTerminalPrivate *priv = gtkterm_terminal_get_instance_private (self);
-    int chars_transmitted = 0; 
 
-    g_signal_emit(priv->serial_port, gtkterm_signals[SIGNAL_GTKTERM_SERIAL_DATA_TRANSMIT], 0, text, length, &chars_transmitted);
+    /** Replies of the terminal to old escape sequences are not sent again */
+    if (priv->redraw_source != 0 || priv->sending_file)
+        return;
 
-    /** On echo send data to the buffer which will update the terminal */
-    if (chars_transmitted > 0 && priv->term_conf->echo) {
-        /** Convert to GBytes, needed for the buffer */
-        GBytes *data = g_bytes_new (text, chars_transmitted);
-	    
-        /** Send signal to buffer when new data is arrived */
-        g_signal_emit (self, gtkterm_signals[SIGNAL_GTKTERM_VTE_DATA_RECEIVED], 0, data);
-    }
+    if (priv->term_conf->esc_clear_screen && length >= 1 && text[0] == 0x1b)
+        gtkterm_terminal_clear_screen (self);
+    else
+        gtkterm_terminal_send (self, text, length);
+}
+
+/** @brief Data of a file went out, echo it */
+static void gtkterm_terminal_data_written (GtkTermTxQueue *queue, gpointer data, unsigned int length, GtkTermTerminal *self) {
+    GtkTermTerminalPrivate *priv = gtkterm_terminal_get_instance_private (self);
+
+    if (priv->sending_file && priv->term_conf->echo)
+        g_signal_emit (self, gtkterm_signals[SIGNAL_GTKTERM_VTE_DATA_RECEIVED], 0, g_bytes_new (data, length));
 }
 
 /**
@@ -249,27 +279,223 @@ static void gtkterm_terminal_port_status_changed (GObject *object, GParamSpec *p
 }
 
 /**
- * @brief When the buffer is updated the terminal is notified data new data is available.
- * 
- * Depending of the setting the output will be in ASCII for HEX.
- * 
- * @param object Not used.
- * 
- * @param data The new string of data in the buffer.
- * 
- * @param length The length of the new string
- * 
- * @param user_data The terminal.
- * 
+ * @brief Show data in the selected view.
+ *
+ * @param self The terminal.
+ *
+ * @param data The data to show.
+ *
+ * @param length Number of bytes.
+ *
+ * @param log Also write it to the log file.
  */
- static void gtkterm_terminal_buffer_updated (GObject *object, gpointer data, unsigned int length, gpointer user_data) {
-     GtkTermTerminal *self = GTKTERM_TERMINAL(user_data);
-     GtkTermTerminalPrivate *priv = gtkterm_terminal_get_instance_private (self);
+static void gtkterm_terminal_show (GtkTermTerminal *self, const char *data, gsize length, gboolean log) {
+    GtkTermTerminalPrivate *priv = gtkterm_terminal_get_instance_private (self);
+    g_autoptr (GString) out = NULL;
+    g_autoptr (GString) plain = NULL;
+    g_autoptr (GError) error = NULL;
 
-    if (priv->term_conf->view_mode == GTKTERM_TERMINAL_VIEW_ASCII) 
-        gtkterm_terminal_view_ascii (self, data, length);
-    else
-        gtkterm_terminal_view_hex (self, data, length);
+    if (priv->term_conf->view_mode == GTKTERM_TERMINAL_VIEW_HEX) {
+        out = g_string_new (NULL);
+        plain = g_string_new (NULL);
+        gtkterm_hex_format (&priv->hex, data, length, out, plain);
+        vte_terminal_feed (VTE_TERMINAL (self), out->str, out->len);
+        data = plain->str;
+        length = plain->len;
+    } else {
+        vte_terminal_feed (VTE_TERMINAL (self), data, length);
+    }
+
+    if (log && !gtkterm_log_write (priv->log, data, length, &error) && error != NULL) {
+        gtkterm_log_stop (priv->log);
+        gtkterm_show_infobar (priv->main_window, error->message, GTK_MESSAGE_ERROR);
+        gtkterm_actions_update (priv->main_window);
+    }
+}
+
+/**
+ * @brief When the buffer is updated the terminal is notified data new data is available.
+ *
+ * @param object Not used.
+ *
+ * @param data The new string of data in the buffer.
+ *
+ * @param length The length of the new string
+ *
+ * @param user_data The terminal.
+ *
+ */
+static void gtkterm_terminal_buffer_updated (GObject *object, gpointer data, unsigned int length, gpointer user_data) {
+    gtkterm_terminal_show (GTKTERM_TERMINAL (user_data), data, length, TRUE);
+}
+
+static gboolean gtkterm_terminal_redraw_done (gpointer user_data) {
+    GtkTermTerminalPrivate *priv = gtkterm_terminal_get_instance_private (GTKTERM_TERMINAL (user_data));
+
+    priv->redraw_source = 0;
+
+    return G_SOURCE_REMOVE;
+}
+
+/**
+ * @brief Draw the buffer again, after the view has changed.
+ *
+ * @param self The terminal.
+ */
+void gtkterm_terminal_redraw (GtkTermTerminal *self) {
+    GtkTermTerminalPrivate *priv = gtkterm_terminal_get_instance_private (self);
+    size_t length;
+    const char *data = gtkterm_buffer_get_data (priv->term_buffer, &length);
+
+    /** VTE answers some sequences later, ignore input for a moment */
+    g_clear_handle_id (&priv->redraw_source, g_source_remove);
+    priv->redraw_source = g_timeout_add (50, gtkterm_terminal_redraw_done, self);
+
+    vte_terminal_reset (VTE_TERMINAL (self), TRUE, TRUE);
+    gtkterm_hex_reset (&priv->hex);
+    priv->hex.bytes_per_line = priv->term_conf->hex_chars;
+    priv->hex.show_index = priv->term_conf->show_index;
+
+    gtkterm_terminal_show (self, data, length, FALSE);
+}
+
+/**
+ * @brief Forget the received data and clear the screen.
+ */
+void gtkterm_terminal_clear_screen (GtkTermTerminal *self) {
+    GtkTermTerminalPrivate *priv = gtkterm_terminal_get_instance_private (self);
+
+    gtkterm_buffer_clear (priv->term_buffer);
+    gtkterm_hex_reset (&priv->hex);
+    vte_terminal_reset (VTE_TERMINAL (self), TRUE, TRUE);
+}
+
+/**
+ * @brief Drop the lines above the visible screen.
+ */
+void gtkterm_terminal_clear_scrollback (GtkTermTerminal *self) {
+    GtkTermTerminalPrivate *priv = gtkterm_terminal_get_instance_private (self);
+
+    vte_terminal_set_scrollback_lines (VTE_TERMINAL (self), 0);
+    vte_terminal_set_scrollback_lines (VTE_TERMINAL (self), priv->term_conf->scrollback);
+}
+
+/**
+ * @brief The data received so far.
+ */
+const char *gtkterm_terminal_get_data (GtkTermTerminal *self, gsize *length) {
+    GtkTermTerminalPrivate *priv = gtkterm_terminal_get_instance_private (self);
+    size_t size;
+    const char *data = gtkterm_buffer_get_data (priv->term_buffer, &size);
+
+    *length = size;
+
+    return data;
+}
+
+GtkTermSerialPort *gtkterm_terminal_get_serial_port (GtkTermTerminal *self) {
+    GtkTermTerminalPrivate *priv = gtkterm_terminal_get_instance_private (self);
+
+    return priv->serial_port;
+}
+
+port_config_t *gtkterm_terminal_get_port_config (GtkTermTerminal *self) {
+    GtkTermTerminalPrivate *priv = gtkterm_terminal_get_instance_private (self);
+
+    return priv->port_conf;
+}
+
+GtkTermLog *gtkterm_terminal_get_log (GtkTermTerminal *self) {
+    GtkTermTerminalPrivate *priv = gtkterm_terminal_get_instance_private (self);
+
+    return priv->log;
+}
+
+/**
+ * @brief Block the keyboard while a file is sent.
+ */
+void gtkterm_terminal_set_sending_file (GtkTermTerminal *self, gboolean sending) {
+    GtkTermTerminalPrivate *priv = gtkterm_terminal_get_instance_private (self);
+
+    priv->sending_file = sending;
+}
+
+/**
+ * @brief Set the look of the terminal as configured.
+ */
+static void gtkterm_terminal_apply_config (GtkTermTerminal *self) {
+    GtkTermTerminalPrivate *priv = gtkterm_terminal_get_instance_private (self);
+    term_config_t *conf = priv->term_conf;
+
+    vte_terminal_set_cursor_shape (VTE_TERMINAL(self), conf->block_cursor ? VTE_CURSOR_SHAPE_BLOCK : VTE_CURSOR_SHAPE_IBEAM);
+    vte_terminal_set_font (VTE_TERMINAL (self), conf->font);
+    vte_terminal_set_scrollback_lines (VTE_TERMINAL (self), conf->scrollback);
+    vte_terminal_set_audible_bell (VTE_TERMINAL (self), conf->visual_bell);
+    vte_terminal_set_color_background (VTE_TERMINAL (self), &conf->background_color);
+    vte_terminal_set_color_foreground (VTE_TERMINAL (self), &conf->foreground_color);
+    vte_terminal_set_size(VTE_TERMINAL (self), conf->columns, conf->rows);
+
+    priv->hex.bytes_per_line = conf->hex_chars;
+    priv->hex.show_index = conf->show_index;
+}
+
+/**
+ * @brief Switch the terminal to another configuration.
+ *
+ * @param self The terminal.
+ *
+ * @param section Name of the configuration.
+ */
+void gtkterm_terminal_load_section (GtkTermTerminal *self, const char *section) {
+    GtkTermTerminalPrivate *priv = gtkterm_terminal_get_instance_private (self);
+    term_config_t *term_conf = NULL;
+    port_config_t *port_conf = NULL;
+    char *name = g_strdup (section);
+
+    g_signal_emit(priv->app->config, gtkterm_signals[SIGNAL_GTKTERM_CONFIG_TERMINAL], 0, name, &term_conf);
+    g_signal_emit(priv->app->config, gtkterm_signals[SIGNAL_GTKTERM_CONFIG_SERIAL], 0, name, &port_conf);
+
+    if (term_conf == NULL || port_conf == NULL) {
+        g_free (term_conf);
+        g_free (port_conf);
+        g_free (name);
+        return;
+    }
+
+    /** The buffer and the port point to these structures, so copy into them */
+    g_clear_pointer (&priv->term_conf->font, pango_font_description_free);
+    *priv->term_conf = *term_conf;
+    g_free (priv->port_conf->port);
+    *priv->port_conf = *port_conf;
+    g_free (term_conf);
+    g_free (port_conf);
+
+    g_free (priv->section);
+    priv->section = name;
+
+    gtkterm_configuration_load_macros (priv->app->config, name);
+    gtkterm_terminal_apply_config (self);
+    gtkterm_terminal_redraw (self);
+    gtkterm_serial_port_reopen (priv->serial_port);
+}
+
+/**
+ * @brief Save the settings of the terminal as a configuration.
+ *
+ * @return FALSE if the file cannot be written.
+ */
+gboolean gtkterm_terminal_save_section (GtkTermTerminal *self, const char *section) {
+    GtkTermTerminalPrivate *priv = gtkterm_terminal_get_instance_private (self);
+
+    if (!gtkterm_configuration_save_section (priv->app->config, section, priv->port_conf, priv->term_conf))
+        return FALSE;
+
+    char *name = g_strdup (section);
+    g_free (priv->section);
+    priv->section = name;
+    g_object_notify (G_OBJECT (priv->serial_port), "port-status");
+
+    return TRUE;
 }
 
 /**
@@ -317,22 +543,19 @@ static void gtkterm_terminal_constructed (GObject *object) {
     /** Send initial notify to update the status bar */
 	g_object_notify(G_OBJECT(priv->serial_port), "port-status");		
 
-  	/**  
+  	/**
      * Set terminal properties.
-     * \todo: make configurable from the config file
      */
 	vte_terminal_set_scroll_on_output(VTE_TERMINAL(self), FALSE);
 	vte_terminal_set_scroll_on_keystroke(VTE_TERMINAL(self), TRUE);
 	vte_terminal_set_mouse_autohide(VTE_TERMINAL(self), TRUE);
 	vte_terminal_set_backspace_binding(VTE_TERMINAL(self), VTE_ERASE_ASCII_BACKSPACE);
 
-    vte_terminal_set_cursor_shape (VTE_TERMINAL(self), priv->term_conf->block_cursor ? VTE_CURSOR_SHAPE_BLOCK : VTE_CURSOR_SHAPE_IBEAM);
-    vte_terminal_set_font (VTE_TERMINAL (self), priv->term_conf->font);	
-    vte_terminal_set_scrollback_lines (VTE_TERMINAL (self), priv->term_conf->scrollback);
-    vte_terminal_set_audible_bell (VTE_TERMINAL (self), priv->term_conf->visual_bell);
-    vte_terminal_set_color_background (VTE_TERMINAL (self), &priv->term_conf->background_color);
-    vte_terminal_set_color_foreground (VTE_TERMINAL (self), &priv->term_conf->foreground_color);
-    vte_terminal_set_size(VTE_TERMINAL (self), priv->term_conf->columns, priv->term_conf->rows);	
+    gtkterm_terminal_apply_config (self);
+    gtkterm_configuration_load_macros (priv->app->config, priv->section);
+
+    g_signal_connect (gtkterm_serial_port_get_tx_queue (priv->serial_port), "data-written",
+                      G_CALLBACK (gtkterm_terminal_data_written), self);
 
     G_OBJECT_CLASS (gtkterm_terminal_parent_class)->constructed (object);
 }
@@ -347,11 +570,35 @@ static void gtkterm_terminal_constructed (GObject *object) {
  */
 static void gtkterm_terminal_dispose (GObject *object) {
     GtkTermTerminal *self = GTKTERM_TERMINAL(object);
-    GtkTermTerminalPrivate *priv = gtkterm_terminal_get_instance_private (self);	
-	
-    g_free(priv->section);
-    g_free(priv->term_conf);
-    g_free(priv->port_conf);
+    GtkTermTerminalPrivate *priv = gtkterm_terminal_get_instance_private (self);
+
+    g_clear_handle_id (&priv->redraw_source, g_source_remove);
+
+    if (priv->serial_port != NULL) {
+        g_signal_handlers_disconnect_by_data (priv->serial_port, self);
+        g_signal_handlers_disconnect_by_data (gtkterm_serial_port_get_tx_queue (priv->serial_port), self);
+        g_signal_handlers_disconnect_by_data (priv->serial_port, priv->term_buffer);
+    }
+
+    g_clear_object (&priv->term_buffer);
+    g_clear_object (&priv->serial_port);
+    g_clear_object (&priv->log);
+
+    G_OBJECT_CLASS (gtkterm_terminal_parent_class)->dispose (object);
+}
+
+static void gtkterm_terminal_finalize (GObject *object) {
+    GtkTermTerminalPrivate *priv = gtkterm_terminal_get_instance_private (GTKTERM_TERMINAL (object));
+
+    g_free (priv->section);
+    if (priv->term_conf != NULL)
+        g_clear_pointer (&priv->term_conf->font, pango_font_description_free);
+    g_free (priv->term_conf);
+    if (priv->port_conf != NULL)
+        g_free (priv->port_conf->port);
+    g_free (priv->port_conf);
+
+    G_OBJECT_CLASS (gtkterm_terminal_parent_class)->finalize (object);
 }
 
 /**
@@ -382,11 +629,11 @@ static void gtkterm_terminal_set_property (GObject *object,
         	break;
 
     	case PROP_GTKTERM_APP:
-        	priv->app = g_value_dup_object (value); 
+        	priv->app = g_value_get_object (value);
         	break;
 
     	case PROP_MAIN_WINDOW:
-        	priv->main_window = g_value_dup_object (value); 
+        	priv->main_window = g_value_get_object (value);
         	break;			
 
 
@@ -408,7 +655,8 @@ static void gtkterm_terminal_class_init (GtkTermTerminalClass *class) {
   	GObjectClass *object_class = G_OBJECT_CLASS (class);
     object_class->set_property = gtkterm_terminal_set_property;
     object_class->constructed = gtkterm_terminal_constructed;
-  	object_class->dispose = gtkterm_terminal_dispose;	
+  	object_class->dispose = gtkterm_terminal_dispose;
+    object_class->finalize = gtkterm_terminal_finalize;	
 
     /** Connect the serial port */
   	gtkterm_signals[SIGNAL_GTKTERM_SERIAL_CONNECT] = g_signal_new ("serial-connect",
@@ -485,37 +733,8 @@ static void gtkterm_terminal_class_init (GtkTermTerminalClass *class) {
 static void gtkterm_terminal_init (GtkTermTerminal *self) {
     GtkTermTerminalPrivate *priv = gtkterm_terminal_get_instance_private (self);
 
-    /** Set the menu actions for this terminal */
+    priv->log = gtkterm_log_new ();
 
     g_signal_connect_after (G_OBJECT (self), "commit", G_CALLBACK (gtkterm_terminal_vte_data_received), self);
-
-}
-
-/**
- * @brief Outputs a string to the terminal widget in ASCII.
- * 
- * @param self The terminal.
- * 
- * @param data The string of data we want to show
- * 
- * @param length The length of the string
- * 
- */
-void gtkterm_terminal_view_ascii (GtkTermTerminal *self, char *data, unsigned int length) {
-
-    vte_terminal_feed (VTE_TERMINAL(self), data, length);
-}
-
-/**
- * @brief Outputs a string to the terminal widget in HEX layout.
- * 
- * @param self The terminal.
- * 
- * @param data The string of data we want to show
- * 
- * @param length The length of the string
- * 
- */
-void gtkterm_terminal_view_hex (GtkTermTerminal *self, char *data, unsigned int length) {
 
 }

@@ -117,6 +117,10 @@ GtkTermConfiguration *gtkterm_configuration_new (void);
 GtkTermConfigurationState on_set_config_options (const char *, const char *, gpointer,  GError **);
 GtkTermConfigurationState gtkterm_configuration_get_status (GtkTermConfiguration *);
 GError *gtkterm_configuration_get_error (GtkTermConfiguration *);
+char **gtkterm_configuration_get_sections (GtkTermConfiguration *);
+gboolean gtkterm_configuration_has_section (GtkTermConfiguration *, const char *);
+gboolean gtkterm_configuration_delete_section (GtkTermConfiguration *, const char *);
+void gtkterm_configuration_load_macros (GtkTermConfiguration *, const char *);
 
 G_END_DECLS
 

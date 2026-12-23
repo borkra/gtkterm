@@ -33,6 +33,8 @@
 
 #include "gtkterm.h"
 #include "gtkterm_window.h"
+#include "gtkterm_serial_port.h"
+#include "gtkterm_log.h"
 
 /**
  * @brief The typedef for mode in which the output of the terminal can be viewed.
@@ -83,6 +85,17 @@ typedef struct _GtkTermTerminal GtkTermTerminal;
 
 GtkTermTerminal *gtkterm_terminal_new (char *, GtkTerm *, GtkTermWindow *);
 term_config_t *gtkterm_terminal_get_config (GtkTermTerminal *);
+port_config_t *gtkterm_terminal_get_port_config (GtkTermTerminal *);
+GtkTermSerialPort *gtkterm_terminal_get_serial_port (GtkTermTerminal *);
+GtkTermLog *gtkterm_terminal_get_log (GtkTermTerminal *);
+const char *gtkterm_terminal_get_data (GtkTermTerminal *, gsize *);
+void gtkterm_terminal_send (GtkTermTerminal *, const char *, gsize);
+void gtkterm_terminal_set_sending_file (GtkTermTerminal *, gboolean);
+void gtkterm_terminal_redraw (GtkTermTerminal *);
+void gtkterm_terminal_clear_screen (GtkTermTerminal *);
+void gtkterm_terminal_clear_scrollback (GtkTermTerminal *);
+void gtkterm_terminal_load_section (GtkTermTerminal *, const char *);
+gboolean gtkterm_terminal_save_section (GtkTermTerminal *, const char *);
 
 G_END_DECLS
 

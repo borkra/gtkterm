@@ -50,6 +50,7 @@
 #include <stdbool.h>
 #include <unistd.h>
 #include <config.h>
+#include <stdlib.h>
 #include <glib/gi18n.h>
 #include <glib/gprintf.h>
 #include <glib-unix.h>
@@ -84,6 +85,7 @@ typedef struct {
 	GtkTermTxQueue *tx_queue;			/**< Queue for the data to the device					*/
     GInputStream *input_stream;			/**< The incomming stream from the device				*/
     GCancellable *cancellable;			/**< Allowing canceling async operation (reading port)	*/
+    char *device_path;					/**< The device behind the port name, symlinks resolved	*/
     unsigned int control_signal_timeout;/**< Interval to check/update serial control signals	*/
 
     int port_fd;						/**< The port file descriptor							*/
@@ -124,6 +126,7 @@ static gssize gtkterm_serial_port_write (const char *, gsize, gpointer);
 static void gtkterm_serial_port_prepare_for_sleep (GtkTermSleepMonitor *, gboolean, gpointer);
 static int gtkterm_serial_port_serial_data_transmit (GObject *, gpointer, unsigned int, gpointer);
 static int gtkterm_serial_port_control_signals_read (gpointer);
+static void gtkterm_serial_port_set_rts (GtkTermSerialPort *, gboolean);
 void gtkterm_serial_port_set_signals (GtkTermSerialPort *, unsigned int);
 
 
@@ -225,7 +228,12 @@ void gtkterm_serial_port_event_udev(GUdevClient *client, const char *action, GUd
 		return;
 
 	/** Check if the uevent device file matches the port of this configuration */
-	if (g_strcmp0 (g_udev_device_get_device_file(device), priv->port_conf->port) != 0)
+	const char *device_file = g_udev_device_get_device_file (device);
+	g_autofree char *resolved = realpath (priv->port_conf->port, NULL);
+
+	if (g_strcmp0 (device_file, priv->port_conf->port) != 0 &&
+		g_strcmp0 (device_file, resolved) != 0 &&
+		g_strcmp0 (device_file, priv->device_path) != 0)
 		return;
 
 	/** Without auto reconnect, only a port closed by suspend is reopened */
@@ -243,11 +251,10 @@ extern void gtkterm_serial_port_device_monitor (GtkTermSerialPort *self) {
 	priv->udev_client = g_udev_client_new(subsystems);
 
 	/** Get the initial status of the device */
-	if (g_udev_client_query_by_device_file(priv->udev_client, priv->port_conf->port) == NULL) {
-		gtkterm_serial_port_set (self, GTKTERM_SERIAL_PORT_CLOSE);
-	} else {
+	if (g_file_test (priv->port_conf->port, G_FILE_TEST_EXISTS))
 		gtkterm_serial_port_set (self, GTKTERM_SERIAL_PORT_OPEN);
-	}
+	else
+		gtkterm_serial_port_set (self, GTKTERM_SERIAL_PORT_CLOSE);
 
 	/** 
 	 * Monitor udev devices
@@ -355,6 +362,10 @@ static int gtkterm_serial_port_open (GtkTermSerialPort *self) {
         gtkterm_serial_port_set_status (self, GTKTERM_SERIAL_PORT_ERROR, error);
         return false;
     }
+
+	/** Remember the device, a symlink is gone already when it is unplugged */
+	g_free (priv->device_path);
+	priv->device_path = realpath (priv->port_conf->port, NULL);
 
 	/** get termios for the file descriptor */
     tcgetattr (priv->port_fd, &termios_p);
@@ -619,6 +630,7 @@ static void gtkterm_serial_port_finalize (GObject *object) {
 	/** Nothing may call back into a freed object */
 	g_clear_handle_id (&priv->usr1_source, g_source_remove);
 	g_clear_handle_id (&priv->usr2_source, g_source_remove);
+	g_clear_pointer (&priv->device_path, free);
 	g_clear_object (&priv->sleep_monitor);
 	g_clear_object (&priv->udev_client);
 
@@ -824,7 +836,7 @@ static gssize gtkterm_serial_port_write (const char *data, gsize length, gpointe
 
 	if (half_duplex) {
 		/* set RTS (start to send) */
-		gtkterm_serial_port_set_signals (self, 1);
+		gtkterm_serial_port_set_rts (self, TRUE);
 
 		if (priv->port_conf->rs485_rts_time_before_transmit > 0)
 			usleep (priv->port_conf->rs485_rts_time_before_transmit * 1000);
@@ -858,7 +870,7 @@ static gssize gtkterm_serial_port_write (const char *data, gsize length, gpointe
 			usleep (priv->port_conf->rs485_rts_time_after_transmit * 1000);
 
 		/** Reset RTS (end of send, now receiving back) */
-		gtkterm_serial_port_set_signals (self, 1);
+		gtkterm_serial_port_set_rts (self, FALSE);
 	}
 
 	return written;
@@ -922,9 +934,18 @@ static void gtkterm_serial_port_serial_data_received (GObject *source, GAsyncRes
         return;
     }
 
-	/** A file transfer may be waiting for a character from the device */
 	gsize size;
 	const char *bytes = g_bytes_get_data (data, &size);
+
+	/** Reading nothing means the device is gone */
+	if (size == 0) {
+		g_bytes_unref (data);
+		gtkterm_serial_port_close (self);
+		gtkterm_serial_port_set_status (self, GTKTERM_SERIAL_PORT_DISCONNECTED, NULL);
+		return;
+	}
+
+	/** A file transfer may be waiting for a character from the device */
 	gtkterm_tx_queue_data_received (priv->tx_queue, bytes, size);
 
 	/** Send signal to buffer when new data is arrived */
@@ -1069,11 +1090,6 @@ static int gtkterm_serial_port_read_signals (GtkTermSerialPort *self) {
     GtkTermSerialPortPrivate *priv = gtkterm_serial_port_get_instance_private (self);
     int stat_read;
 
-    if (priv->port_conf->flow_control == GTKTERM_SERIAL_PORT_FLOWCONTROL_RS485_HD) {
-        /** reset RTS (default = receive) */
-        gtkterm_serial_port_set_signals (self, 1);
-    }
-
 	/**
 	 * Check if we have af valid file desciptor and
 	 * if the file destriptor points to a terminal device (tty*)
@@ -1144,4 +1160,66 @@ static int gtkterm_serial_port_control_signals_read (gpointer data) {
     }
 
     return 1;
+}
+
+/**
+ * @brief Set or clear RTS, used to key a half duplex transceiver.
+ *
+ * @param self The serial port.
+ *
+ * @param on The new level.
+ */
+static void gtkterm_serial_port_set_rts (GtkTermSerialPort *self, gboolean on) {
+	GtkTermSerialPortPrivate *priv = gtkterm_serial_port_get_instance_private (self);
+	int bit = TIOCM_RTS;
+
+	if (priv->port_fd != -1)
+		ioctl (priv->port_fd, on ? TIOCMBIS : TIOCMBIC, &bit);
+}
+
+/**
+ * @brief Close and open the port, to apply a changed configuration.
+ *
+ * @param self The serial port.
+ */
+void gtkterm_serial_port_reopen (GtkTermSerialPort *self) {
+	gtkterm_serial_port_close (self);
+	gtkterm_serial_port_open (self);
+}
+
+/**
+ * @brief Open or close the port on request of the user.
+ *
+ * @param self The serial port.
+ *
+ * @param open TRUE to open the port.
+ */
+void gtkterm_serial_port_set_open (GtkTermSerialPort *self, gboolean open) {
+	gtkterm_serial_port_set (self, open ? GTKTERM_SERIAL_PORT_OPEN : GTKTERM_SERIAL_PORT_CLOSE);
+}
+
+/**
+ * @brief Send a break condition.
+ *
+ * @param self The serial port.
+ *
+ * @return TRUE if the port is open and the break was sent.
+ */
+gboolean gtkterm_serial_port_send_break (GtkTermSerialPort *self) {
+	GtkTermSerialPortPrivate *priv = gtkterm_serial_port_get_instance_private (self);
+
+	return priv->port_fd != -1 && tcsendbreak (priv->port_fd, 0) == 0;
+}
+
+/**
+ * @brief The transmit queue of the port, used for sending files.
+ *
+ * @param self The serial port.
+ *
+ * @return The queue, owned by the port.
+ */
+GtkTermTxQueue *gtkterm_serial_port_get_tx_queue (GtkTermSerialPort *self) {
+	GtkTermSerialPortPrivate *priv = gtkterm_serial_port_get_instance_private (self);
+
+	return priv->tx_queue;
 }

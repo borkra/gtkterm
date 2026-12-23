@@ -41,7 +41,14 @@ G_DECLARE_FINAL_TYPE (GtkTermWindow, gtkterm_window, GTKTERM, WINDOW, GtkApplica
 typedef struct _GtkTermWindow GtkTermWindow;
 
 void create_window (GApplication *, GtkTermWindow *);
-void gtkterm_show_infobar (GtkTermWindow *, char *, int);
+void gtkterm_show_infobar (GtkTermWindow *, const char *, int);
+void gtkterm_window_show_status (GtkTermWindow *, const char *);
+void gtkterm_window_show_about (GtkTermWindow *);
+void gtkterm_window_show_hex_entry (GtkTermWindow *, gboolean);
+void gtkterm_window_toggle_search (GtkTermWindow *);
+void gtkterm_window_load_section (GtkTermWindow *, const char *);
+void gtkterm_window_save_section (GtkTermWindow *, const char *);
+struct _GtkTermTerminal *gtkterm_window_get_terminal (GtkTermWindow *);
 
 G_END_DECLS
 

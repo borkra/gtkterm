@@ -53,5 +53,7 @@ G_END_DECLS
 
 GtkTermBufferState gtkterm_buffer_get_status (GtkTermBuffer *);
 GError *gtkterm_buffer_get_error (GtkTermBuffer*);
+const char *gtkterm_buffer_get_data (GtkTermBuffer *, size_t *);
+void gtkterm_buffer_clear (GtkTermBuffer *);
 
 #endif // GTKTERM_BUFFER_H

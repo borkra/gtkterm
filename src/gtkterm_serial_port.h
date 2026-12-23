@@ -27,6 +27,9 @@
 #ifndef GTKTERM_SERIAL_H_
 #define GTKTERM_SERIAL_H_
 
+#include <stdbool.h>
+#include "gtkterm_tx_queue.h"
+
 typedef enum {
 	GTKTERM_SERIAL_PORT_OPEN,
 	GTKTERM_SERIAL_PORT_CLOSE
@@ -87,6 +90,11 @@ char* gtkterm_serial_port_get_string (GtkTermSerialPort *);
 GtkTermSerialPortState gtkterm_serial_port_get_status (GtkTermSerialPort *);
 unsigned int gtkterm_serial_port_get_signals (GtkTermSerialPort *);
 GError *gtkterm_serial_port_get_error (GtkTermSerialPort *);
+void gtkterm_serial_port_reopen (GtkTermSerialPort *);
+void gtkterm_serial_port_set_open (GtkTermSerialPort *, gboolean);
+void gtkterm_serial_port_set_signals (GtkTermSerialPort *, unsigned int);
+gboolean gtkterm_serial_port_send_break (GtkTermSerialPort *);
+GtkTermTxQueue *gtkterm_serial_port_get_tx_queue (GtkTermSerialPort *);
 
 extern const char GtkTermSerialPortStateString [][DEFAULT_STRING_LEN];
 

@@ -1,140 +1,162 @@
-/***********************************************************************
- * macros.c                                                         
- * --------                                       
- *           GTKTerm Software                        
- *                      (c) Julien Schmitt         
- *                                              
- * -------------------------------------------------------------------
- *                                            
- *   \brief Purpose                                        
- *      	Functions for the management of the macros  
- *                                              
- *   ChangeLog
- *		- 2.0	 : Add conversion functions to/from string arrays                       
- *      - 0.99.2 : Internationalization                 
- *      - 0.99.0 : file creation by Julien
- *                                                         
- ***********************************************************************/
+/************************************************************************/
+/* macros.c                                                             */
+/* --------                                                             */
+/*           GTKTerm Software                                           */
+/*                      (c) Julien Schmitt                              */
+/* -------------------------------------------------------------------  */
+/*                                                                      */
+/*   Purpose                                                            */
+/*      Keyboard macros which send text to the port                     */
+/*                                                                      */
+/* This GtkTerm is free software: you can redistribute it and/or modify */
+/* it under the terms of the GNU  General Public License as published   */
+/* by the Free Software Foundation, either version 3 of the License,    */
+/* or (at your option) any later version.                               */
+/*                                                                      */
+/* GtkTerm is distributed in the hope that it will be useful, but       */
+/* WITHOUT ANY WARRANTY; without even the implied warranty of           */
+/* MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.                 */
+/* See the GNU General Public License for more details.                 */
+/*                                                                      */
+/* You should have received a copy of the GNU General Public License    */
+/* along with GtkTerm If not, see <https://www.gnu.org/licenses/>.      */
+/************************************************************************/
 
-#include <gtk/gtk.h>
-#include <gdk/gdk.h>
-#include <gdk/gdkkeysyms.h>
-#include <stdlib.h>
 #include <string.h>
-#include <stdio.h>
+#include <gtk/gtk.h>
 
 #include "macros.h"
 
-#include <config.h>
-#include <glib/gi18n.h>
-
-/**\todo: Migrate to GObject */
-
-enum
-{
-	COLUMN_SHORTCUT,
-	COLUMN_ACTION,
-	NUM_COLUMNS
-};
-
 macro_t *macros = NULL;
 
-// Number of macro's
-int nr_of_macros = 0;
+static int nr_of_macros = 0;
 
-int macro_count () {
-	return (nr_of_macros);
+/**
+ * @brief The number of active macros.
+ */
+int macro_count (void) {
+	return nr_of_macros;
 }
 
-//! Convert the array of strings to macros
-void convert_string_to_macros (char **string_list, int size) {
-	char **strptr = string_list;
-	
-	// Remove existing macro's
-	remove_shortcuts ();
+/**
+ * @brief Replace the active macros.
+ *
+ * @param list The new macros, which are copied.
+ *
+ * @param count Number of macros in the list.
+ */
+void gtkterm_macros_set (const macro_t *list, int count) {
+	macro_t *copy = g_new0 (macro_t, count);
 
-	if (macros)
-		g_free(macros);
-
-	// Allocate memory size. To be sure we use the
-	// size of the array. We only need half.
-	macros = g_malloc(size * sizeof(macro_t));
-	nr_of_macros = 0;
-
-	// Copy into macro untill end of array
-	while  (*strptr) {
-		macros[nr_of_macros].shortcut = g_strdup(*strptr++);
-		macros[nr_of_macros++].action = g_strdup(*strptr++);
+	/** Copy first, the list may point into the active macros */
+	for (int i = 0; i < count; i++) {
+		copy[i].shortcut = g_strdup (list[i].shortcut);
+		copy[i].action = g_strdup (list[i].action);
 	}
-}
-
-//! Convert the in memory macros to an array of strings
-//! for storage in file
-int convert_macros_to_string (char **string_list) {
-	char **strptr = string_list;
 
 	for (int i = 0; i < nr_of_macros; i++) {
-		*strptr++ = macros[i].shortcut;
-		*strptr++ = macros[i].action;
+		g_free (macros[i].shortcut);
+		g_free (macros[i].action);
 	}
+	g_free (macros);
 
-	//! Must be NULL terminated
-	*strptr++ = NULL;
-
-	//! Number of strings is 2x the macros (shortcut and action)
-	return (nr_of_macros * 2);
+	macros = copy;
+	nr_of_macros = count;
 }
 
-static void macros_destroy(void)
-{
-	int i = 0;
+/**
+ * @brief Read the macros of a configuration.
+ *
+ * @param key_file The configuration file.
+ *
+ * @param section The configuration.
+ */
+void gtkterm_macros_load (GKeyFile *key_file, const char *section) {
+	gsize length = 0;
+	g_auto (GStrv) pairs = g_key_file_get_string_list (key_file, section, "macros", &length, NULL);
+	g_autofree macro_t *list = g_new0 (macro_t, length / 2 + 1);
+	int count = 0;
 
-	if(macros == NULL)
-		return;
-
-	//! Free all macro-member memory
-	while(macros[i].shortcut != NULL)
-	{
-		g_free(macros[i].shortcut);
-		g_free(macros[i].action);
-		/*
-		    g_closure_unref(macros[i].closure);
-		*/
-		i++;
+	for (gsize i = 0; pairs != NULL && i + 1 < length; i += 2) {
+		list[count].shortcut = pairs[i];
+		list[count++].action = pairs[i + 1];
 	}
 
-	g_free(macros);
-	macros = NULL;
+	gtkterm_macros_set (list, count);
 }
 
-macro_t *get_shortcuts(int *size)
-{
-	int i = 0;
+/**
+ * @brief Write the active macros to a configuration.
+ *
+ * @param key_file The configuration file.
+ *
+ * @param section The configuration.
+ */
+void gtkterm_macros_store (GKeyFile *key_file, const char *section) {
+	g_autofree const char **pairs = g_new0 (const char *, 2 * nr_of_macros + 1);
 
-	if(macros != NULL)
-	{
-		while(macros[i].shortcut != NULL)
-			i++;
+	for (int i = 0; i < nr_of_macros; i++) {
+		pairs[2 * i] = macros[i].shortcut;
+		pairs[2 * i + 1] = macros[i].action;
 	}
 
-	*size = i;
-	
-	return macros;
+	g_key_file_set_string_list (key_file, section, "macros", pairs, 2 * nr_of_macros);
 }
 
-void remove_shortcuts(void)
-{
-	int i = 0;
+/**
+ * @brief The macro bound to a key press.
+ *
+ * @return The macro or NULL.
+ */
+const macro_t *gtkterm_macros_find (guint keyval, GdkModifierType state) {
+	state &= gtk_accelerator_get_default_mod_mask ();
 
-	if(macros == NULL)
-		return;
+	for (int i = 0; i < nr_of_macros; i++) {
+		guint key = 0;
+		GdkModifierType mods = 0;
 
-	while(macros[i].shortcut != NULL)
-	{
-//		gtk_accel_group_disconnect(shortcuts, macros[i].closure);
-		i++;
+		if (gtk_accelerator_parse (macros[i].shortcut, &key, &mods) && key == gdk_keyval_to_lower (keyval) && mods == state)
+			return &macros[i];
 	}
 
-	//! Clean up all macros
-	macros_destroy();
+	return NULL;
+}
+
+/**
+ * @brief The bytes a macro sends.
+ *
+ * Handles the C escapes of g_strcompress() and \\xNN.
+ *
+ * @param macro The macro.
+ *
+ * @param length Returns the number of bytes, which may include zeros.
+ *
+ * @return The data, free with g_free().
+ */
+char *gtkterm_macros_expand (const macro_t *macro, gsize *length) {
+	GString *out = g_string_new (NULL);
+	const char *p = macro->action;
+
+	while (*p != '\0') {
+		if (p[0] == '\\' && p[1] == 'x' && g_ascii_isxdigit (p[2])) {
+			int value = g_ascii_xdigit_value (p[2]);
+
+			p += 3;
+			if (g_ascii_isxdigit (*p))
+				value = value * 16 + g_ascii_xdigit_value (*p++);
+			g_string_append_c (out, value);
+		} else if (p[0] == '\\' && p[1] != '\0') {
+			char escape[3] = { p[0], p[1], '\0' };
+			g_autofree char *c = g_strcompress (escape);
+
+			g_string_append (out, c);
+			p += 2;
+		} else {
+			g_string_append_c (out, *p++);
+		}
+	}
+
+	*length = out->len;
+
+	return g_string_free (out, FALSE);
 }

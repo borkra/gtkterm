@@ -20,6 +20,15 @@ gtkterm_sources = [
 	'gtkterm_serial_port.c',
 	'gtkterm_terminal.c',
 	'gtkterm_terminal_dialog.c',
+	'gtkterm_hex.c',
+	'gtkterm_port_list.c',
+	'gtkterm_search_bar.c',
+	'gtkterm_port_dialog.c',
+	'gtkterm_config_dialog.c',
+	'gtkterm_file_transfer.c',
+	'gtkterm_macros_dialog.c',
+	'gtkterm_hex_entry.c',
+	'gtkterm_actions.c',
 	'gtkterm_buffer.c',
 	gresources
 ]
@@ -32,7 +41,8 @@ executable(
 		gtk_deps,
 		vte_deps,
 		config,
-		gudev_deps
+		gudev_deps,
+		dependency('libpcre2-8')
 	],
 	install : true
 )

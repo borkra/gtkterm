@@ -38,6 +38,8 @@
 #include <stdio.h>
 #include <unistd.h>
 #include <config.h>
+#include <string.h>
+#include <time.h>
 #include <glib/gi18n.h>
 
 #include "gtkterm_window.h"
@@ -51,6 +53,7 @@
 typedef struct {
     char *buffer;								/**< The actual buffer										*/
 	size_t tail;								/**< The tail of the buffer									*/
+	GString *chunk;								/**< Processed data of the last call						*/
 	term_config_t *term_conf;
 
 	bool lf_received;							/**< Reminder if we have a LF received						*/
@@ -91,7 +94,7 @@ static GParamSpec *gtkterm_buffer_properties[N_PROPS] = {NULL};
 static GtkTermBufferState gtkterm_buffer_add_data (GObject *, gpointer, gpointer);
 GtkTermBufferState gtkterm_buffer_set_status(GtkTermBuffer *, GtkTermBufferState, GError *);
 unsigned int insert_timestamp (char *);
-void gtkterm_buffer_repage (GtkTermBuffer *);
+static void gtkterm_buffer_append (GtkTermBuffer *, const char *, size_t);
 
 /**
  * @brief Create a new buffer object
@@ -118,6 +121,8 @@ static void gtkterm_buffer_finalize (GObject *object) {
     GObjectClass *object_class = G_OBJECT_CLASS (gtkterm_buffer_parent_class);
 
     g_clear_pointer (&priv->buffer, g_free);
+	g_string_free (priv->chunk, TRUE);
+	g_clear_error (&priv->config_error);
 
     object_class->finalize (object);    
 }
@@ -139,23 +144,6 @@ static void gtkterm_buffer_constructed (GObject *object) {
   	g_signal_connect (priv->terminal, "vte-data-received", G_CALLBACK(gtkterm_buffer_add_data), self);
 
     G_OBJECT_CLASS (gtkterm_buffer_parent_class)->constructed (object);
-}
-
-/**
- * @brief Called when distroying the buffer
- * 
- * This is used to clean up an freeing the variables in the buffer structure.
- * 
- * @param object The object.
- * 
- */
-static void gtkterm_buffer_dispose (GObject *object) {
-    GtkTermBuffer *self = GTKTERM_BUFFER(object);
-    GtkTermBufferPrivate *priv = gtkterm_buffer_get_instance_private (self);	
-	
-    g_free(priv->term_conf);
-    g_free(priv->serial_port);
-	g_free(priv->terminal);
 }
 
 /**
@@ -182,11 +170,11 @@ static void gtkterm_buffer_set_property (GObject *object,
 
     switch (prop_id) {
     	case PROP_SERIAL_PORT:
-        	priv->serial_port = g_value_dup_object (value);
+        	priv->serial_port = g_value_get_object (value);
         	break;
 
     	case PROP_TERMINAL:
-        	priv->terminal = g_value_dup_object(value);
+        	priv->terminal = g_value_get_object (value);
         	break;					
 
     	case PROP_TERM_CONF:
@@ -212,7 +200,6 @@ static void gtkterm_buffer_class_init (GtkTermBufferClass *class) {
     object_class->set_property = gtkterm_buffer_set_property;
     object_class->finalize = gtkterm_buffer_finalize;
     object_class->constructed = gtkterm_buffer_constructed;
-  	object_class->dispose = gtkterm_buffer_dispose;	
 
     gtkterm_signals[SIGNAL_GTKTERM_BUFFER_UPDATED] = g_signal_new ("buffer-updated",
                                                GTKTERM_TYPE_BUFFER,
@@ -264,6 +251,7 @@ static void gtkterm_buffer_init (GtkTermBuffer *self) {
 
     priv->buffer = g_malloc0 (BUFFER_SIZE);
 	priv->tail = 0;
+	priv->chunk = g_string_new (NULL);
 
 	priv->lf_received = false;
 	priv->cr_received = false;
@@ -272,186 +260,138 @@ static void gtkterm_buffer_init (GtkTermBuffer *self) {
 
 /**
  * @brief New data is available to add to the buffer.
- * 
- * The buffer will signal the terminal new data is available.
- * 
+ *
+ * Line ends are completed and timestamps inserted as configured, the result is
+ * stored and signalled to the terminal.
+ *
  * @param object Not used.
- * 
+ *
  * @param data The new byte-string of data for the buffer.
- * 
+ *
  * @param user_data The buffer.
- * 
+ *
  */
 static GtkTermBufferState gtkterm_buffer_add_data (GObject *object, gpointer data, gpointer user_data) {
     GtkTermBuffer *self = GTKTERM_BUFFER(user_data);
     GtkTermBufferPrivate *priv = gtkterm_buffer_get_instance_private (self);
-	size_t str_size;
-	size_t old_tail;
-    const char *string = g_bytes_get_data ((GBytes *)data, &str_size);
+	term_config_t *conf = priv->term_conf;
+	size_t size;
+    const char *string = g_bytes_get_data ((GBytes *)data, &size);
 
-	if(priv->buffer == NULL) {
-		GError *error;
-		error = g_error_new (g_quark_from_static_string ("GTKTERM_BUFFER"),
-                             GTKTERM_BUFFER_NOT_INITALIZED,
-                             _("Buffer not initialized")
-                             );
+	g_string_truncate (priv->chunk, 0);
 
-		return gtkterm_buffer_set_status (self, GTKTERM_BUFFER_NOT_INITALIZED, error);
-	}
+	for (size_t i = 0; i < size; i++) {
+		char c = string[i];
 
-	/**
-     * (When incoming size is larger than buffer, then just print the
-	 * last BUFFER_SIZE characters and ignore all other at begin of buffer)
-	 * In theory the str_size (8k) cannot be larger then the buffer size (128k)
-	 * 
-	 * \todo Make buffer also work with greater datastrings to make tbe above work.
-     */
-	if (str_size > BUFFER_SIZE) {
-		string += (str_size - BUFFER_SIZE);
-		str_size = BUFFER_SIZE;
-
-		GError *error;
-		error = g_error_new (g_quark_from_static_string ("GTKTERM_BUFFER"),
-                             GTKTERM_BUFFER_OVERFLOW,
-                             _("Buffer overflow")
-                             );
-
-		return gtkterm_buffer_set_status (self, GTKTERM_BUFFER_OVERFLOW, error);
-	}
-
-	/**
-     * When incoming size is larger than free space in the buffer
-	 * then repage the buffer which will move the head.
-	 * We use 2x the str_size to be sure.
-     */
-	if ((2 * str_size) > (BUFFER_SIZE - priv->tail))
-		gtkterm_buffer_repage (self);
-
-	/** Indicates from where to send data to the terminal */
-	old_tail = priv->tail;
-
-	/** If the auto CR or LF mode on, read the buffer to add LF before CR */
-	if (priv->term_conf->auto_lf || priv->term_conf->auto_cr || priv->term_conf->timestamp) {
-
-		for (int i = 0; i < str_size; i++) {
-
-            if (priv->term_conf->auto_cr) {
-
-			 	/** If the previous character was a CR too, insert a newline */
-			 	if (string[i] == '\r' && priv->cr_received) {
-			 		
-					*(priv->buffer + priv->tail) = '\n';
-			 		priv->tail++;
-			 		priv->need_to_write_timestamp = 1;
-
-					priv->cr_received = 1;
-			 	}
-			} 
-
-			if (priv->term_conf->auto_lf) {
-			 		if (string[i] == '\n') {
-
-			 			/* If we get a newline without a CR first, insert a CR */
-			 			if (!priv->cr_received) {
-			 				*(priv->buffer + priv->tail) = '\r';
-			 				priv->tail++;
-			 			}
-			 		} else {
-			 			/** If we receive a normal char, and the previous one was a CR insert a newline */
-			 			if (priv->cr_received) {
-			 				*(priv->buffer + priv->tail) = '\n';
-			 				priv->tail++;
-			 				priv->need_to_write_timestamp = 1;
-			 			}
-					}
-
-			 	priv->cr_received = 0;
-			}
-
-			/** If we have timestamps configured and it is time to print one, print it */
-		    if (priv->term_conf->timestamp && priv->need_to_write_timestamp) {
-
-			 	priv->tail += insert_timestamp (priv->buffer + priv->tail);
-				priv->need_to_write_timestamp = 0;
-			}
-
-			if (string[i] == '\n')
-			 	priv->need_to_write_timestamp = 1; 					/**< remember until we have a new character to print	*/
-
-			*(priv->buffer + priv->tail) = string[i];				/**< Copy the string character to the buffer			*/
-			priv->tail++; 											/**< Increment for each stored character				*/
-
-			/** If we are growing out of the buffer, then repage */
-			if ((priv->tail + 2 * TIMESTAMP_SIZE) >= BUFFER_SIZE)
-				gtkterm_buffer_repage (self);
+		/** A CR without a LF gets one */
+		if (conf->auto_cr && priv->cr_received && c != '\n') {
+			g_string_append_c (priv->chunk, '\n');
+			priv->need_to_write_timestamp = true;
 		}
-	} else {
 
-		/** We dont need any timestamps or LF/CR so just copy the string into the buffer */
-		memcpy ((priv->buffer + priv->tail), string, str_size);
-		priv->tail += str_size;	
+		/** A LF without a CR gets one */
+		if (conf->auto_lf && c == '\n' && !priv->cr_received)
+			g_string_append_c (priv->chunk, '\r');
+
+		priv->cr_received = c == '\r';
+
+		if (conf->timestamp && priv->need_to_write_timestamp) {
+			char stamp[TIMESTAMP_SIZE];
+
+			insert_timestamp (stamp);
+			g_string_append (priv->chunk, stamp);
+			priv->need_to_write_timestamp = false;
+		}
+
+		/** Remember until we have a new character to print */
+		if (c == '\n')
+			priv->need_to_write_timestamp = true;
+
+		g_string_append_c (priv->chunk, c);
 	}
 
-//	g_printf ("T %ld S %ld O %ld\n", priv->tail, str_size, old_tail);
+	gtkterm_buffer_append (self, priv->chunk->str, priv->chunk->len);
 
-    g_bytes_unref (data);	
+    g_bytes_unref (data);
 
 	/** Send new data to the terminal */
-	g_signal_emit (self, 
-					gtkterm_signals[SIGNAL_GTKTERM_BUFFER_UPDATED], 0, 
-					(priv->buffer + old_tail), 
-					priv->tail - old_tail);
+	g_signal_emit (self, gtkterm_signals[SIGNAL_GTKTERM_BUFFER_UPDATED], 0,
+				   priv->chunk->str, (unsigned int)priv->chunk->len);
 
-	return GTKTERM_BUFFER_SUCCESS;				
+	return GTKTERM_BUFFER_SUCCESS;
 }
 
 /**
- * @brief Add a timestamp to the buffer.
- * 
- * Assumes that buffer always has space for timestamp (TIMESTAMP_SIZE)
- * 
- * @param buffer Points to location where timestamp will be inserted.
- * 
- * @return unsigned int Length of the timestamp added.
- * 
+ * @brief Store data, dropping the oldest when the buffer is full.
  */
-unsigned int insert_timestamp (char *buffer) {
-  	unsigned int timestamp_length = 0;
-	struct timespec ts;
-	int d,h,m,s,x;
-
-	timespec_get(&ts, TIME_UTC);
-	d = (ts.tv_sec / (3600 * 24));
-	h = (ts.tv_sec / 3600) % 24;
-	m = (ts.tv_sec / 60 ) % 60;
-	s = ts.tv_sec % 60;
-	x = ts.tv_nsec / 1000000;
-
-	g_snprintf(buffer, TIMESTAMP_SIZE - 1, "[%d.%02uh.%02um.%02us.%03u] ", d, h, m, s, x );
-
-	timestamp_length = strlen(buffer);
-
-  	return timestamp_length;
-}
-
-/**
- * @brief  Repage the buffer to make room for new data
- * 
- * When repaging thebuffer is moved 2 pages up.
- * The head is always placed after a CR to make sure we start with a new string.
- */
-void gtkterm_buffer_repage (GtkTermBuffer *self) {
+static void gtkterm_buffer_append (GtkTermBuffer *self, const char *data, size_t length) {
     GtkTermBufferPrivate *priv = gtkterm_buffer_get_instance_private (self);
 
-//	g_printf ("Repaging ...\n");
+	if (length > BUFFER_SIZE) {
+		data += length - BUFFER_SIZE;
+		length = BUFFER_SIZE;
+	}
 
-	memmove (priv->buffer + 16 * 1024, priv->buffer, BUFFER_SIZE - 16 * 1024);
-	priv->tail = BUFFER_SIZE - 16 * 1024;
+	if (priv->tail + length > BUFFER_SIZE) {
+		size_t drop = priv->tail + length - BUFFER_SIZE;
 
-	while (*(priv->buffer + priv->tail) != '\n')
-		priv->tail++;
+		/** Drop an eighth at once, so we do not move the data on every call */
+		drop = MIN (MAX (drop, BUFFER_SIZE / 8), priv->tail);
+		memmove (priv->buffer, priv->buffer + drop, priv->tail - drop);
+		priv->tail -= drop;
+	}
 
-//	g_printf ("Repaging ready %ld...\n", priv->tail);		
+	memcpy (priv->buffer + priv->tail, data, length);
+	priv->tail += length;
+}
+
+/**
+ * @brief The stored data, for saving and redrawing.
+ *
+ * @param self The buffer.
+ *
+ * @param length Returns the number of bytes.
+ *
+ * @return The data, owned by the buffer.
+ */
+const char *gtkterm_buffer_get_data (GtkTermBuffer *self, size_t *length) {
+    GtkTermBufferPrivate *priv = gtkterm_buffer_get_instance_private (self);
+
+	*length = priv->tail;
+
+	return priv->buffer;
+}
+
+/**
+ * @brief Forget all stored data.
+ *
+ * @param self The buffer.
+ */
+void gtkterm_buffer_clear (GtkTermBuffer *self) {
+    GtkTermBufferPrivate *priv = gtkterm_buffer_get_instance_private (self);
+
+	priv->tail = 0;
+	priv->cr_received = false;
+	priv->need_to_write_timestamp = false;
+}
+
+/**
+ * @brief Add a timestamp.
+ *
+ * @param buffer Room for TIMESTAMP_SIZE bytes.
+ *
+ * @return unsigned int Length of the timestamp added.
+ *
+ */
+unsigned int insert_timestamp (char *buffer) {
+	struct timespec ts;
+	struct tm tm;
+
+	timespec_get (&ts, TIME_UTC);
+	localtime_r (&ts.tv_sec, &tm);
+
+	return g_snprintf (buffer, TIMESTAMP_SIZE, "[%d.%02dh.%02dm.%02ds.%03ld] ",
+					   tm.tm_yday, tm.tm_hour, tm.tm_min, tm.tm_sec, ts.tv_nsec / 1000000L);
 }
 
 /**

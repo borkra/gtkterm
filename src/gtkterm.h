@@ -29,6 +29,7 @@
 #define GTKTERM_H
 
 #include <gio/gio.h>
+#include <gtk/gtk.h>
 #include <glib-object.h>
 #include <glib.h>
 #include <glib/gi18n.h>

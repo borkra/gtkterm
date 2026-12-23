@@ -41,7 +41,10 @@
 #include "gtkterm.h"
 #include "gtkterm_window.h"
 #include "gtkterm_terminal.h"
-#include "gtkterm_terminal_dialog.h"
+#include "gtkterm_actions.h"
+#include "gtkterm_search_bar.h"
+#include "gtkterm_hex_entry.h"
+#include "macros.h"
 
 #define SERIAL_SIGNALS    6
 
@@ -61,6 +64,10 @@ struct _GtkTermWindow {
   GtkScrolledWindow *scrolled_window;   /**< Make the terminal window scrolled      */
   GtkTermTerminal *terminal_window;     /**< The terminal window                    */
   GtkWidget *search_bar;                /**< Searchbar                              */
+  GtkBox *search_box;                   /**< Place of the search bar                */
+  GtkBox *hex_box;                      /**< Place of the hexadecimal entry         */
+  GtkWidget *hex_entry;                 /**< Hexadecimal send line                  */
+  unsigned int status_source;           /**< Removes the temporary status message   */
   GActionGroup *action_group;           /**< Window action group                    */
   GtkWidget *status_config_message[3];
   GtkWidget *status_serial_signal[SERIAL_SIGNALS];  
@@ -81,63 +88,89 @@ static void update_statusbar (GtkTermWindow *, gpointer, gpointer, gpointer);
 void set_window_title (GtkTermWindow *, gpointer);
 
 /** Menu callbacks                */
-static void on_gtkterm_about (GSimpleAction *, GVariant *, gpointer);
-static void on_gtkterm_toggle_state (GSimpleAction *, GVariant *, gpointer);
-static void on_gtkterm_toggle_dark (GSimpleAction *, GVariant *, gpointer);
-
-static void on_gtkterm_config_main_window (GSimpleAction *, GVariant *, gpointer);
 
 /** Serial signals                */
 static unsigned int signal_flags[] = {TIOCM_DTR, TIOCM_RTS, TIOCM_CTS, TIOCM_CD, TIOCM_DSR, TIOCM_RI};
 static char const *serial_signal[] = {"DTR", "RTS", "CTS", "CD", "DSR", "RI"};
 
-/** Menu definitions and callbacks */
-static GActionEntry gtkterm_window_entries[] = {
-  // { "clear_screen", on_gtkterm_clear_screen, NULL, NULL, NULL },
-  // { "clear_scrollback", on_gtkterm_clear_scrollback, NULL, NULL, NULL },
-  // { "send_raw_file", on_gtkterm_send_raw, NULL, NULL, NULL },  
-  // { "save_raw_file", on_gtkterm_save_raw, NULL, NULL, NULL },
-  // { "copy", on_gtkterm_copy, NULL, NULL, NULL },
-  // { "paste", on_gtkterm_paste, NULL, NULL, NULL },  
-  // { "select_all", on_gtkterm_select_all, NULL, NULL, NULL },
-  // { "log_to_file", on_gtkterm_log_to_file, NULL, NULL, NULL },
-  // { "log_resume", on_gtkterm_log_resume, NULL, NULL, NULL },
-  // { "log_stop", on_gtkterm_log_stop, NULL, NULL, NULL },
-  // { "log_clear", on_gtkterm_log_clear, NULL, NULL, NULL },
-  // { "config_port", on_gtkterm_config_port, NULL, NULL, NULL },
-  // { "config_main_window", on_gtkterm_config_main_window, NULL, NULL, NULL },
-  // { "local_echo", on_gtkterm_local_echo, NULL, NULL, NULL },
-  // { "crlf_auto", on_gtkterm_crlf_auto, NULL, NULL, NULL },
-  // { "timestamp", on_gtkterm_timestamp, NULL, NULL, NULL },
-  // { "macro", on_gtkterm_macros, NULL, NULL, NULL },
-  // { "load_config", on_gtkterm_load_config, NULL, NULL, NULL },
-  // { "save_config", on_gtkterm_save_config, NULL, NULL, NULL },
-  // { "remove_config", on_gtkterm_remove_config, NULL, NULL, NULL },
-  // { "send_break", on_gtkterm_send_break, NULL, NULL, NULL },
-  // { "open_port", on_gtkterm_open_port, NULL, NULL, NULL },
-  // { "close_port", on_gtkterm_close_port, NULL, NULL, NULL },         
-  // { "toggle_DTR", on_gtkterm_toggle_DTR, NULL, NULL, NULL },
-  // { "toggle_RTS", on_gtkterm_toggle_RTS, NULL, NULL, NULL },
-  // { "show_ascii", on_gtkterm_show_ascii, NULL, NULL, NULL },
-  // { "show_hex", on_gtkterm_show_hex, NULL, NULL, NULL },
-  // { "view_hex", on_gtkterm_view_hex, NULL, NULL, NULL },
-  // { "show_index", on_gtkterm_show_index, NULL, NULL, NULL },
-  // { "send_hex_data,", on_gtkterm_send_hex_data, NULL, NULL, NULL },  
-  { "dark", on_gtkterm_toggle_state, NULL, "false", on_gtkterm_toggle_dark}
-};
-
-/** GtkTermWindow definitions and callbacks */
-static GActionEntry win_entries[] = {
-  { "about", on_gtkterm_about, NULL, NULL, NULL },
-  { "config_main_window", on_gtkterm_config_main_window, NULL, NULL, NULL }
-};
-
-/** @brief Opens the terminal settings dialog */
-static void on_gtkterm_config_main_window (GSimpleAction *action, GVariant *parameter, gpointer user_data) {
+/** @brief A click on a signal in the status bar toggles it */
+static void on_signal_clicked (GtkGestureClick *gesture, int n_press, double x, double y, gpointer user_data) {
   GtkTermWindow *window = user_data;
+  GtkWidget *label = gtk_event_controller_get_widget (GTK_EVENT_CONTROLLER (gesture));
 
   if (window->terminal_window != NULL)
-    gtkterm_terminal_dialog_show (GTK_WINDOW (window), window->terminal_window);
+    gtkterm_serial_port_set_signals (gtkterm_terminal_get_serial_port (window->terminal_window),
+                                     label == window->status_serial_signal[1] ? 1 : 0);
+}
+
+/** @brief Send the bytes of a macro when its key is pressed */
+static gboolean on_macro_key_pressed (GtkEventControllerKey *controller, guint keyval, guint keycode,
+                                      GdkModifierType state, gpointer user_data) {
+  GtkTermWindow *window = user_data;
+  const macro_t *macro = gtkterm_macros_find (keyval, state);
+
+  if (macro == NULL || window->terminal_window == NULL ||
+      gtkterm_terminal_get_config (window->terminal_window)->disable_shortcuts)
+    return FALSE;
+
+  gsize length;
+  g_autofree char *data = gtkterm_macros_expand (macro, &length);
+  g_autofree char *message = g_strdup_printf (_("Macro \"%s\" sent!"), macro->shortcut);
+
+  gtkterm_terminal_send (window->terminal_window, data, length);
+  gtkterm_window_show_status (window, message);
+
+  return TRUE;
+}
+
+/** @brief Right mouse button opens the edit menu */
+static void on_terminal_right_click (GtkGestureClick *gesture, int n_press, double x, double y, GtkPopover *popover) {
+  GdkRectangle where = { x, y, 1, 1 };
+
+  gtk_popover_set_pointing_to (popover, &where);
+  gtk_popover_popup (popover);
+}
+
+static void on_terminal_destroyed (GtkWidget *terminal, GtkWidget *popover) {
+  gtk_widget_unparent (popover);
+}
+
+/** @brief Add the context menu to the terminal */
+static void add_context_menu (GtkTermWindow *window) {
+  GtkWidget *terminal = GTK_WIDGET (window->terminal_window);
+  g_autoptr (GMenu) menu = g_menu_new ();
+  GtkGesture *click = gtk_gesture_click_new ();
+
+  g_menu_append (menu, _("_Copy"), "win.copy");
+  g_menu_append (menu, _("_Paste"), "win.paste");
+  g_menu_append (menu, _("_Find"), "win.find");
+  g_menu_append (menu, _("Select _All"), "win.select-all");
+
+  GtkWidget *popover = gtk_popover_menu_new_from_model (G_MENU_MODEL (menu));
+  gtk_popover_set_has_arrow (GTK_POPOVER (popover), FALSE);
+  gtk_widget_set_parent (popover, terminal);
+
+  gtk_gesture_single_set_button (GTK_GESTURE_SINGLE (click), GDK_BUTTON_SECONDARY);
+  g_signal_connect (click, "pressed", G_CALLBACK (on_terminal_right_click), popover);
+  gtk_widget_add_controller (terminal, GTK_EVENT_CONTROLLER (click));
+  g_signal_connect (terminal, "destroy", G_CALLBACK (on_terminal_destroyed), popover);
+}
+
+static void on_selection_changed (VteTerminal *terminal, GtkTermWindow *window) {
+  GAction *copy = g_action_map_lookup_action (G_ACTION_MAP (window), "copy");
+
+  g_simple_action_set_enabled (G_SIMPLE_ACTION (copy), vte_terminal_get_has_selection (terminal));
+}
+
+/** @brief Apply the parts of a configuration which belong to the window */
+static void apply_window_config (GtkTermWindow *window) {
+  term_config_t *conf = gtkterm_terminal_get_config (window->terminal_window);
+
+  if (conf->window_width > 0 && conf->window_height > 0)
+    gtk_window_set_default_size (GTK_WINDOW (window), conf->window_width, conf->window_height);
+
+  gtkterm_actions_set_accels (gtk_window_get_application (GTK_WINDOW (window)), !conf->disable_shortcuts);
+  gtkterm_actions_update (window);
 }
 
 /** \todo remove and set it with properties. */
@@ -150,6 +183,68 @@ void create_window (GApplication *app, GtkTermWindow *window) {
 
   /** Make the VTE window scrollable */
   gtk_scrolled_window_set_child(window->scrolled_window, GTK_WIDGET(window->terminal_window));
+
+  window->search_bar = gtkterm_search_bar_new (GTK_WINDOW (window), VTE_TERMINAL (window->terminal_window));
+  gtk_box_append (window->search_box, window->search_bar);
+
+  add_context_menu (window);
+  g_signal_connect (window->terminal_window, "selection-changed", G_CALLBACK (on_selection_changed), window);
+
+  apply_window_config (window);
+  gtk_widget_grab_focus (GTK_WIDGET (window->terminal_window));
+}
+
+GtkTermTerminal *gtkterm_window_get_terminal (GtkTermWindow *window) {
+  return window->terminal_window;
+}
+
+void gtkterm_window_toggle_search (GtkTermWindow *window) {
+  gtkterm_search_bar_toggle (window->search_bar);
+}
+
+void gtkterm_window_show_hex_entry (GtkTermWindow *window, gboolean show) {
+  gtk_widget_set_visible (window->hex_entry, show);
+}
+
+static gboolean clear_status (gpointer user_data) {
+  GtkTermWindow *window = user_data;
+
+  gtk_label_set_text (GTK_LABEL (window->status_message), "");
+  window->status_source = 0;
+
+  return G_SOURCE_REMOVE;
+}
+
+/**
+ * @brief Show a message in the status bar for a moment.
+ */
+void gtkterm_window_show_status (GtkTermWindow *window, const char *message) {
+  gtk_label_set_text (GTK_LABEL (window->status_message), message);
+  g_clear_handle_id (&window->status_source, g_source_remove);
+  window->status_source = g_timeout_add (2000, clear_status, window);
+}
+
+/**
+ * @brief Switch to another configuration.
+ */
+void gtkterm_window_load_section (GtkTermWindow *window, const char *section) {
+  gtkterm_terminal_load_section (window->terminal_window, section);
+  apply_window_config (window);
+}
+
+/**
+ * @brief Save the settings and the window size as a configuration.
+ */
+void gtkterm_window_save_section (GtkTermWindow *window, const char *section) {
+  term_config_t *conf = gtkterm_terminal_get_config (window->terminal_window);
+
+  conf->window_width = gtk_widget_get_width (GTK_WIDGET (window));
+  conf->window_height = gtk_widget_get_height (GTK_WIDGET (window));
+
+  if (gtkterm_terminal_save_section (window->terminal_window, section))
+    gtkterm_window_show_status (window, _("Configuration saved"));
+  else
+    gtkterm_show_infobar (window, _("Failed to save configuration file"), GTK_MESSAGE_ERROR);
 }
 
 /**
@@ -162,109 +257,21 @@ void create_window (GApplication *app, GtkTermWindow *window) {
  * @param message_type The type of message GTK_MESSAGE_*
  * 
  */
-void gtkterm_show_infobar (GtkTermWindow *window, char *message, int message_type) {
+void gtkterm_show_infobar (GtkTermWindow *window, const char *message, int message_type) {
 
   gtk_info_bar_set_message_type (GTK_INFO_BAR(window->infobar), message_type);
   gtk_label_set_text (GTK_LABEL (window->message), message);
   gtk_widget_show (window->infobar);
 }
 
-/** \todo rewrite for gtkterm */
-static void open_response_cb (GtkNativeDialog *dialog,
-                  int              response_id,
-                  gpointer         user_data) {
-
-  GtkFileChooserNative *native = user_data;
-  GtkWidget *message_dialog;
-  GFile *file;
-  char *contents;
-  GError *error = NULL;
-
-  if (response_id == GTK_RESPONSE_ACCEPT)
-    {
-      file = gtk_file_chooser_get_file (GTK_FILE_CHOOSER (native));
-
-      if (g_file_load_contents (file, NULL, &contents, NULL, NULL, &error))
-        {
- //         create_window (app);
- //         g_free (contents);
-        }
-      else
-        {
-          message_dialog = gtk_message_dialog_new (NULL,
-                                                   GTK_DIALOG_DESTROY_WITH_PARENT,
-                                                   GTK_MESSAGE_ERROR,
-                                                   GTK_BUTTONS_CLOSE,
-                                                   "Error loading file: \"%s\"",
-                                                   error->message);
-          g_signal_connect (message_dialog, "response", G_CALLBACK (gtk_window_destroy), NULL);
-          gtk_widget_show (message_dialog);
-          g_error_free (error);
-        }
-    }
-
-  gtk_native_dialog_destroy (GTK_NATIVE_DIALOG (native));
-  g_object_unref (native);
-}
-
-/** \todo rewrite for GTKTerm */
-static void on_gtkterm_send_raw (GSimpleAction *action,
-               GVariant      *parameter,
-               gpointer       user_data) {
-
-  GApplication *app = user_data;
-  GtkFileChooserNative *native;
-
-  native = gtk_file_chooser_native_new ("Open File",
-                                        NULL,
-                                        GTK_FILE_CHOOSER_ACTION_OPEN,
-                                        "_Open",
-                                        "_Cancel");
-
-  g_object_set_data_full (G_OBJECT (native), "gtkterm", g_object_ref (app), g_object_unref);
-  g_signal_connect (native, "response", G_CALLBACK (open_response_cb), native);
-
-  gtk_native_dialog_show (GTK_NATIVE_DIALOG (native));
-}
-
-/** \todo rewrite for GTKTerm */
-static void on_gtkterm_toggle_state (GSimpleAction *action,
-                 GVariant      *parameter,
-                 gpointer       user_data) {
-  GVariant *state;
-
-//  show_action_dialog (action);
-
-  state = g_action_get_state (G_ACTION (action));
-  g_action_change_state (G_ACTION (action), g_variant_new_boolean (!g_variant_get_boolean (state)));
-  g_variant_unref (state);
-}
-
-/** \todo rewrite for GTKTerm */
-static void on_gtkterm_toggle_radio (GSimpleAction *action,
-                GVariant      *parameter,
-                gpointer       user_data) {
-
-//  show_action_infobar (action, parameter, user_data);
-
-  g_action_change_state (G_ACTION (action), parameter);
-}
-
 /**
  * @brief  Show the About dialog
- * 
- * @param action Not used.
- * 
- * @param parameter Not used.
- * 
- * @param user_data Pointer to the GtkTermWindow.
- * 
+ *
+ * @param window The GtkTermWindow.
+ *
  */
-static void on_gtkterm_about (GSimpleAction *action,
-                GVariant      *parameter,
-                gpointer       user_data) {
+void gtkterm_window_show_about (GtkTermWindow *window) {
 
-  GtkWidget *window = user_data;
   char *os_name;
   char *os_version;
   GString *s;
@@ -332,7 +339,10 @@ static void gtkterm_window_set_signals (GtkTermWindow *window, unsigned int port
     for (int i = 0; i < SERIAL_SIGNALS; i++) {
 
         bool active = (port_signals & signal_flags[i]) != 0;
-        gtk_widget_set_sensitive (window->status_serial_signal[i], active);
+        if (i < 2)
+            gtk_widget_set_opacity (window->status_serial_signal[i], active ? 1.0 : 0.3);
+        else
+            gtk_widget_set_sensitive (window->status_serial_signal[i], active);
     }
 }
 
@@ -364,7 +374,20 @@ void config_status_bar (GtkTermWindow *window) {
         gtk_widget_set_sensitive (GTK_WIDGET (label), FALSE);
         gtk_widget_set_halign (GTK_WIDGET (label), GTK_ALIGN_END);
         window->status_serial_signal[i] = label;
+
+        if (i < 2) {
+            GtkGesture *click = gtk_gesture_click_new ();
+
+            gtk_widget_set_sensitive (label, TRUE);
+            gtk_widget_set_opacity (label, 0.3);
+            gtk_widget_set_cursor_from_name (label, "pointer");
+            g_signal_connect (click, "pressed", G_CALLBACK (on_signal_clicked), window);
+            gtk_widget_add_controller (label, GTK_EVENT_CONTROLLER (click));
+        }
     }
+
+    window->status_message = gtk_label_new ("");
+    gtk_box_append (GTK_BOX (window->status_config), window->status_message);
 }
 
 /**
@@ -434,47 +457,6 @@ static void gtkterm_window_update_statusbar (GtkTermWindow *window, gpointer sec
   update_statusbar (window, section, serial_config_string, serial_status);
 }
 
-/**
- * @brief Toggles the dark mode setting.
- * 
- * @param action The action interface.
- * 
- * @param state The new dark-mode setting
- * 
- * @param user_data Not used.
- * 
- */
-static void on_gtkterm_toggle_dark (GSimpleAction *action,
-                    GVariant      *state,
-                    gpointer       user_data) {
-
-  GtkSettings *settings = gtk_settings_get_default ();
-
-  g_object_set (G_OBJECT (settings),
-                "gtk-application-prefer-dark-theme",
-                g_variant_get_boolean (state),
-                NULL);
-
-  g_simple_action_set_state (action, state);
-}
-
-/**
- * @brief Toggles the radio option in the menubar
- * 
- * @param action The action interface.
- * 
- * @param state The new radio setting
- * 
- * @param user_data Not used.
- * 
- */
-static void on_gtkterm_toggle_radio_state (GSimpleAction *action,
-                    GVariant      *state,
-                    gpointer       user_data) {
-
-  g_simple_action_set_state (action, state);
-}
-
 /** To be implemented */
 static void clicked_cb (GtkWidget *widget, GtkTermWindow *window) {
 
@@ -534,18 +516,15 @@ static void gtkterm_window_init (GtkTermWindow *window) {
   popover = gtk_popover_menu_new_from_model (window->toolmenu);
   gtk_menu_button_set_popover (GTK_MENU_BUTTON (window->menubutton), popover);
 
-  window->action_group = G_ACTION_GROUP(g_simple_action_group_new ());                                 
+  gtkterm_actions_add (window);
 
-  /** \todo: Rename it */
-  g_action_map_add_action_entries (G_ACTION_MAP (window->action_group),
-                                   win_entries, 
-                                   G_N_ELEMENTS (win_entries),
-                                   window);
-  gtk_widget_insert_action_group (GTK_WIDGET (window), "gtkterm_window", window->action_group);
-  g_action_map_add_action_entries (G_ACTION_MAP (window->action_group),
-                                   win_entries, 
-                                   G_N_ELEMENTS (gtkterm_window_entries),
-                                   window);
+  window->hex_entry = gtkterm_hex_entry_new (window);
+  gtk_box_append (window->hex_box, window->hex_entry);
+
+  GtkEventController *macro_keys = gtk_event_controller_key_new ();
+  gtk_event_controller_set_propagation_phase (macro_keys, GTK_PHASE_CAPTURE);
+  g_signal_connect (macro_keys, "key-pressed", G_CALLBACK (on_macro_key_pressed), window);
+  gtk_widget_add_controller (GTK_WIDGET (window), macro_keys);
 
   /* 
    *  This means we have to do 'it by hand not from the UI' and store the GtkLabels for later use.
@@ -673,6 +652,8 @@ static void gtkterm_window_dispose (GObject *object) {
   GtkTermWindow *window = (GtkTermWindow *)object;
 
   gtkterm_window_store_state (window);
+  g_clear_handle_id (&window->status_source, g_source_remove);
+  g_clear_object (&window->search_bar);
 
   G_OBJECT_CLASS (gtkterm_window_parent_class)->dispose (object);
 }
@@ -729,7 +710,9 @@ static void gtkterm_window_class_init (GtkTermWindowClass *class) {
   gtk_widget_class_bind_template_child (widget_class, GtkTermWindow, infobar);
   gtk_widget_class_bind_template_child (widget_class, GtkTermWindow, scrolled_window);    
   gtk_widget_class_bind_template_child (widget_class, GtkTermWindow, statusbox); 
-  gtk_widget_class_bind_template_child (widget_class, GtkTermWindow, status_config);   
+  gtk_widget_class_bind_template_child (widget_class, GtkTermWindow, status_config);
+  gtk_widget_class_bind_template_child (widget_class, GtkTermWindow, search_box);
+  gtk_widget_class_bind_template_child (widget_class, GtkTermWindow, hex_box);
 
   gtk_widget_class_bind_template_callback (widget_class, clicked_cb);
 }
