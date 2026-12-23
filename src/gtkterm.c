@@ -180,7 +180,7 @@ static void gtkterm_init (GtkTerm *app) {
                                    app);  
 
   /** Initialize the config file and set the section to [default] */
-  app->config = GTKTERM_CONFIGURATION (g_object_new (GTKTERM_TYPE_CONFIGURATION, NULL));
+  app->config = gtkterm_configuration_new ();
   app->section = g_strdup (DEFAULT_SECTION);
 
   gtkterm_add_cmdline_options (app); 
@@ -191,7 +191,7 @@ static void gtkterm_init (GtkTerm *app) {
 /**
  * @brief Initializing the application class
  * 
- * Setting the signals and callback functions
+ * Setting the callback functions
  * 
  * @param class The application class
  * 
@@ -199,113 +199,6 @@ static void gtkterm_init (GtkTerm *app) {
 static void gtkterm_class_init (GtkTermClass *class) {
 
   GApplicationClass *app_class = G_APPLICATION_CLASS (class); 
-
-  gtkterm_signals[SIGNAL_GTKTERM_LOAD_CONFIG] = g_signal_new ("config_load",
-                                                GTKTERM_TYPE_CONFIGURATION,
-                                                G_SIGNAL_RUN_FIRST,
-                                                0,
-                                                NULL,
-                                                NULL,
-                                                NULL,
-                                                G_TYPE_POINTER,
-                                                0,
-                                                NULL);
-
-  gtkterm_signals[SIGNAL_GTKTERM_SAVE_CONFIG] = g_signal_new ("config_save",
-                                                GTKTERM_TYPE_CONFIGURATION,
-                                                G_SIGNAL_RUN_FIRST,
-                                                0,
-                                                NULL,
-                                                NULL,
-                                                NULL,
-                                                G_TYPE_POINTER,
-                                                0,
-                                                NULL);
-
-  gtkterm_signals[SIGNAL_GTKTERM_LIST_CONFIG] = g_signal_new ("config_list",
-                                                GTKTERM_TYPE_CONFIGURATION,
-                                                G_SIGNAL_RUN_FIRST,
-                                                0,
-                                                NULL,
-                                                NULL,
-                                                NULL,
-                                                G_TYPE_POINTER,
-                                                0,
-                                                NULL);
-
-
-  gtkterm_signals[SIGNAL_GTKTERM_PRINT_SECTION] = g_signal_new ("config_print",
-                                                GTKTERM_TYPE_CONFIGURATION,
-                                                G_SIGNAL_RUN_FIRST,
-                                                0,
-                                                NULL,
-                                                NULL,
-                                                NULL,
-                                                G_TYPE_NONE,
-                                                1,
-                                                G_TYPE_POINTER,
-                                                NULL);                                                                                                                                            
-
-  gtkterm_signals[SIGNAL_GTKTERM_REMOVE_SECTION] = g_signal_new ("config_remove",
-                                               GTKTERM_TYPE_CONFIGURATION,
-                                               G_SIGNAL_RUN_FIRST,
-                                               0,
-                                               NULL,
-                                               NULL,
-                                               NULL,
-                                               G_TYPE_POINTER,
-                                               1,
-                                               G_TYPE_POINTER,
-                                               NULL);
-
-  gtkterm_signals[SIGNAL_GTKTERM_CONFIG_CHECK_FILE] = g_signal_new ("config_check",
-                                               GTKTERM_TYPE_CONFIGURATION,
-                                               G_SIGNAL_RUN_FIRST,
-                                               0,
-                                               NULL,
-                                               NULL,
-                                               NULL,
-                                               G_TYPE_NONE,
-                                               0,
-                                               NULL);                                               
-
-    gtkterm_signals[SIGNAL_GTKTERM_CONFIG_TERMINAL] = g_signal_new ("config_terminal",
-                                               GTKTERM_TYPE_CONFIGURATION,
-                                               G_SIGNAL_RUN_FIRST,
-                                               0,
-                                             	 NULL,
-                                               NULL,
-                                               NULL,
-                                               G_TYPE_POINTER,
-                                               1,
-																               G_TYPE_POINTER,
-                                               NULL);
-
-    gtkterm_signals[SIGNAL_GTKTERM_CONFIG_SERIAL] = g_signal_new ("config_serial",
-                                               GTKTERM_TYPE_CONFIGURATION,
-                                               G_SIGNAL_RUN_FIRST,
-                                               0,
-                                               NULL,
-                                               NULL,
-                                               NULL,
-                                               G_TYPE_POINTER,
-                                               1,
-																               G_TYPE_POINTER,
-                                               NULL);
-
-  gtkterm_signals[SIGNAL_GTKTERM_COPY_SECTION] = g_signal_new ("config_copy",
-                                               GTKTERM_TYPE_CONFIGURATION,
-                                               G_SIGNAL_RUN_FIRST,
-                                               0,
-                                               NULL,
-                                               NULL,
-                                               NULL,
-                                               G_TYPE_POINTER,
-                                               3,
-																               G_TYPE_POINTER,
-																               G_TYPE_POINTER,
-																               G_TYPE_POINTER,                                                                                                                                             
-                                               NULL);                                               
 
   app_class->startup = gtkterm_startup;
   app_class->activate = gtkterm_activate;

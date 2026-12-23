@@ -66,7 +66,7 @@ typedef enum {
  * @brief The typedef for the serial configuration.
  *
  */
-typedef struct {
+typedef struct port_config {
 
 	char *port;	/**< Device of the port */
 	long int baudrate;              			/**< 300 - 600 - 1200 - ... - 2000000 								*/

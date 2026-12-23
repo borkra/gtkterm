@@ -69,22 +69,40 @@ void gtkterm_macros_set (const macro_t *list, int count) {
 /**
  * @brief Read the macros of a configuration.
  *
+ * Entries are "shortcut::action". A flat list of pairs, as GTKTerm 2.0 kept
+ * it, is read too.
+ *
  * @param key_file The configuration file.
  *
  * @param section The configuration.
  */
 void gtkterm_macros_load (GKeyFile *key_file, const char *section) {
-	gsize length = 0;
-	g_auto (GStrv) pairs = g_key_file_get_string_list (key_file, section, "macros", &length, NULL);
-	g_autofree macro_t *list = g_new0 (macro_t, length / 2 + 1);
-	int count = 0;
+	g_auto (GStrv) entries = g_key_file_get_string_list (key_file, section, "macros", NULL, NULL);
+	g_autoptr (GArray) list = g_array_new (FALSE, FALSE, sizeof (macro_t));
 
-	for (gsize i = 0; pairs != NULL && i + 1 < length; i += 2) {
-		list[count].shortcut = pairs[i];
-		list[count++].action = pairs[i + 1];
+	/** GTKTerm 1.x did not escape, so "\x0A" is not valid for GKeyFile */
+	if (entries == NULL) {
+		g_autofree char *value = g_key_file_get_value (key_file, section, "macros", NULL);
+
+		entries = value != NULL ? g_strsplit (value, ";", -1) : NULL;
 	}
 
-	gtkterm_macros_set (list, count);
+	for (char **entry = entries; entry != NULL && *entry != NULL; entry++) {
+		char *separator = strstr (*entry, "::");
+		macro_t macro = { .shortcut = *entry };
+
+		if (separator != NULL) {
+			*separator = '\0';
+			macro.action = separator + 2;
+		} else if (entry[0][0] != '\0' && entry[1] != NULL) {
+			macro.action = *++entry;
+		} else {
+			continue;
+		}
+		g_array_append_val (list, macro);
+	}
+
+	gtkterm_macros_set ((const macro_t *)list->data, list->len);
 }
 
 /**
@@ -95,14 +113,17 @@ void gtkterm_macros_load (GKeyFile *key_file, const char *section) {
  * @param section The configuration.
  */
 void gtkterm_macros_store (GKeyFile *key_file, const char *section) {
-	g_autofree const char **pairs = g_new0 (const char *, 2 * nr_of_macros + 1);
+	g_autoptr (GStrvBuilder) builder = g_strv_builder_new ();
 
 	for (int i = 0; i < nr_of_macros; i++) {
-		pairs[2 * i] = macros[i].shortcut;
-		pairs[2 * i + 1] = macros[i].action;
+		g_autofree char *entry = g_strdup_printf ("%s::%s", macros[i].shortcut, macros[i].action);
+
+		g_strv_builder_add (builder, entry);
 	}
 
-	g_key_file_set_string_list (key_file, section, "macros", pairs, 2 * nr_of_macros);
+	g_auto (GStrv) entries = g_strv_builder_end (builder);
+	g_key_file_set_string_list (key_file, section, "macros",
+								(const char *const *)entries, g_strv_length (entries));
 }
 
 /**

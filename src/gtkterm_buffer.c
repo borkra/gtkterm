@@ -62,7 +62,7 @@ typedef struct {
 	bool need_to_write_timestamp;				/**< Reminder we need to write the timestamp (after a CR)	*/
 
 	GError *config_error;						/**< Error of the last file operation						*/
-	GtkTermConfigurationState config_status; 	/**< Status when operating the buffer						*/	
+	GtkTermBufferState config_status;			/**< Status when operating the buffer						*/
 
 	GtkTermSerialPort *serial_port;				/**< For connecting to the serial-data-received signals 	*/
 	GtkTermTerminal *terminal;					/**< For connecting to the vte-data-received signals 		*/

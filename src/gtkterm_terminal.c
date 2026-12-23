@@ -83,7 +83,6 @@
 #include "gtkterm_buffer.h"
 #include "macros.h"
 #include "gtkterm_configuration.h"
-#include "gtkterm_configuration_save.h"
 #include "gtkterm_hex.h"
 #include "gtkterm_actions.h"
 
@@ -515,28 +514,9 @@ static void gtkterm_terminal_apply_config (GtkTermTerminal *self) {
  */
 void gtkterm_terminal_load_section (GtkTermTerminal *self, const char *section) {
     GtkTermTerminalPrivate *priv = gtkterm_terminal_get_instance_private (self);
-    term_config_t *term_conf = NULL;
-    port_config_t *port_conf = NULL;
     char *name = g_strdup (section);
 
-    g_signal_emit(priv->app->config, gtkterm_signals[SIGNAL_GTKTERM_CONFIG_TERMINAL], 0, name, &term_conf);
-    g_signal_emit(priv->app->config, gtkterm_signals[SIGNAL_GTKTERM_CONFIG_SERIAL], 0, name, &port_conf);
-
-    if (term_conf == NULL || port_conf == NULL) {
-        g_free (term_conf);
-        g_free (port_conf);
-        g_free (name);
-        return;
-    }
-
-    /** The buffer and the port point to these structures, so copy into them */
-    g_clear_pointer (&priv->term_conf->font, pango_font_description_free);
-    g_free (priv->term_conf->default_file);
-    *priv->term_conf = *term_conf;
-    g_free (priv->port_conf->port);
-    *priv->port_conf = *port_conf;
-    g_free (term_conf);
-    g_free (port_conf);
+    gtkterm_configuration_load (priv->app->config, name, priv->port_conf, priv->term_conf);
 
     g_free (priv->section);
     priv->section = name;
@@ -559,8 +539,12 @@ void gtkterm_terminal_load_section (GtkTermTerminal *self, const char *section) 
 gboolean gtkterm_terminal_save_section (GtkTermTerminal *self, const char *section) {
     GtkTermTerminalPrivate *priv = gtkterm_terminal_get_instance_private (self);
 
-    if (!gtkterm_configuration_save_section (priv->app->config, section, priv->port_conf, priv->term_conf))
+    g_autoptr (GError) error = NULL;
+
+    if (!gtkterm_configuration_save (priv->app->config, section, priv->port_conf, priv->term_conf, &error)) {
+        g_warning ("%s", error->message);
         return FALSE;
+    }
 
     char *name = g_strdup (section);
     g_free (priv->section);
@@ -579,26 +563,19 @@ gboolean gtkterm_terminal_save_section (GtkTermTerminal *self, const char *secti
  * 
  */
 static void gtkterm_terminal_constructed (GObject *object) {
-    GError *error;
     GtkTermTerminal *self = GTKTERM_TERMINAL(object);
     GtkTermTerminalPrivate *priv = gtkterm_terminal_get_instance_private (self);
 
-    /** Check if the config file exists, if not it will be created */
-    g_signal_emit(priv->app->config, gtkterm_signals[SIGNAL_GTKTERM_CONFIG_CHECK_FILE], 0);
+    g_autofree char *message = gtkterm_configuration_open (priv->app->config);
 
-    if ((gtkterm_configuration_get_status(priv->app->config)) != GTKTERM_CONFIGURATION_SUCCESS) {
-        error = gtkterm_configuration_get_error (priv->app->config);
-        /** \todo: convert to notify on message */        
-	    gtkterm_show_infobar (priv->main_window, error->message, GTK_MESSAGE_INFO); 
-    }
+    /** \todo: convert to notify on message */
+    if (message != NULL)
+        gtkterm_show_infobar (priv->main_window, message, GTK_MESSAGE_INFO);
 
-	/** 
-     * Load the configuration from [Section] into the port and terminal config.
-     * Take [section] as input, term/port conf are the pointers to the return values.
-     */
-    g_signal_emit(priv->app->config, gtkterm_signals[SIGNAL_GTKTERM_CONFIG_TERMINAL], 0, priv->section, &priv->term_conf);
-    g_signal_emit(priv->app->config, gtkterm_signals[SIGNAL_GTKTERM_CONFIG_SERIAL], 0, priv->section, &priv->port_conf);
-    
+    priv->term_conf = g_new0 (term_config_t, 1);
+    priv->port_conf = g_new0 (port_config_t, 1);
+    gtkterm_configuration_load (priv->app->config, priv->section, priv->port_conf, priv->term_conf);
+
     /** 
      * Create the serial port. The buffer will be a propertie, so they can exchange data without
      * interference of the terminal.

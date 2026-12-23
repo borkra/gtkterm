@@ -48,132 +48,132 @@
 #include "gtkterm_serial_port.h"
 
 /**
- * @brief  Removes a configuration sectons
- * 
- * The functions emits a signal which is connected to the config remove function.
- * After removing, the g_application_quit is called for exiting the application (we only want
- * to remove the section, not to start up GTKTerm).
- * 
+ * @brief Remove a configuration, then quit.
+ *
  * @param name Not used.
- * 
- * @param value The section we want to remove.
- * 
- * @param data The application app. 
- * 
- * @param error Error (not used). 
- * 
- * @return  true on succes (we will not get there).
- * 
+ *
+ * @param value The section to remove.
+ *
+ * @param data The application.
+ *
+ * @param error Return location for an error.
+ *
+ * @return TRUE, or FALSE with the error set.
  */
-static bool on_remove_config (const char *name, const char *value, gpointer data,  GError **error) {
-    gpointer result = NULL;
+static gboolean on_remove_config (const char *name, const char *value, gpointer data, GError **error) {
+    GtkTerm *app = GTKTERM_APP (data);
 
-    /** Signal to load the configuration and dump it to the cli */
-    g_signal_emit(GTKTERM_APP(data)->config, gtkterm_signals[SIGNAL_GTKTERM_REMOVE_SECTION], 0, value, &result);
+    if (!gtkterm_configuration_delete_section (app->config, value, error))
+        return FALSE;
 
-    g_printf ("%s\n", gtkterm_configuration_get_error (GTKTERM_APP(data)->config)->message);
+    g_printf (_("Section [%s] removed\n"), value);
+    g_application_quit (G_APPLICATION (app));
 
-    g_application_quit (G_APPLICATION(data)); 
-
-    return true;
+    return TRUE;
 }
 
 /**
- * @brief  Saves a configuration sectons
- * 
- * The functions emits a signal which is connected to the config save function.
- * After saving, the g_application_quit is called for exiting the application (we only want
- * to save the section, not to start up GTKTerm).
- * If we want to save cli options we have to put the save option as last parameter.
- * 
+ * @brief Save the configuration in use, then quit.
+ *
  * @param name Not used.
- * 
- * @param value The section we want to save.
- * 
- * @param data The application app. 
- * 
- * @param error Error (not used). 
- * 
- * @return  true on succes (we will not get there).
- * 
- */
-static bool on_save_section (const char *name, const char *value, gpointer data,  GError **error) {
-    gpointer result = NULL;
-
-    /** Signal to save the configuration and dump it to the cli */
-    g_signal_emit(GTKTERM_APP(data)->config, gtkterm_signals[SIGNAL_GTKTERM_SAVE_CONFIG], 0, &result);
-
-    g_printf ("%s\n", gtkterm_configuration_get_error (GTKTERM_APP(data)->config)->message);
-
-    g_application_quit (G_APPLICATION(data)); 
-
-    return true;
-}
-
-/**
- * @brief  Prints a configuration sectons
- * 
- * The functions emits a signal which is connected to the config print function.
- * After printing, the g_application_quit is called for exiting the application (we only want
- * to print the section, not to start up GTKTerm)
- * 
- * @param name Not used.
- * 
- * @param value The section we want to print.
- * 
- * @param data The application app. 
- * 
- * @param error Error (not used). 
- * 
- * @return  true on succes (we will not get there).
- * 
- */
-static bool on_print_section (const char *name, const char *value, gpointer data,  GError **error) {
-    gpointer result = NULL;
-
-    /** Signal to load the configuration and dump it to the cli */
-    g_signal_emit(GTKTERM_APP(data)->config, gtkterm_signals[SIGNAL_GTKTERM_PRINT_SECTION], 0, value, &result);
-
-    if (GPOINTER_TO_INT (result) != GTKTERM_CONFIGURATION_SUCCESS) {
-        g_printf ("%s\n", gtkterm_configuration_get_error (GTKTERM_APP(data)->config)->message);
-    }
-
-    g_application_quit (G_APPLICATION(data)); 
-
-    return true;
-}
-
-/**
- * @brief  List all configurations
- * 
- * The functions emits a signal which is connected to list all configurations.
- * After printing, the g_application_quit is called for exiting the application (we only want
- * to list the configs, not to start up GTKTerm)
- * 
- * @param name Not used.
- * 
+ *
  * @param value Not used.
- * 
- * @param data The application app. 
- * 
- * @param error Error (not used). 
- * 
- * @return  true on succes (we will not get there).
- * 
+ *
+ * @param data The application.
+ *
+ * @param error Return location for an error.
+ *
+ * @return TRUE, or FALSE with the error set.
  */
-static bool on_list_config (const char *name, const char *value, gpointer data,  GError **error) {
-    gpointer result = NULL;
+static gboolean on_save_section (const char *name, const char *value, gpointer data, GError **error) {
+    GtkTerm *app = GTKTERM_APP (data);
+    port_config_t port = { 0 };
+    term_config_t term = { 0 };
 
-    /** Signal to list the comfigurations and dump it to the cli */
-    g_signal_emit(GTKTERM_APP(data)->config, gtkterm_signals[SIGNAL_GTKTERM_LIST_CONFIG], 0, &result);
+    gtkterm_configuration_load (app->config, app->section, &port, &term);
+    gtkterm_configuration_load_macros (app->config, app->section);
 
-    if (GPOINTER_TO_INT (result) != GTKTERM_CONFIGURATION_SUCCESS) {
-        g_printf ("%s\n", gtkterm_configuration_get_error (GTKTERM_APP(data)->config)->message);
-    }
+    gboolean saved = gtkterm_configuration_save (app->config, app->section, &port, &term, error);
 
-    g_application_quit (G_APPLICATION(data)); 
+    g_free (port.port);
+    g_free (term.default_file);
+    pango_font_description_free (term.font);
 
-    return true;
+    if (!saved)
+        return FALSE;
+
+    g_printf (_("Configuration saved\n"));
+    g_application_quit (G_APPLICATION (app));
+
+    return TRUE;
+}
+
+/**
+ * @brief Print a configuration, then quit.
+ *
+ * @param name Not used.
+ *
+ * @param value The section to print.
+ *
+ * @param data The application.
+ *
+ * @param error Return location for an error.
+ *
+ * @return TRUE, or FALSE with the error set.
+ */
+static gboolean on_print_section (const char *name, const char *value, gpointer data, GError **error) {
+    GtkTerm *app = GTKTERM_APP (data);
+
+    gtkterm_configuration_print (app->config, value);
+    g_application_quit (G_APPLICATION (app));
+
+    return TRUE;
+}
+
+/**
+ * @brief List the configurations, then quit.
+ *
+ * @param name Not used.
+ *
+ * @param value Not used.
+ *
+ * @param data The application.
+ *
+ * @param error Return location for an error.
+ *
+ * @return TRUE, or FALSE with the error set.
+ */
+static gboolean on_list_config (const char *name, const char *value, gpointer data, GError **error) {
+    GtkTerm *app = GTKTERM_APP (data);
+    g_auto (GStrv) sections = gtkterm_configuration_get_sections (app->config);
+
+    g_printf (_("Configurations found in keyfile:\n\n"));
+    for (char **section = sections; *section != NULL; section++)
+        g_printf ("[%s]\n", *section);
+    g_application_quit (G_APPLICATION (app));
+
+    return TRUE;
+}
+
+/**
+ * @brief Change a setting of the configuration in use.
+ *
+ * @param name The option as given.
+ *
+ * @param value Its value, NULL for a switch.
+ *
+ * @param data The application.
+ *
+ * @param error Not used.
+ *
+ * @return TRUE.
+ */
+static gboolean on_set_config_options (const char *name, const char *value, gpointer data, GError **error) {
+    GtkTerm *app = GTKTERM_APP (data);
+
+    gtkterm_configuration_set (app->config, app->section, name, value);
+
+    return TRUE;
 }
 
 /**
@@ -232,36 +232,36 @@ static GOptionEntry gtkterm_config_options[] = {
  *
  */
 static GOptionEntry gtkterm_term_options[] = {    
-    {GtkTermConfigurationItems[CONF_ITEM_TERM_WAIT_DELAY], 'd', 0, G_OPTION_ARG_CALLBACK, on_set_config_options, N_("End of line delay in ms (default none)"), "<ms>"},
+    {"term_wait_delay", 'd', 0, G_OPTION_ARG_CALLBACK, on_set_config_options, N_("End of line delay in ms (default none)"), "<ms>"},
     {"echo", 'e', G_OPTION_FLAG_NO_ARG, G_OPTION_ARG_CALLBACK, on_set_config_options, N_("Switch on local echo"), NULL},
-    {GtkTermConfigurationItems[CONF_ITEM_TERM_ECHO], 0, 0, G_OPTION_ARG_CALLBACK, on_set_config_options,  N_("Local echo"),  "<on|off>"},
-    {GtkTermConfigurationItems[CONF_ITEM_TERM_RAW_FILENAME], 'f', 0, G_OPTION_ARG_CALLBACK, on_set_config_options,  N_ ("Default file to send (default none)"), "<filename>"},
-    {GtkTermConfigurationItems[CONF_ITEM_TERM_WAIT_CHAR], 'r', 0, G_OPTION_ARG_CALLBACK, on_set_config_options, N_("Wait for a special char at end of line (default none)"), "<char>"},
+    {"term_echo", 0, 0, G_OPTION_ARG_CALLBACK, on_set_config_options,  N_("Local echo"),  "<on|off>"},
+    {"term_raw_filename", 'f', 0, G_OPTION_ARG_CALLBACK, on_set_config_options,  N_ ("Default file to send (default none)"), "<filename>"},
+    {"term_wait_char", 'r', 0, G_OPTION_ARG_CALLBACK, on_set_config_options, N_("Wait for a special char at end of line (default none)"), "<char>"},
     {"file", 0, 0, G_OPTION_ARG_CALLBACK, on_set_config_options, N_("Same as -f"), "<filename>"},
     {"delay", 0, 0, G_OPTION_ARG_CALLBACK, on_set_config_options, N_("Same as -d"), "<ms>"},
     {"char", 0, 0, G_OPTION_ARG_CALLBACK, on_set_config_options, N_("Same as -r"), "<char>"},
-    {GtkTermConfigurationItems[CONF_ITEM_TERM_ROWS], 'o', 0, G_OPTION_ARG_CALLBACK, on_set_config_options, N_ ("Terminal rows (default 25)"), "<rows>"},
-    {GtkTermConfigurationItems[CONF_ITEM_TERM_COLS], 'C', 0, G_OPTION_ARG_CALLBACK, on_set_config_options, N_ ("Terminal cols (default 80)"), "<cols>"},
-    {GtkTermConfigurationItems[CONF_ITEM_TERM_AUTO_CR], 'g', 0, G_OPTION_ARG_CALLBACK, on_set_config_options, N_ ("Auto LF (default off)"), "<on|off>"},
-    {GtkTermConfigurationItems[CONF_ITEM_TERM_AUTO_LF], 'G', 0, G_OPTION_ARG_CALLBACK, on_set_config_options, N_ ("Auto CR (default off)"), "<on|off>"},        
+    {"term_rows", 'o', 0, G_OPTION_ARG_CALLBACK, on_set_config_options, N_ ("Terminal rows (default 25)"), "<rows>"},
+    {"term_columns", 'C', 0, G_OPTION_ARG_CALLBACK, on_set_config_options, N_ ("Terminal cols (default 80)"), "<cols>"},
+    {"term_auto_cr", 'g', 0, G_OPTION_ARG_CALLBACK, on_set_config_options, N_ ("Auto LF (default off)"), "<on|off>"},
+    {"term_auto_lf", 'G', 0, G_OPTION_ARG_CALLBACK, on_set_config_options, N_ ("Auto CR (default off)"), "<on|off>"},        
     {NULL}
 };
 
 static GOptionEntry gtkterm_port_options[] = {    
-    {GtkTermConfigurationItems[CONF_ITEM_SERIAL_PARITY], 'a', 0, G_OPTION_ARG_CALLBACK, on_set_config_options, N_("Parity(default = none)"), "<odd|even|none>"},    
-    {GtkTermConfigurationItems[CONF_ITEM_SERIAL_BITS], 'b', 0, G_OPTION_ARG_CALLBACK, on_set_config_options, N_("Number of bits (default 8)"), "<7|8> "},
-    {GtkTermConfigurationItems[CONF_ITEM_SERIAL_PORT], 'p', 0, G_OPTION_ARG_CALLBACK, on_set_config_options,  N_("Serial port device (default /dev/ttyS0)"), "[device]"},
-    {GtkTermConfigurationItems[CONF_ITEM_SERIAL_BAUDRATE], 's', 0, G_OPTION_ARG_CALLBACK, on_set_config_options, N_("Serial port baudrate(default 9600bps)"), "[baudrate]",}, 
-    {GtkTermConfigurationItems[CONF_ITEM_SERIAL_STOPBITS], 't', 0, G_OPTION_ARG_CALLBACK, on_set_config_options,  N_("Number of stopbits (default 1)"), "<1|2>"},
-    {GtkTermConfigurationItems[CONF_ITEM_SERIAL_FLOW_CONTROL], 'w', 0, G_OPTION_ARG_CALLBACK, on_set_config_options, N_("Flow control (default none)"), "<Xon|RTS|RS485|none>"},
-    {GtkTermConfigurationItems[CONF_ITEM_SERIAL_RS485_RTS_TIME_BEFORE_TX], 'x', 0, G_OPTION_ARG_CALLBACK, on_set_config_options, N_("For RS485, time in ms before transmit with RTS on"), "[ms]"},
-    {GtkTermConfigurationItems[CONF_ITEM_SERIAL_RS485_RTS_TIME_AFTER_TX], 'y', 0, G_OPTION_ARG_CALLBACK, on_set_config_options, N_("For RS485, time in ms after transmit with RTS on"), "[ms]"},
+    {"parity", 'a', 0, G_OPTION_ARG_CALLBACK, on_set_config_options, N_("Parity(default = none)"), "<odd|even|none>"},    
+    {"bits", 'b', 0, G_OPTION_ARG_CALLBACK, on_set_config_options, N_("Number of bits (default 8)"), "<7|8> "},
+    {"port", 'p', 0, G_OPTION_ARG_CALLBACK, on_set_config_options,  N_("Serial port device (default /dev/ttyS0)"), "[device]"},
+    {"baudrate", 's', 0, G_OPTION_ARG_CALLBACK, on_set_config_options, N_("Serial port baudrate(default 9600bps)"), "[baudrate]",}, 
+    {"stopbits", 't', 0, G_OPTION_ARG_CALLBACK, on_set_config_options,  N_("Number of stopbits (default 1)"), "<1|2>"},
+    {"flow_control", 'w', 0, G_OPTION_ARG_CALLBACK, on_set_config_options, N_("Flow control (default none)"), "<Xon|RTS|RS485|none>"},
+    {"rs485_rts_time_before_tx", 'x', 0, G_OPTION_ARG_CALLBACK, on_set_config_options, N_("For RS485, time in ms before transmit with RTS on"), "[ms]"},
+    {"rs485_rts_time_after_tx", 'y', 0, G_OPTION_ARG_CALLBACK, on_set_config_options, N_("For RS485, time in ms after transmit with RTS on"), "[ms]"},
     {"disable-port-lock", 'L', G_OPTION_FLAG_NO_ARG, G_OPTION_ARG_CALLBACK, on_set_config_options, N_("Do not lock the serial port"), NULL},
     {"speed", 0, 0, G_OPTION_ARG_CALLBACK, on_set_config_options, N_("Same as -s"), "[baudrate]"},
     {"flow", 0, 0, G_OPTION_ARG_CALLBACK, on_set_config_options, N_("Same as -w"), "<Xon|RTS|RS485|none>"},
     {"rts_time_before", 0, 0, G_OPTION_ARG_CALLBACK, on_set_config_options, N_("Same as -x"), "[ms]"},
     {"rts_time_after", 0, 0, G_OPTION_ARG_CALLBACK, on_set_config_options, N_("Same as -y"), "[ms]"},
-    {GtkTermConfigurationItems[CONF_ITEM_SERIAL_DISABLE_PORT_LOCK], 'l', 0, G_OPTION_ARG_CALLBACK, on_set_config_options,  N_("Disable lock serial port "), "<on|off>"},   
+    {"disable_port_lock", 'l', 0, G_OPTION_ARG_CALLBACK, on_set_config_options,  N_("Disable lock serial port "), "<on|off>"},   
     {NULL}
 };
 

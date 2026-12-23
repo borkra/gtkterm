@@ -3,1373 +3,538 @@
 /* -----------------------                                              */
 /*           GTKTerm Software                                           */
 /*                      (c) Julien Schmitt                              */
+/* -------------------------------------------------------------------- */
 /*                                                                      */
-/* -------------------------------------------------------------------  */
-/*																		*/
-/*   \brief Purpose														*/
-/*      Save and load configuration from resource file					*/
-/*																		*/
-/*   ChangeLog															*/
-/*      - 2.0 : Remove parsecfg. Switch to GKeyFile						*/
-/*              Migration done by Jens Georg (phako)					*/
-/*				Port to Gtk4											*/
-/*                                                                     	*/
-/* This GtkTerm is free software: you can redistribute it and/or modify	*/ 
-/* it under the terms of the GNU  General Public License as published  	*/
-/* by the Free Software Foundation, either version 3 of the License,   	*/
-/* or (at your option) any later version.							   	*/
-/*																	   	*/
-/* GtkTerm is distributed in the hope that it will be useful, but	   	*/
-/* WITHOUT ANY WARRANTY; without even the implied warranty of 		   	*/
-/* MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. 			   	*/
-/* See the GNU General Public License for more details.					*/
-/*																		*/
-/* You should have received a copy of the GNU General Public License 	*/
-/* along with GtkTerm If not, see <https://www.gnu.org/licenses/>. 		*/
-/*                                                                     	*/
+/*   Purpose                                                            */
+/*      Load and save the settings in the configuration file            */
+/*                                                                      */
+/*   ChangeLog                                                          */
+/*      - 2.0 : Port to Gtk4, settings described by one table           */
+/*                                                                      */
+/* This GtkTerm is free software: you can redistribute it and/or modify */
+/* it under the terms of the GNU  General Public License as published   */
+/* by the Free Software Foundation, either version 3 of the License,    */
+/* or (at your option) any later version.                               */
+/*                                                                      */
+/* GtkTerm is distributed in the hope that it will be useful, but       */
+/* WITHOUT ANY WARRANTY; without even the implied warranty of           */
+/* MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.                 */
+/* See the GNU General Public License for more details.                 */
+/*                                                                      */
+/* You should have received a copy of the GNU General Public License    */
+/* along with GtkTerm If not, see <https://www.gnu.org/licenses/>.      */
 /************************************************************************/
 
-#include <stdio.h>
-#include <stdbool.h>
-#include <sys/stat.h>
-#include <glib.h>
+#include <string.h>
+
 #include <glib/gi18n.h>
 #include <glib/gprintf.h>
-#include <glib-object.h>
-#include <gtk/gtk.h>
-#include <gio/gio.h>
-#include <pango/pango-font.h>
+#include <glib/gstdio.h>
 
 #include "config.h"
 #include "gtkterm_defaults.h"
-#include "gtkterm_window.h"
 #include "gtkterm_serial_port.h"
 #include "gtkterm_terminal.h"
 #include "gtkterm_configuration.h"
-#include "gtkterm_config_compat.h"
 #include "macros.h"
-#include "gtkterm_configuration_save.h"
 
-/**
- * @brief Configuration options
- *
- * Used configuration options to hold consistency between load/save functions
- * Also used as long-option when configuring by CLI
- *
- */
-const char GtkTermConfigurationItems[][CONF_ITEM_LENGTH] = {
-	"port",
-	"baudrate",
-	"bits",
-	"stopbits",
-	"parity",
-	"flow_control",
-	"term_wait_delay",
-	"term_wait_char",
-	"rs485_rts_time_before_tx",
-	"rs485_rts_time_after_tx",
-	"macros",
-	"term_raw_filename",
-	"term_echo",
-	"term_auto_lf",
-	"term_auto_cr",
-	"disable_port_lock",
-	"term_font",
-	"term_show_timestamp",
-	"term_block_cursor",
-	"term_show_cursor",
-	"term_rows",
-	"term_columns",
-	"term_scrollback",
-	"term_index",		
-	"term_view_mode",
-	"term_hex_chars",	
-	"term_visual_bell",
-	"term_foreground_red",
-	"term_foreground_green",
-	"term_foreground_blue",
-	"term_foreground_alpha",
-	"term_background_red",
-	"term_background_green",
-	"term_background_blue",
-	"term_background_alpha",
-	"auto_reconnect",
-	"esc_clear_screen",
-	"disable_shortcuts",
-	"window_width",
-	"window_height",
+/** @brief How a setting is stored in memory */
+typedef enum { BOOLEAN, INTEGER, LONG, CHARACTER, NAMED, STRING, FONT, COLOR } SettingType;
+
+/** @brief Description of one setting */
+typedef struct {
+	const char *key;			/**< Name in the file and long option			*/
+	const char *old_key;		/**< Name used by GTKTerm 1.x, or NULL			*/
+	char option;				/**< Short command line option, or 0			*/
+	gboolean is_port;			/**< Part of port_config_t, else term_config_t	*/
+	SettingType type;			/**< Type of the field							*/
+	size_t offset;				/**< Position of the field in its structure		*/
+	const char *fallback;		/**< Used if missing or invalid, may be NULL	*/
+	const char *const *names;	/**< Texts of a NAMED field, in enum order		*/
+	long min, max;				/**< Range of a number							*/
+} Setting;
+
+static const char *const parity_names[] = { "none", "even", "odd", NULL };
+static const char *const flow_names[] = { "none", "xon", "rts", "rs485", NULL };
+static const char *const view_names[] = { "ASCII", "HEX", NULL };
+
+#define PORT(field, type) TRUE, type, G_STRUCT_OFFSET (port_config_t, field)
+#define TERM(field, type) FALSE, type, G_STRUCT_OFFSET (term_config_t, field)
+#define COLOUR(layer, part, value) { "term_" #layer "_" #part, NULL, 0, TERM (layer##_color.part, COLOR), value }
+
+static const Setting settings[] = {
+	{ "port",					NULL,			'p', PORT (port, STRING), DEFAULT_PORT },
+	{ "baudrate",				"speed",		's', PORT (baudrate, LONG), G_STRINGIFY (DEFAULT_BAUDRATE), NULL, 1, G_MAXINT },
+	{ "bits",					NULL,			'b', PORT (bits, INTEGER), G_STRINGIFY (DEFAULT_BITS), NULL, 5, 8 },
+	{ "stopbits",				NULL,			't', PORT (stopbits, INTEGER), G_STRINGIFY (DEFAULT_STOPBITS), NULL, 1, 2 },
+	{ "parity",					NULL,			'a', PORT (parity, NAMED), DEFAULT_PARITY, parity_names },
+	{ "flow_control",			"flow",			'w', PORT (flow_control, NAMED), DEFAULT_FLOW, flow_names },
+	{ "rs485_rts_time_before_tx", NULL,			'x', PORT (rs485_rts_time_before_transmit, INTEGER), G_STRINGIFY (DEFAULT_DELAY_RS485), NULL, 0, 500 },
+	{ "rs485_rts_time_after_tx",  NULL,			'y', PORT (rs485_rts_time_after_transmit, INTEGER), G_STRINGIFY (DEFAULT_DELAY_RS485), NULL, 0, 500 },
+	{ "disable_port_lock",		NULL,			'l', PORT (disable_port_lock, BOOLEAN), "false" },
+	{ "auto_reconnect",			"autoreconnect_enabled", 0, PORT (auto_reconnect, BOOLEAN), "false" },
+	{ "term_wait_delay",		"wait_delay",	'd', TERM (delay, INTEGER), G_STRINGIFY (DEFAULT_DELAY), NULL, 0, 500 },
+	{ "term_wait_char",			"wait_char",	'r', TERM (char_queue, CHARACTER), G_STRINGIFY (DEFAULT_CHAR), NULL, -128, 255 },
+	{ "term_raw_filename",		NULL,			'f', TERM (default_file, STRING), NULL },
+	{ "term_echo",				"echo",			'e', TERM (echo, BOOLEAN), G_STRINGIFY (DEFAULT_ECHO) },
+	{ "term_auto_lf",			"crlfauto",		'G', TERM (auto_lf, BOOLEAN), "false" },
+	{ "term_auto_cr",			"crlfauto",		'g', TERM (auto_cr, BOOLEAN), "false" },
+	{ "term_show_timestamp",	"timestamp",	0,	 TERM (timestamp, BOOLEAN), "false" },
+	{ "esc_clear_screen",		NULL,			0,	 TERM (esc_clear_screen, BOOLEAN), "false" },
+	{ "disable_shortcuts",		NULL,			0,	 TERM (disable_shortcuts, BOOLEAN), "false" },
+	{ "term_font",				"font",			0,	 TERM (font, FONT), DEFAULT_FONT },
+	{ "term_block_cursor",		NULL,			0,	 TERM (block_cursor, BOOLEAN), "true" },
+	{ "term_show_cursor",		NULL,			0,	 TERM (show_cursor, BOOLEAN), "true" },
+	{ "term_rows",				NULL,			'o', TERM (rows, INTEGER), "80", NULL, 1, G_MAXINT },
+	{ "term_columns",			NULL,			'C', TERM (columns, INTEGER), "25", NULL, 1, G_MAXINT },
+	{ "term_scrollback",		NULL,			0,	 TERM (scrollback, INTEGER), G_STRINGIFY (DEFAULT_SCROLLBACK), NULL, 0, G_MAXINT },
+	{ "term_visual_bell",		NULL,			0,	 TERM (visual_bell, BOOLEAN), G_STRINGIFY (DEFAULT_VISUAL_BELL) },
+	{ "term_index",				NULL,			0,	 TERM (show_index, INTEGER), "false", NULL, 0, 1 },
+	{ "term_view_mode",			NULL,			0,	 TERM (view_mode, NAMED), "ASCII", view_names },
+	{ "term_hex_chars",			NULL,			0,	 TERM (hex_chars, INTEGER), "16", NULL, 1, 32 },
+	COLOUR (foreground, red, "0.66"),
+	COLOUR (foreground, green, "0.66"),
+	COLOUR (foreground, blue, "0.66"),
+	COLOUR (foreground, alpha, "1"),
+	COLOUR (background, red, "0"),
+	COLOUR (background, green, "0"),
+	COLOUR (background, blue, "0"),
+	COLOUR (background, alpha, "1"),
+	{ "window_width",			NULL,			0,	 TERM (window_width, INTEGER), "0", NULL, 0, G_MAXINT },
+	{ "window_height",			NULL,			0,	 TERM (window_height, INTEGER), "0", NULL, 0, G_MAXINT },
 };
 
-/**
- * @brief Configuration options
- *
- * Used configuration options to hold consistency between load/save functions
- * Also used as short-option when configuring by CLI
- *
- */
-const char GtkTermCLIShortOption[][CONF_ITEM_LENGTH] = {
-	"p",
-	"s",
-	"b",
-	"t",
-	"a",
-	"w",
-	"d",
-	"r",
-	"x",
-	"y",
-	"",
-	"f",
-	"e",
-	"G",
-	"g",
-	"l",
-	"",
-	"",
-	"",
-	"",
-	"o",
-	"C",
-	"",
-	"",
-	"",
-	"",
-	"",
-	"",
-	"",
-	"",
-	"",
-	"",
-	"",
-	"",
-	"",
-	"",
-	"",
-	"",
-	"",
-	"",
+/** @brief Long options of GTKTerm 1.x which differ from the key */
+static const struct {
+	const char *name;
+	char option;
+} aliases[] = {
+	{ "speed", 's' }, { "flow", 'w' }, { "delay", 'd' }, { "char", 'r' }, { "file", 'f' }, { "echo", 'e' },
+	{ "disable-port-lock", 'l' }, { "rts_time_before", 'x' }, { "rts_time_after", 'y' },
 };
 
-G_BEGIN_DECLS
-
-/** @brief State of the configuration */
-typedef struct
-{
-	GKeyFile *key_file;	 						/**< The memory loaded keyfile				*/
-	GFile *config_file; 						/**< The config file						*/
-
-	GError *config_error;						/**< Error of the last file operation		*/
-	GtkTermConfigurationState config_status; 	/**< Status when operating configfiles		*/
-
-	bool config_is_dirty;						/**< If changes are made but not yet saved	*/
-
-} GtkTermConfigurationPrivate;
-
-/** @brief The configuration object */
-struct _GtkTermConfiguration
-{
-
+/** @brief The configuration file and its contents */
+struct _GtkTermConfiguration {
 	GObject parent_instance;
+
+	GKeyFile *key_file;		/**< Contents of the file, NULL before it is opened		*/
+	char *path;				/**< The configuration file								*/
+	gboolean unreadable;	/**< The file could not be read, do not overwrite it	*/
+	char *message;			/**< What happened when the file was opened, or NULL	*/
 };
 
-/** @brief Class of the configuration */
-struct _GtkTermConfigurationClass
-{
-
-	GObjectClass parent_class;
-};
-
-G_DEFINE_TYPE_WITH_PRIVATE(GtkTermConfiguration, gtkterm_configuration, G_TYPE_OBJECT)
-
-/**
- * @brief Callback functions for signals
- */
-static int gtkterm_configuration_load_keyfile(GtkTermConfiguration *, gpointer);
-static int gtkterm_configuration_save_keyfile(GtkTermConfiguration *, gpointer);
-static int gtkterm_configuration_list_config(GtkTermConfiguration *, gpointer);
-static int gtkterm_configuration_print_section(GtkTermConfiguration *, gpointer, gpointer);
-static int gtkterm_configuration_remove_section(GtkTermConfiguration *, gpointer, gpointer);
-static int gtkterm_configuration_set_config_file(GtkTermConfiguration *, gpointer);
-static term_config_t *gtkterm_configuration_load_terminal_config(GtkTermConfiguration *, gpointer, gpointer);
-static port_config_t *gtkterm_configuration_load_serial_config(GtkTermConfiguration *, gpointer, gpointer);
-static int gtkterm_configuration_copy_section(GtkTermConfiguration *, gpointer, gpointer, gpointer, gpointer);
-
-/**
- * @brief Functions for internal use only
- *
- */
-static void set_color(GdkRGBA *, float, float, float, float);
-
-static GtkTermConfigurationState gtkterm_configuration_check_configuration_file(GtkTermConfiguration *);
-void gtkterm_configuration_default_configuration(GtkTermConfiguration *, char *);
-GtkTermConfigurationState check_keyfile (GtkTermConfiguration *, char *);
-GtkTermConfigurationState gtkterm_configuration_validate(GtkTermConfiguration *, char *);
-GtkTermConfigurationState gtkterm_configuration_set_status(GtkTermConfiguration *self, GtkTermConfigurationState, GError *);
-
-/**
- * @brief Remote all pointers when removing the object.
- * 
- * @param object The pointer to the configuration object.
- */
-static void gtkterm_configuration_finalize (GObject *object) {
-   	GtkTermConfiguration *self = GTKTERM_CONFIGURATION(object);
-    GtkTermConfigurationPrivate *priv = gtkterm_configuration_get_instance_private (self);
-
-    g_clear_error (&priv->config_error);
-
-    GObjectClass *object_class = G_OBJECT_CLASS (gtkterm_configuration_parent_class);
-    object_class->finalize (object);	
-}
-
-/**
- * @brief  Connect callback functions to signals.
- *
- * The callback functions performs the operation on the keyfile or configuration.
- *
- * @param object The configuration class object.
- *
- */
-static void gtkterm_configuration_class_constructed(GObject *object) {
-	GtkTermConfiguration *self = GTKTERM_CONFIGURATION(object);
-
-	g_signal_connect(self, "config_print", G_CALLBACK(gtkterm_configuration_print_section), NULL);
-	g_signal_connect(self, "config_remove", G_CALLBACK(gtkterm_configuration_remove_section), NULL);
-	g_signal_connect(self, "config_load", G_CALLBACK(gtkterm_configuration_load_keyfile), NULL);
-	g_signal_connect(self, "config_save", G_CALLBACK(gtkterm_configuration_save_keyfile), NULL);
-	g_signal_connect(self, "config_list", G_CALLBACK(gtkterm_configuration_list_config), NULL);	
-	g_signal_connect(self, "config_terminal", G_CALLBACK(gtkterm_configuration_load_terminal_config), NULL);
-	g_signal_connect(self, "config_serial", G_CALLBACK(gtkterm_configuration_load_serial_config), NULL);
-	g_signal_connect(self, "config_copy", G_CALLBACK(gtkterm_configuration_copy_section), NULL);
-	g_signal_connect(self, "config_check", G_CALLBACK(gtkterm_configuration_set_config_file), NULL);	
-
-	G_OBJECT_CLASS(gtkterm_configuration_parent_class)->constructed(object);
-}
-
-/**
- * @brief  Initialize the class functions.
- *
- * Nothing special to do here.
- *
- * @param class The configuration.
- *
- */
-static void gtkterm_configuration_class_init(GtkTermConfigurationClass *class) {
-	GObjectClass *object_class = G_OBJECT_CLASS(class);
-
-	object_class->constructed = gtkterm_configuration_class_constructed;
-	object_class->finalize = gtkterm_configuration_finalize;	
-}
-
-/**
- * @brief  Initialize the class members.
- *
- * @param self  the configuration.
- *
- */
-static void gtkterm_configuration_init(GtkTermConfiguration *self) {
-
-	GtkTermConfigurationPrivate *priv = gtkterm_configuration_get_instance_private(self);
-
-	//! Initialize to NULL so we can detect if it is loaded.
-	priv->config_file = NULL;
-	priv->key_file = NULL;
-	priv->config_error = NULL;
-	priv->config_is_dirty = false;
-}
-
-/**
- * @brief Check if the configuration file exists on disk.
- *
- * If not it creates and new default one and save it to disk.
- *
- * @param self The configuration class.
- *
- * @return The result of the operation
- *
- */
-static GtkTermConfigurationState gtkterm_configuration_check_configuration_file(GtkTermConfiguration *self)
-{
-	GtkTermConfigurationPrivate *priv = gtkterm_configuration_get_instance_private(self);
-	GtkTermConfigurationState rc = GTKTERM_CONFIGURATION_SUCCESS;
-	GError *error = NULL;
-	struct stat my_stat;
-
-	/** is configuration file present
-	 * if not, create it, with the [default] section
-	 */
-	if (stat(g_file_get_path(priv->config_file), &my_stat) != 0) 	{
-
-		priv->key_file = g_key_file_new();
-		gtkterm_configuration_default_configuration(self, DEFAULT_SECTION);
-
-		/** And save the keyfile */
-		gtkterm_configuration_save_keyfile(self, NULL);
-
-		error = g_error_new (g_quark_from_static_string ("GTKTERM_CONFIGURATION"),
-                             GTKTERM_CONFIGURATION_FILE_CREATED,
-                             _("Configuration file with [default] configuration has been created and saved")
-                             );
-
-		rc = GTKTERM_CONFIGURATION_FILE_CREATED;
-	}
-
-	return gtkterm_configuration_set_status(self, rc, error);
-}
-
-/**
- * @brief Check if the file exists in the old/new location
- *
- * Old location of configuration file was $HOME/.gtktermrc.
- * New location is $XDG_CONFIG_HOME/.gtktermrc.
- * If configuration file exists at new location, use that one.
- * Otherwise, if file exists at old location, move file to new location.
- *
- * Version 2.0: Because we have to use gtkterm_conv, the file is always at
- * the user directory. So we can skip eventually moving the file.
- *
- * @param self The configuration class.
- * 
- * @param user_data Not used.
- *
- * @return The result of the operation.
- */
-static int gtkterm_configuration_set_config_file (GtkTermConfiguration *self, gpointer user_data) {
-	GtkTermConfigurationPrivate *priv = gtkterm_configuration_get_instance_private(self);
-
-	GFile *config_file_old = g_file_new_build_filename(getenv("HOME"), CONFIGURATION_FILENAME, NULL);
-	priv->config_file = g_file_new_build_filename(g_get_user_config_dir(), CONFIGURATION_FILENAME, NULL);
-
-	if (!g_file_query_exists(priv->config_file, NULL) && g_file_query_exists(config_file_old, NULL))
-		g_file_move(config_file_old, priv->config_file, G_FILE_COPY_NONE, NULL, NULL, NULL, NULL);
-
-	// Check it the config file exists and if not, create one.
-	return gtkterm_configuration_check_configuration_file(self);
-}
-
-/**
- * @brief  Check if the keyfile is loaded into memory.
- *
- * Loads the keyfile and checks if the section we want to access, exists.
- *
- * @param self The configuration for which the get the status for.
- *
- * @param section The section we want the configuration to read from
- *
- * @return: The status of this operation
- *
- */
-GtkTermConfigurationState check_keyfile(GtkTermConfiguration *self, char *section) {
-	GError *error = NULL;
-	GtkTermConfigurationState rc = GTKTERM_CONFIGURATION_SUCCESS;
-	GtkTermConfigurationPrivate *priv = gtkterm_configuration_get_instance_private(self);
-
-	/** Load keyfile if it is nog loaded yet */
-	if (priv->key_file == NULL)	{
-
-		rc = gtkterm_configuration_load_keyfile(self, NULL);
-
-		if (!(rc == GTKTERM_CONFIGURATION_SUCCESS || rc == GTKTERM_CONFIGURATION_FILE_CREATED))
-			return rc;	
-	}
-
-	/** Check if the [section] exists in the key file. */
-	if (!g_key_file_has_group(priv->key_file, section))	 {
-        
-		error = g_error_new (g_quark_from_static_string ("GTKTERM_CONFIGURATION"),
-                             GTKTERM_CONFIGURATION_SECTION_UNKNOWN,
-                             _("No [%s] section in configuration file. Section is created."),
-                             section);
-
-		/** we did not find the section so we create it */
-		gtkterm_configuration_default_configuration(self, section);	
-
-		/** Set the dirty flag */
-		priv->config_is_dirty = true;						 
-
-		rc = GTKTERM_CONFIGURATION_SUCCESS;
-	}
-
-	return gtkterm_configuration_set_status (self, rc, error);
-}
-
-/**
- * @brief Lists all sections in the keyfile.
- *
- * @param self The configuration class.
- *
- * @param user_data Not used.
- *
- * @return The result of the operation.
- */
-static int gtkterm_configuration_list_config (GtkTermConfiguration *self, gpointer user_data) {
-	size_t nr_of_groups;
-	char **sections;
-	GtkTermConfigurationState rc = GTKTERM_CONFIGURATION_SUCCESS;
-	GtkTermConfigurationPrivate *priv = gtkterm_configuration_get_instance_private(self);
-
-	if ((rc = gtkterm_configuration_load_keyfile(self, user_data)) != GTKTERM_CONFIGURATION_SUCCESS)
-		return rc;
-
-	sections = g_key_file_get_groups (priv->key_file, &nr_of_groups);
-
-	if (sections == NULL)
-		return GTKTERM_CONFIGURATION_SUCCESS;
-
-	g_printf ("Configurations found in keyfile:\n\n");
-	for (int i = 0; i < nr_of_groups; i++)
-		g_printf ("[%s]\n", sections[i]);
-	g_printf ("\n");
-	
-	return gtkterm_configuration_set_status(self, rc, NULL);
-}
-
-/**
- * @brief Load the key file into memory.
- *
- * The keyfile with all sections are loaded into memory.
- * It is in raw format. All on/off etc are not translated yet.
- *
- * @param self The configuration class.
- *
- * @param user_data Not used.
- *
- * @return The result of the operation.
- */
-static int gtkterm_configuration_load_keyfile (GtkTermConfiguration *self, gpointer user_data) {
-	GError *error = NULL;
-	GtkTermConfigurationState rc = GTKTERM_CONFIGURATION_SUCCESS;
-	GtkTermConfigurationPrivate *priv = gtkterm_configuration_get_instance_private(self);
-
-	if (priv->config_file == NULL) {
-		rc = gtkterm_configuration_set_config_file (self, NULL);
-
-		if (!(rc == GTKTERM_CONFIGURATION_SUCCESS || rc == GTKTERM_CONFIGURATION_FILE_CREATED))
-			return rc;			
-	}
-
-	priv->key_file = g_key_file_new();
-
-	if (!g_key_file_load_from_file(priv->key_file, g_file_get_path(priv->config_file), G_KEY_FILE_NONE, &error)) {
-
-		g_propagate_error (&error, 
-							g_error_new (g_quark_from_static_string ("GTKTERM_CONFIGURATION"),
-							GTKTERM_CONFIGURATION_FILE_CONFIG_LOAD,
-							_("Failed to load configuration file: %s\n%s"),
-							g_file_get_path(priv->config_file),
-							error->message));
-
-		rc = GTKTERM_CONFIGURATION_FILE_CONFIG_LOAD;
-	} else {
-		/** Sections written by gtk4-port use other key names */
-		g_auto (GStrv) sections = g_key_file_get_groups (priv->key_file, NULL);
-
-		for (char **section = sections; *section != NULL; section++)
-			gtkterm_config_compat_upgrade (priv->key_file, *section);
-	}
-
-	return gtkterm_configuration_set_status(self, rc, error);
-}
-
-/**
- * @brief Save the in momeory keyfile to file).
- *
- * The keyfile with all sections saved to file
- *
- * @param self The configuration class.
- *
- * @param user_data Not used.
- *
- * @return The result of the operation.
- */
-static int gtkterm_configuration_save_keyfile(GtkTermConfiguration *self, gpointer user_data)
-{
-	GError *error = NULL;
-	GtkTermConfigurationState rc = GTKTERM_CONFIGURATION_SUCCESS;	
-	GtkTermConfigurationPrivate *priv = gtkterm_configuration_get_instance_private(self);
-
-	if (priv->key_file == NULL) 	{
-		error = g_error_new (g_quark_from_static_string ("GTKTERM_CONFIGURATION"),
-                             GTKTERM_CONFIGURATION_NO_KEYFILE_LOADED,
-                             _ ("File not saved. No keyfile loaded")
-                             );
-		rc = GTKTERM_CONFIGURATION_NO_KEYFILE_LOADED;
-
-	} else  if (g_mkdir_with_parents (g_get_user_config_dir (), 0700),
-				!g_key_file_save_to_file(priv->key_file, g_file_get_path(priv->config_file), &error)){
-		g_propagate_error (&error, 
-							g_error_new (g_quark_from_static_string ("GTKTERM_CONFIGURATION"),
-                          	GTKTERM_CONFIGURATION_FILE_NOT_SAVED,
-                          	_("Failed to save configuration file: %s\n%s"),
-                          	g_file_get_path(priv->config_file),
-						 	error->message));
-
-		rc = GTKTERM_CONFIGURATION_FILE_NOT_SAVED;
-	} else {
-		rc = GTKTERM_CONFIGURATION_FILE_SAVED;
-		error = g_error_new (g_quark_from_static_string ("GTKTERM_CONFIGURATION"),
-                             GTKTERM_CONFIGURATION_FILE_SAVED,
-                             _("Configuration saved")
-                             );
-
-		/** Reset the dirty flag now we saved the keyfile */
-		priv->config_is_dirty = false;							 
-	}
-	return gtkterm_configuration_set_status(self, rc, error);
-}
-
-/**
- * @brief Print one item, or "-" if the section doesn't have it
- *
- * @param key_file The loaded configuration.
- *
- * @param section The section.
- *
- * @param key The key to print.
- */
-static void print_value(GKeyFile *key_file, const char *section, const char *key) {
-	g_autofree char *value = g_key_file_get_value(key_file, section, key, NULL);
-
-	g_printf("%-24s : %s\n", key, value != NULL ? value : "-");
-}
-
-/**
- * @brief Print the section to CLI.
- *
- * @param self The configuration class.
- *
- * @param data Pointer to the section we want to show
- *
- * @param user_data Not used.
- *
- * @return The result of the operation.
- */
-static int gtkterm_configuration_print_section(GtkTermConfiguration *self, gpointer data, gpointer user_data)
-{
-	char *section = (char *)data;
-	GtkTermConfigurationState rc;
-	GtkTermConfigurationPrivate *priv = gtkterm_configuration_get_instance_private(self);
-
-	if ((rc = check_keyfile(self, section) != GTKTERM_CONFIGURATION_SUCCESS))
-		return rc;
-
-	g_printf(_("Configuration [%s] loaded from file\n"), section);
-
-	/** Print the serial port items */
-	g_printf(_("\nSerial port settings:\n"));
-	g_printf(_("%-24s : %s\n"), GtkTermConfigurationItems[CONF_ITEM_SERIAL_PORT], g_key_file_get_string(priv->key_file, section, GtkTermConfigurationItems[CONF_ITEM_SERIAL_PORT], NULL));
-	g_printf(_("%-24s : %ld\n"), GtkTermConfigurationItems[CONF_ITEM_SERIAL_BAUDRATE], (unsigned long)g_key_file_get_integer(priv->key_file, section, GtkTermConfigurationItems[CONF_ITEM_SERIAL_BAUDRATE], NULL));
-	g_printf(_("%-24s : %d\n"), GtkTermConfigurationItems[CONF_ITEM_SERIAL_BITS], g_key_file_get_integer(priv->key_file, section, GtkTermConfigurationItems[CONF_ITEM_SERIAL_BITS], NULL));
-	g_printf(_("%-24s : %d\n"), GtkTermConfigurationItems[CONF_ITEM_SERIAL_STOPBITS], g_key_file_get_integer(priv->key_file, section, GtkTermConfigurationItems[CONF_ITEM_SERIAL_STOPBITS], NULL));
-	g_printf(_("%-24s : %s\n"), GtkTermConfigurationItems[CONF_ITEM_SERIAL_PARITY], g_key_file_get_string(priv->key_file, section, GtkTermConfigurationItems[CONF_ITEM_SERIAL_PARITY], NULL));
-	g_printf(_("%-24s : %s\n"), GtkTermConfigurationItems[CONF_ITEM_SERIAL_FLOW_CONTROL], g_key_file_get_string(priv->key_file, section, GtkTermConfigurationItems[CONF_ITEM_SERIAL_FLOW_CONTROL], NULL));
-	g_printf(_("%-24s : %d\n"), GtkTermConfigurationItems[CONF_ITEM_SERIAL_RS485_RTS_TIME_BEFORE_TX], g_key_file_get_integer(priv->key_file, section, GtkTermConfigurationItems[CONF_ITEM_SERIAL_RS485_RTS_TIME_BEFORE_TX], NULL));
-	g_printf(_("%-24s : %d\n"), GtkTermConfigurationItems[CONF_ITEM_SERIAL_RS485_RTS_TIME_AFTER_TX], g_key_file_get_integer(priv->key_file, section, GtkTermConfigurationItems[CONF_ITEM_SERIAL_RS485_RTS_TIME_AFTER_TX], NULL));
-	g_printf(_("%-24s : %s\n"), GtkTermConfigurationItems[CONF_ITEM_SERIAL_DISABLE_PORT_LOCK], g_key_file_get_string(priv->key_file, section, GtkTermConfigurationItems[CONF_ITEM_SERIAL_DISABLE_PORT_LOCK], NULL));
-
-	/** Print the terminal items */
-	g_printf(_("\nTerminal settings:\n"));
-	g_printf(_("%-24s : %s\n"), GtkTermConfigurationItems[CONF_ITEM_TERM_FONT], g_key_file_get_string(priv->key_file, section, GtkTermConfigurationItems[CONF_ITEM_TERM_FONT], NULL));
-	g_printf(_("%-24s : %s\n"), GtkTermConfigurationItems[CONF_ITEM_TERM_RAW_FILENAME], g_key_file_get_string(priv->key_file, section, GtkTermConfigurationItems[CONF_ITEM_TERM_RAW_FILENAME], NULL));
-	g_printf(_("%-24s : %s\n"), GtkTermConfigurationItems[CONF_ITEM_TERM_ECHO], g_key_file_get_string(priv->key_file, section, GtkTermConfigurationItems[CONF_ITEM_TERM_ECHO], NULL));
-	g_printf(_("%-24s : %s\n"), GtkTermConfigurationItems[CONF_ITEM_TERM_AUTO_LF], g_key_file_get_string(priv->key_file, section, GtkTermConfigurationItems[CONF_ITEM_TERM_AUTO_LF], NULL));
-	g_printf(_("%-24s : %s\n"), GtkTermConfigurationItems[CONF_ITEM_TERM_AUTO_CR], g_key_file_get_string(priv->key_file, section, GtkTermConfigurationItems[CONF_ITEM_TERM_AUTO_CR], NULL));	
-	g_printf(_("%-24s : %d\n"), GtkTermConfigurationItems[CONF_ITEM_TERM_WAIT_DELAY], g_key_file_get_integer(priv->key_file, section, GtkTermConfigurationItems[CONF_ITEM_TERM_WAIT_DELAY], NULL));
-	g_printf(_("%-24s : %d\n"), GtkTermConfigurationItems[CONF_ITEM_TERM_WAIT_CHAR], g_key_file_get_integer(priv->key_file, section, GtkTermConfigurationItems[CONF_ITEM_TERM_WAIT_CHAR], NULL));
-	g_printf(_("%-24s : %s\n"), GtkTermConfigurationItems[CONF_ITEM_TERM_TIMESTAMP], g_key_file_get_string(priv->key_file, section, GtkTermConfigurationItems[CONF_ITEM_TERM_TIMESTAMP], NULL));
-	g_printf(_("%-24s : %s\n"), GtkTermConfigurationItems[CONF_ITEM_TERM_BLOCK_CURSOR], g_key_file_get_string(priv->key_file, section, GtkTermConfigurationItems[CONF_ITEM_TERM_BLOCK_CURSOR], NULL));
-	g_printf(_("%-24s : %s\n"), GtkTermConfigurationItems[CONF_ITEM_TERM_SHOW_CURSOR], g_key_file_get_string(priv->key_file, section, GtkTermConfigurationItems[CONF_ITEM_TERM_SHOW_CURSOR], NULL));
-	g_printf(_("%-24s : %d\n"), GtkTermConfigurationItems[CONF_ITEM_TERM_ROWS], g_key_file_get_integer(priv->key_file, section, GtkTermConfigurationItems[CONF_ITEM_TERM_ROWS], NULL));
-	g_printf(_("%-24s : %d\n"), GtkTermConfigurationItems[CONF_ITEM_TERM_COLS], g_key_file_get_integer(priv->key_file, section, GtkTermConfigurationItems[CONF_ITEM_TERM_COLS], NULL));
-	g_printf(_("%-24s : %d\n"), GtkTermConfigurationItems[CONF_ITEM_TERM_SCROLLBACK], g_key_file_get_integer(priv->key_file, section, GtkTermConfigurationItems[CONF_ITEM_TERM_SCROLLBACK], NULL));
-	g_printf(_("%-24s : %s\n"), GtkTermConfigurationItems[CONF_ITEM_TERM_INDEX], g_key_file_get_string(priv->key_file, section, GtkTermConfigurationItems[CONF_ITEM_TERM_INDEX], NULL));
-	g_printf(_("%-24s : %s\n"), GtkTermConfigurationItems[CONF_ITEM_TERM_VIEW_MODE], g_key_file_get_string(priv->key_file, section, GtkTermConfigurationItems[CONF_ITEM_TERM_VIEW_MODE], NULL));
-	g_printf(_("%-24s : %d\n"), GtkTermConfigurationItems[CONF_ITEM_TERM_HEX_CHARS], g_key_file_get_integer(priv->key_file, section, GtkTermConfigurationItems[CONF_ITEM_TERM_HEX_CHARS], NULL));
-	g_printf(_("%-24s : %s\n"), GtkTermConfigurationItems[CONF_ITEM_TERM_VISUAL_BELL], g_key_file_get_string(priv->key_file, section, GtkTermConfigurationItems[CONF_ITEM_TERM_VISUAL_BELL], NULL));
-	g_printf(_("%-24s : %f\n"), GtkTermConfigurationItems[CONF_ITEM_TERM_BACKGROUND_RED], g_key_file_get_double(priv->key_file, section, GtkTermConfigurationItems[CONF_ITEM_TERM_BACKGROUND_RED], NULL));
-	g_printf(_("%-24s : %f\n"), GtkTermConfigurationItems[CONF_ITEM_TERM_BACKGROUND_BLUE], g_key_file_get_double(priv->key_file, section, GtkTermConfigurationItems[CONF_ITEM_TERM_BACKGROUND_BLUE], NULL));
-	g_printf(_("%-24s : %f\n"), GtkTermConfigurationItems[CONF_ITEM_TERM_BACKGROUND_GREEN], g_key_file_get_double(priv->key_file, section, GtkTermConfigurationItems[CONF_ITEM_TERM_BACKGROUND_GREEN], NULL));
-	g_printf(_("%-24s : %f\n"), GtkTermConfigurationItems[CONF_ITEM_TERM_BACKGROUND_ALPHA], g_key_file_get_double(priv->key_file, section, GtkTermConfigurationItems[CONF_ITEM_TERM_BACKGROUND_ALPHA], NULL));
-	g_printf(_("%-24s : %f\n"), GtkTermConfigurationItems[CONF_ITEM_TERM_FOREGROUND_RED], g_key_file_get_double(priv->key_file, section, GtkTermConfigurationItems[CONF_ITEM_TERM_FOREGROUND_RED], NULL));
-	g_printf(_("%-24s : %f\n"), GtkTermConfigurationItems[CONF_ITEM_TERM_FOREGROUND_BLUE], g_key_file_get_double(priv->key_file, section, GtkTermConfigurationItems[CONF_ITEM_TERM_FOREGROUND_BLUE], NULL));
-	g_printf(_("%-24s : %f\n"), GtkTermConfigurationItems[CONF_ITEM_TERM_FOREGROUND_GREEN], g_key_file_get_double(priv->key_file, section, GtkTermConfigurationItems[CONF_ITEM_TERM_FOREGROUND_GREEN], NULL));
-	g_printf(_("%-24s : %f\n"), GtkTermConfigurationItems[CONF_ITEM_TERM_FOREGROUND_ALPHA], g_key_file_get_double(priv->key_file, section, GtkTermConfigurationItems[CONF_ITEM_TERM_FOREGROUND_ALPHA], NULL));
-
-	print_value(priv->key_file, section, GtkTermConfigurationItems[CONF_ITEM_SERIAL_AUTO_RECONNECT]);
-	print_value(priv->key_file, section, GtkTermConfigurationItems[CONF_ITEM_TERM_ESC_CLEAR_SCREEN]);
-	print_value(priv->key_file, section, GtkTermConfigurationItems[CONF_ITEM_TERM_DISABLE_SHORTCUTS]);
-	print_value(priv->key_file, section, GtkTermConfigurationItems[CONF_ITEM_TERM_WINDOW_WIDTH]);
-	print_value(priv->key_file, section, GtkTermConfigurationItems[CONF_ITEM_TERM_WINDOW_HEIGHT]);
-
-	gtkterm_macros_load (priv->key_file, section);
-
-	/** ... and the macro's */
-	g_printf(_("\nMacros:\n"));
-	g_printf(_(" Nr  Shortcut  Command\n"));
-
-	if (macro_count() == 0)
-		g_printf(_("No macros defined in this section\n"));
-	else
-	{
-		for (int i = 0; i < macro_count(); i++)
-			g_printf("[%2d] %-8s  %s\n", i, macros[i].shortcut, macros[i].action);
-	}
-
-	if ((rc = gtkterm_configuration_validate(self, section)) != GTKTERM_CONFIGURATION_SUCCESS)
-		return rc;
-
-	/** Inverse the return due to the handling return value of the callback */
-	return gtkterm_configuration_set_status(self, rc, NULL);
-}
-
-/**
- * @brief Remove a section from the GKeyFile.
- *
- * If it is the active section then switch back to default.
- * If it is the default section then create a new 'default' default section
- *
- * @param self The configuration class.
- *
- * @param data Pointer to the section we want to remove.
- *
- * @param user_data Not used.
- *
- * @return The result of the operation.
- */
-static int gtkterm_configuration_remove_section(GtkTermConfiguration *self, gpointer data, gpointer user_data)
-{
-	GtkTermConfigurationState rc = GTKTERM_CONFIGURATION_SUCCESS;
-	char *section = (char *)data;
-	GError *error = NULL;
-	GtkTermConfigurationPrivate *priv = gtkterm_configuration_get_instance_private(self);
-
-	if ((rc = check_keyfile(self, section)) != GTKTERM_CONFIGURATION_SUCCESS)
-		return rc;
-
-	/** If we remove the DEFAULT_SECTION then create a new one */
-	if (!g_strcmp0((const char *)section, (const char *)&DEFAULT_SECTION)) {
-
-		gtkterm_configuration_default_configuration(self, section);
-	}
-	else if (!g_key_file_remove_group(priv->key_file, section, &error))	{
-		
-		/** Remove the group from GKeyFile */
-		g_propagate_error (&error, 
-							g_error_new (g_quark_from_static_string ("GTKTERM_CONFIGURATION"),
-                          	GTKTERM_CONFIGURATION_SECTION_NOT_REMOVED,
-                          	_("Failed to remove section: %s\n%s"),
-                          	section,
-						 	error->message));
-
-
-			rc = GTKTERM_CONFIGURATION_SECTION_NOT_REMOVED;
-	} else {
-		gtkterm_configuration_save_keyfile(self, user_data);
-
-		rc = GTKTERM_CONFIGURATION_SECTION_REMOVED;
-
-		error = g_error_new (g_quark_from_static_string ("GTKTERM_CONFIGURATION"),
-                             GTKTERM_CONFIGURATION_SECTION_REMOVED,
-                             _ ("Section [%s] removed"),
-							 section
-                             );
-	}
-
-	return gtkterm_configuration_set_status(self, rc, error);
-}
-
-/**
- * @brief Save a colour component with four decimals.
- *
- * g_ascii_formatd() always writes a decimal point, whatever the locale, and
- * the point tells the old format apart from integers from 0 to 255.
- *
- * @param key_file The loaded configuration.
- *
- * @param section The section.
- *
- * @param item Which item of GtkTermConfigurationItems.
- *
- * @param value The component, 0.0 to 1.0.
- */
-static void set_color_key(GKeyFile *key_file, const char *section, int item, double value) {
-	char buffer[G_ASCII_DTOSTR_BUF_SIZE];
-
-	g_key_file_set_string(key_file, section, GtkTermConfigurationItems[item],
-						  g_ascii_formatd(buffer, sizeof buffer, "%.4f", value));
-}
-
-/**
- * @brief Copy the active configuration into [section] of the Key file.
- *
- * The pc and tc are the config items from a terminal window. They stay
- * in memory until an explicite save is given.
- *
- * @param self The configuration class.
- *
- * @param sect Section we want to copy the config into.
- *
- * @param pc The port configuration.
- *
- * @param tc Terminal configuration.
- *
- * @param user_data Not used.
- *
- * @return The result of the operation.
- */
-static int gtkterm_configuration_copy_section(GtkTermConfiguration *self, gpointer sect, gpointer pc, gpointer tc, gpointer user_data)
-{
-	GtkTermConfigurationPrivate *priv = gtkterm_configuration_get_instance_private(self);
-	port_config_t *port_conf = (port_config_t *)pc;
-	term_config_t *term_conf = (term_config_t *)tc;
-	char *section = (char *)sect;
-
-	char *string = NULL;
-	//	char **string_list = NULL;
-	//	gsize nr_of_strings = 0;
-
-	g_key_file_set_string(priv->key_file, section, GtkTermConfigurationItems[CONF_ITEM_SERIAL_PORT], port_conf->port);
-	g_key_file_set_integer(priv->key_file, section, GtkTermConfigurationItems[CONF_ITEM_SERIAL_BAUDRATE], port_conf->baudrate);
-	g_key_file_set_integer(priv->key_file, section, GtkTermConfigurationItems[CONF_ITEM_SERIAL_BITS], port_conf->bits);
-	g_key_file_set_integer(priv->key_file, section, GtkTermConfigurationItems[CONF_ITEM_SERIAL_STOPBITS], port_conf->stopbits);
-
-	switch (port_conf->parity) {
-
-		case GTKTERM_SERIAL_PORT_PARITY_NONE:
-			string = g_strdup_printf("none");
-			break;
-		case GTKTERM_SERIAL_PORT_PARITY_ODD:
-			string = g_strdup_printf("odd");
-			break;
-		case GTKTERM_SERIAL_PORT_PARITY_EVEN:
-			string = g_strdup_printf("even");
-			break;
-		default:
-			string = g_strdup_printf("none");
-	}
-
-	g_key_file_set_string(priv->key_file, section, GtkTermConfigurationItems[CONF_ITEM_SERIAL_PARITY], string);
-	g_free(string);
-
-	switch (port_conf->flow_control) {
-
-		case GTKTERM_SERIAL_PORT_FLOWCONTROL_NONE:
-			string = g_strdup_printf("none");
-			break;
-		case GTKTERM_SERIAL_PORT_FLOWCONTROL_XON_XOFF:
-			string = g_strdup_printf("xon");
-			break;
-		case GTKTERM_SERIAL_PORT_FLOWCONTROL_RTS_CTS:
-			string = g_strdup_printf("rts");
-			break;
-		case GTKTERM_SERIAL_PORT_FLOWCONTROL_RS485_HD:
-			string = g_strdup_printf("rs485");
-			break;
-		default:
-			string = g_strdup_printf("none");
-	}
-
-	g_key_file_set_string(priv->key_file, section, GtkTermConfigurationItems[CONF_ITEM_SERIAL_FLOW_CONTROL], string);
-	g_free(string);
-
-	g_key_file_set_integer(priv->key_file, section, GtkTermConfigurationItems[CONF_ITEM_TERM_WAIT_DELAY], term_conf->delay);
-	g_key_file_set_integer(priv->key_file, section, GtkTermConfigurationItems[CONF_ITEM_TERM_WAIT_CHAR], term_conf->char_queue);
-	if (term_conf->default_file != NULL)
-		g_key_file_set_string(priv->key_file, section, GtkTermConfigurationItems[CONF_ITEM_TERM_RAW_FILENAME], term_conf->default_file);
-	g_key_file_set_integer(priv->key_file, section, GtkTermConfigurationItems[CONF_ITEM_SERIAL_RS485_RTS_TIME_BEFORE_TX],
-						   port_conf->rs485_rts_time_before_transmit);
-	g_key_file_set_integer(priv->key_file, section, GtkTermConfigurationItems[CONF_ITEM_SERIAL_RS485_RTS_TIME_AFTER_TX],
-						   port_conf->rs485_rts_time_after_transmit);
-
-	g_key_file_set_boolean(priv->key_file, section, GtkTermConfigurationItems[CONF_ITEM_TERM_ECHO], term_conf->echo);
-	g_key_file_set_boolean(priv->key_file, section, GtkTermConfigurationItems[CONF_ITEM_TERM_AUTO_LF], term_conf->auto_lf);
-	g_key_file_set_boolean(priv->key_file, section, GtkTermConfigurationItems[CONF_ITEM_TERM_AUTO_CR], term_conf->auto_cr);	
-	g_key_file_set_boolean(priv->key_file, section, GtkTermConfigurationItems[CONF_ITEM_SERIAL_DISABLE_PORT_LOCK], port_conf->disable_port_lock);
-	g_key_file_set_boolean(priv->key_file, section, GtkTermConfigurationItems[CONF_ITEM_SERIAL_AUTO_RECONNECT], port_conf->auto_reconnect);
-
-	string = pango_font_description_to_string(term_conf->font);
-	g_key_file_set_string(priv->key_file, section, GtkTermConfigurationItems[CONF_ITEM_TERM_FONT], string);
-	g_free(string);
-
-	/** Macros are an array of strings, so we have to convert it
-	 * All macros ends up in the string_list
-	 */
-	//	string_list = g_malloc ( macro_count () * sizeof (char *) * 2 + 1);
-	//	nr_of_strings = convert_macros_to_string (string_list);
-	//	g_key_file_set_string_list (priv->key_file, section, GtkTermConfigurationItems[CONF_ITEM_MACROS], (const char * const*) string_list, nr_of_strings);
-	//	g_free(string_list);
-
-	g_key_file_set_boolean(priv->key_file, section, GtkTermConfigurationItems[CONF_ITEM_TERM_SHOW_CURSOR], term_conf->show_cursor);
-	g_key_file_set_boolean(priv->key_file, section, GtkTermConfigurationItems[CONF_ITEM_TERM_TIMESTAMP], term_conf->timestamp);
-	g_key_file_set_boolean(priv->key_file, section, GtkTermConfigurationItems[CONF_ITEM_TERM_BLOCK_CURSOR], term_conf->block_cursor);
-	g_key_file_set_boolean(priv->key_file, section, GtkTermConfigurationItems[CONF_ITEM_TERM_INDEX], term_conf->show_index);	
-	g_key_file_set_integer(priv->key_file, section, GtkTermConfigurationItems[CONF_ITEM_TERM_ROWS], term_conf->rows);
-	g_key_file_set_integer(priv->key_file, section, GtkTermConfigurationItems[CONF_ITEM_TERM_COLS], term_conf->columns);
-	g_key_file_set_integer(priv->key_file, section, GtkTermConfigurationItems[CONF_ITEM_TERM_SCROLLBACK], term_conf->scrollback);
-	g_key_file_set_string (priv->key_file, section, GtkTermConfigurationItems[CONF_ITEM_TERM_VIEW_MODE], term_conf->view_mode == GTKTERM_TERMINAL_VIEW_ASCII ? "ASCII" : "HEX");		
-	g_key_file_set_integer(priv->key_file, section, GtkTermConfigurationItems[CONF_ITEM_TERM_HEX_CHARS], term_conf->hex_chars);
-	g_key_file_set_boolean(priv->key_file, section, GtkTermConfigurationItems[CONF_ITEM_TERM_VISUAL_BELL], term_conf->visual_bell);
-
-	set_color_key(priv->key_file, section, CONF_ITEM_TERM_FOREGROUND_RED, term_conf->foreground_color.red);
-	set_color_key(priv->key_file, section, CONF_ITEM_TERM_FOREGROUND_GREEN, term_conf->foreground_color.green);
-	set_color_key(priv->key_file, section, CONF_ITEM_TERM_FOREGROUND_BLUE, term_conf->foreground_color.blue);
-	set_color_key(priv->key_file, section, CONF_ITEM_TERM_FOREGROUND_ALPHA, term_conf->foreground_color.alpha);
-	set_color_key(priv->key_file, section, CONF_ITEM_TERM_BACKGROUND_RED, term_conf->background_color.red);
-	set_color_key(priv->key_file, section, CONF_ITEM_TERM_BACKGROUND_GREEN, term_conf->background_color.green);
-	set_color_key(priv->key_file, section, CONF_ITEM_TERM_BACKGROUND_BLUE, term_conf->background_color.blue);
-	set_color_key(priv->key_file, section, CONF_ITEM_TERM_BACKGROUND_ALPHA, term_conf->background_color.alpha);
-
-	g_key_file_set_boolean(priv->key_file, section, GtkTermConfigurationItems[CONF_ITEM_TERM_ESC_CLEAR_SCREEN], term_conf->esc_clear_screen);
-	g_key_file_set_boolean(priv->key_file, section, GtkTermConfigurationItems[CONF_ITEM_TERM_DISABLE_SHORTCUTS], term_conf->disable_shortcuts);
-
-	/** Only save a known window size */
-	if (term_conf->window_width > 0 && term_conf->window_height > 0) {
-		g_key_file_set_integer(priv->key_file, section, GtkTermConfigurationItems[CONF_ITEM_TERM_WINDOW_WIDTH], term_conf->window_width);
-		g_key_file_set_integer(priv->key_file, section, GtkTermConfigurationItems[CONF_ITEM_TERM_WINDOW_HEIGHT], term_conf->window_height);
-	}
-
-	return gtkterm_configuration_set_status (self, GTKTERM_CONFIGURATION_SUCCESS, NULL);
-}
-
-/**
- * @brief Load the terminal configuration from keyfile
- *
- * Load the terminal configuration from [section] into the term config.
- * If it does not exists it creates one from the defaults
- *
- * @param self The configuration class.
- *
- * @param data The section we want to get the config from.
- *
- * @param user_data Not used.
- *
- * @return The terminal configuration which ends up as the last param in the signal. NULL on error.
- */
-static term_config_t *gtkterm_configuration_load_terminal_config(GtkTermConfiguration *self, gpointer data, gpointer user_data) {
-	GtkTermConfigurationPrivate *priv = gtkterm_configuration_get_instance_private(self);
-	term_config_t *term_conf;
-	char *section = (char *)data;
-	char *key_str = NULL;
-
-	if (check_keyfile(self, section) != GTKTERM_CONFIGURATION_SUCCESS)
-		return NULL;
-
-	term_conf = g_malloc0(sizeof(term_config_t));
-
-	term_conf->delay = g_key_file_get_integer(priv->key_file, section, GtkTermConfigurationItems[CONF_ITEM_TERM_WAIT_DELAY], NULL);
-	term_conf->rows = g_key_file_get_integer(priv->key_file, section, GtkTermConfigurationItems[CONF_ITEM_TERM_ROWS], NULL);
-	term_conf->columns = g_key_file_get_integer(priv->key_file, section, GtkTermConfigurationItems[CONF_ITEM_TERM_COLS], NULL);
-	term_conf->scrollback = g_key_file_get_integer(priv->key_file, section, GtkTermConfigurationItems[CONF_ITEM_TERM_SCROLLBACK], NULL);
-	term_conf->view_mode = g_key_file_get_integer(priv->key_file, section, GtkTermConfigurationItems[CONF_ITEM_TERM_VIEW_MODE], NULL);
-	term_conf->hex_chars = g_key_file_get_integer(priv->key_file, section, GtkTermConfigurationItems[CONF_ITEM_TERM_HEX_CHARS], NULL);	
-	term_conf->block_cursor = g_key_file_get_boolean(priv->key_file, section, GtkTermConfigurationItems[CONF_ITEM_TERM_BLOCK_CURSOR], NULL);
-	term_conf->show_index  = g_key_file_get_boolean(priv->key_file, section, GtkTermConfigurationItems[CONF_ITEM_TERM_INDEX], NULL);
-	term_conf->show_cursor = g_key_file_get_boolean(priv->key_file, section, GtkTermConfigurationItems[CONF_ITEM_TERM_SHOW_CURSOR], NULL);
-	term_conf->auto_lf = g_key_file_get_boolean(priv->key_file, section, GtkTermConfigurationItems[CONF_ITEM_TERM_AUTO_LF], NULL);
-	term_conf->auto_cr = g_key_file_get_boolean(priv->key_file, section, GtkTermConfigurationItems[CONF_ITEM_TERM_AUTO_CR], NULL);
-	term_conf->echo = g_key_file_get_boolean(priv->key_file, section, GtkTermConfigurationItems[CONF_ITEM_TERM_ECHO], NULL);
-	term_conf->timestamp  = g_key_file_get_boolean(priv->key_file, section, GtkTermConfigurationItems[CONF_ITEM_TERM_TIMESTAMP], NULL);
-	term_conf->visual_bell= g_key_file_get_boolean( priv->key_file, section, GtkTermConfigurationItems[CONF_ITEM_TERM_VISUAL_BELL], NULL);
-
-	term_conf->esc_clear_screen = g_key_file_get_boolean(priv->key_file, section, GtkTermConfigurationItems[CONF_ITEM_TERM_ESC_CLEAR_SCREEN], NULL);
-	term_conf->disable_shortcuts = g_key_file_get_boolean(priv->key_file, section, GtkTermConfigurationItems[CONF_ITEM_TERM_DISABLE_SHORTCUTS], NULL);
-	term_conf->window_width = g_key_file_get_integer(priv->key_file, section, GtkTermConfigurationItems[CONF_ITEM_TERM_WINDOW_WIDTH], NULL);
-	term_conf->window_height = g_key_file_get_integer(priv->key_file, section, GtkTermConfigurationItems[CONF_ITEM_TERM_WINDOW_HEIGHT], NULL);
-
-	key_str = g_key_file_get_string(priv->key_file, section, GtkTermConfigurationItems[CONF_ITEM_TERM_VIEW_MODE], NULL);
-	if (key_str != NULL) {
-		term_conf->view_mode = g_ascii_strcasecmp(key_str, "ASCII") ? GTKTERM_TERMINAL_VIEW_HEX : GTKTERM_TERMINAL_VIEW_ASCII;
-
-		g_free(key_str);
-	}
-
-	term_conf->char_queue = g_key_file_get_integer(priv->key_file, section, GtkTermConfigurationItems[CONF_ITEM_TERM_WAIT_CHAR], NULL);
-	term_conf->default_file = g_key_file_get_string(priv->key_file, section, GtkTermConfigurationItems[CONF_ITEM_TERM_RAW_FILENAME], NULL);
-
-	set_color(&term_conf->foreground_color,
-			  g_key_file_get_double(priv->key_file, section, GtkTermConfigurationItems[CONF_ITEM_TERM_FOREGROUND_RED], NULL),
-			  g_key_file_get_double(priv->key_file, section, GtkTermConfigurationItems[CONF_ITEM_TERM_FOREGROUND_GREEN], NULL),
-			  g_key_file_get_double(priv->key_file, section, GtkTermConfigurationItems[CONF_ITEM_TERM_FOREGROUND_BLUE], NULL),
-			  g_key_file_get_double(priv->key_file, section, GtkTermConfigurationItems[CONF_ITEM_TERM_FOREGROUND_ALPHA], NULL));
-
-	set_color(&term_conf->background_color,
-			  g_key_file_get_double(priv->key_file, section, GtkTermConfigurationItems[CONF_ITEM_TERM_BACKGROUND_RED], NULL),
-			  g_key_file_get_double(priv->key_file, section, GtkTermConfigurationItems[CONF_ITEM_TERM_BACKGROUND_GREEN], NULL),
-			  g_key_file_get_double(priv->key_file, section, GtkTermConfigurationItems[CONF_ITEM_TERM_BACKGROUND_BLUE], NULL),
-			  g_key_file_get_double(priv->key_file, section, GtkTermConfigurationItems[CONF_ITEM_TERM_BACKGROUND_ALPHA], NULL));
-
-	/** The Font is a Pango structure. This only can be added to a terminal
-	 * So we have to convert it.
-	 */
-	// 	g_clear_pointer (term_conf->font, pango_font_description_free);
-	key_str = g_key_file_get_string(priv->key_file, section, GtkTermConfigurationItems[CONF_ITEM_TERM_FONT], NULL);
-	term_conf->font = pango_font_description_from_string(key_str);
-	g_free(key_str);
-
-	return term_conf;
-}
-
-/**
- * @brief Load the portconfiguration from keyfile
- *
- * Load the port configuration from [section] into the term config.
- * If it does not exists it creates one from the defaults
- *
- * @param self The configuration class.
- *
- * @param data The section we want to get the config from.
- *
- * @param user_data Not used.
- *
- * @return The port configuration which ends up as the last param in the signal. NULL on error.
- */
-static port_config_t *gtkterm_configuration_load_serial_config(GtkTermConfiguration *self, gpointer data, gpointer user_data) {
-	GtkTermConfigurationPrivate *priv = gtkterm_configuration_get_instance_private(self);
-	port_config_t *port_conf;
-	char *section = (char *)data;
-	char *key_str = NULL;
-
-	if (check_keyfile(self, section) != GTKTERM_CONFIGURATION_SUCCESS)
-		return NULL;
-
-	port_conf = g_malloc0(sizeof(port_config_t));
-
-	port_conf->port = g_key_file_get_string(priv->key_file, section, GtkTermConfigurationItems[CONF_ITEM_SERIAL_PORT], NULL);
-	port_conf->baudrate = g_key_file_get_integer(priv->key_file, section, GtkTermConfigurationItems[CONF_ITEM_SERIAL_BAUDRATE], NULL);
-	port_conf->bits = g_key_file_get_integer(priv->key_file, section, GtkTermConfigurationItems[CONF_ITEM_SERIAL_BITS], NULL);
-	port_conf->stopbits = g_key_file_get_integer(priv->key_file, section, GtkTermConfigurationItems[CONF_ITEM_SERIAL_STOPBITS], NULL);
-	port_conf->rs485_rts_time_before_transmit = g_key_file_get_integer(priv->key_file, section, GtkTermConfigurationItems[CONF_ITEM_SERIAL_RS485_RTS_TIME_BEFORE_TX], NULL);
-	port_conf->rs485_rts_time_after_transmit = g_key_file_get_integer(priv->key_file, section, GtkTermConfigurationItems[CONF_ITEM_SERIAL_RS485_RTS_TIME_AFTER_TX], NULL);
-
-	key_str = g_key_file_get_string(priv->key_file, section, GtkTermConfigurationItems[CONF_ITEM_SERIAL_PARITY], NULL);
-	if (key_str != NULL) {
-		if (!g_ascii_strcasecmp(key_str, "none"))
-			port_conf->parity = GTKTERM_SERIAL_PORT_PARITY_NONE;
-		else if (!g_ascii_strcasecmp(key_str, "odd"))
-			port_conf->parity = GTKTERM_SERIAL_PORT_PARITY_ODD;
-		else if (!g_ascii_strcasecmp(key_str, "even"))
-			port_conf->parity = GTKTERM_SERIAL_PORT_PARITY_EVEN;
-		g_free(key_str);
-	}
-
-	key_str = g_key_file_get_string(priv->key_file, section, GtkTermConfigurationItems[CONF_ITEM_SERIAL_FLOW_CONTROL], NULL);
-	if (key_str != NULL) {
-		if (!g_ascii_strcasecmp(key_str, "none"))
-			port_conf->flow_control = GTKTERM_SERIAL_PORT_FLOWCONTROL_NONE;
-		else if (!g_ascii_strcasecmp(key_str, "xon"))
-			port_conf->flow_control = GTKTERM_SERIAL_PORT_FLOWCONTROL_XON_XOFF;
-		else if (!g_ascii_strcasecmp(key_str, "rts"))
-			port_conf->flow_control = GTKTERM_SERIAL_PORT_FLOWCONTROL_RTS_CTS;
-		else if (!g_ascii_strcasecmp(key_str, "rs485"))
-			port_conf->flow_control = GTKTERM_SERIAL_PORT_FLOWCONTROL_RS485_HD;
-
-		g_free(key_str);
-	}
-
-	port_conf->disable_port_lock = g_key_file_get_boolean(priv->key_file, section, GtkTermConfigurationItems[CONF_ITEM_SERIAL_DISABLE_PORT_LOCK], NULL);
-
-	port_conf->auto_reconnect = g_key_file_get_boolean(priv->key_file, section, GtkTermConfigurationItems[CONF_ITEM_SERIAL_AUTO_RECONNECT], NULL);
-
-	return port_conf;
-}
-
-/**
- * @brief Create a new configuration with defaults.
- *
- * @param self The configuration class.
- *
- * @param section The section we want to get the config for.
- *
- */
-void gtkterm_configuration_default_configuration(GtkTermConfiguration *self, char *section) {
-	GtkTermConfigurationPrivate *priv = gtkterm_configuration_get_instance_private(self);
-
-	g_key_file_set_string(priv->key_file, section, GtkTermConfigurationItems[CONF_ITEM_SERIAL_PORT], DEFAULT_PORT);
-	g_key_file_set_integer(priv->key_file, section, GtkTermConfigurationItems[CONF_ITEM_SERIAL_BAUDRATE], DEFAULT_BAUDRATE);
-	g_key_file_set_string(priv->key_file, section, GtkTermConfigurationItems[CONF_ITEM_SERIAL_PARITY], DEFAULT_PARITY);
-	g_key_file_set_integer(priv->key_file, section, GtkTermConfigurationItems[CONF_ITEM_SERIAL_BITS], DEFAULT_BITS);
-	g_key_file_set_integer(priv->key_file, section, GtkTermConfigurationItems[CONF_ITEM_SERIAL_STOPBITS], DEFAULT_STOPBITS);
-	g_key_file_set_string(priv->key_file, section, GtkTermConfigurationItems[CONF_ITEM_SERIAL_FLOW_CONTROL], DEFAULT_FLOW);
-	g_key_file_set_integer(priv->key_file, section, GtkTermConfigurationItems[CONF_ITEM_SERIAL_RS485_RTS_TIME_BEFORE_TX], DEFAULT_DELAY_RS485);
-	g_key_file_set_integer(priv->key_file, section, GtkTermConfigurationItems[CONF_ITEM_SERIAL_RS485_RTS_TIME_AFTER_TX], DEFAULT_DELAY_RS485);
-	g_key_file_set_boolean(priv->key_file, section, GtkTermConfigurationItems[CONF_ITEM_SERIAL_DISABLE_PORT_LOCK], false);
-	g_key_file_set_boolean(priv->key_file, section, GtkTermConfigurationItems[CONF_ITEM_SERIAL_AUTO_RECONNECT], false);
-
-	g_key_file_set_integer(priv->key_file, section, GtkTermConfigurationItems[CONF_ITEM_TERM_WAIT_CHAR], DEFAULT_CHAR);
-	g_key_file_set_integer(priv->key_file, section, GtkTermConfigurationItems[CONF_ITEM_TERM_WAIT_DELAY], DEFAULT_DELAY);
-	g_key_file_set_boolean(priv->key_file, section, GtkTermConfigurationItems[CONF_ITEM_TERM_ECHO], DEFAULT_ECHO);
-	g_key_file_set_boolean(priv->key_file, section, GtkTermConfigurationItems[CONF_ITEM_TERM_AUTO_LF], false);
-	g_key_file_set_boolean(priv->key_file, section, GtkTermConfigurationItems[CONF_ITEM_TERM_AUTO_CR], false);	
-	g_key_file_set_string(priv->key_file, section, GtkTermConfigurationItems[CONF_ITEM_TERM_FONT], DEFAULT_FONT);
-	g_key_file_set_boolean(priv->key_file, section, GtkTermConfigurationItems[CONF_ITEM_TERM_BLOCK_CURSOR], true);
-	g_key_file_set_boolean(priv->key_file, section, GtkTermConfigurationItems[CONF_ITEM_TERM_SHOW_CURSOR], true);
-	g_key_file_set_boolean(priv->key_file, section, GtkTermConfigurationItems[CONF_ITEM_TERM_TIMESTAMP], false);
-	g_key_file_set_integer(priv->key_file, section, GtkTermConfigurationItems[CONF_ITEM_TERM_ROWS], 80);
-	g_key_file_set_integer(priv->key_file, section, GtkTermConfigurationItems[CONF_ITEM_TERM_COLS], 25);
-	g_key_file_set_integer(priv->key_file, section, GtkTermConfigurationItems[CONF_ITEM_TERM_SCROLLBACK], DEFAULT_SCROLLBACK);
-	g_key_file_set_boolean(priv->key_file, section, GtkTermConfigurationItems[CONF_ITEM_TERM_VISUAL_BELL], DEFAULT_VISUAL_BELL);
-	g_key_file_set_boolean(priv->key_file, section, GtkTermConfigurationItems[CONF_ITEM_TERM_ESC_CLEAR_SCREEN], false);
-	g_key_file_set_boolean(priv->key_file, section, GtkTermConfigurationItems[CONF_ITEM_TERM_DISABLE_SHORTCUTS], false);
-	g_key_file_set_boolean(priv->key_file, section, GtkTermConfigurationItems[CONF_ITEM_TERM_INDEX], false);
-	g_key_file_set_string(priv->key_file, section, GtkTermConfigurationItems[CONF_ITEM_TERM_VIEW_MODE], "ASCII");
-	g_key_file_set_integer(priv->key_file, section, GtkTermConfigurationItems[CONF_ITEM_TERM_HEX_CHARS], 16);	
-
-	g_key_file_set_double(priv->key_file, section, GtkTermConfigurationItems[CONF_ITEM_TERM_FOREGROUND_RED], 0.66);
-	g_key_file_set_double(priv->key_file, section, GtkTermConfigurationItems[CONF_ITEM_TERM_FOREGROUND_GREEN], 0.66);
-	g_key_file_set_double(priv->key_file, section, GtkTermConfigurationItems[CONF_ITEM_TERM_FOREGROUND_BLUE], 0.66);
-	g_key_file_set_double(priv->key_file, section, GtkTermConfigurationItems[CONF_ITEM_TERM_FOREGROUND_ALPHA], 1);
-
-	g_key_file_set_double(priv->key_file, section, GtkTermConfigurationItems[CONF_ITEM_TERM_BACKGROUND_RED], 0);
-	g_key_file_set_double(priv->key_file, section, GtkTermConfigurationItems[CONF_ITEM_TERM_BACKGROUND_GREEN], 0);
-	g_key_file_set_double(priv->key_file, section, GtkTermConfigurationItems[CONF_ITEM_TERM_BACKGROUND_BLUE], 0);
-	g_key_file_set_double(priv->key_file, section, GtkTermConfigurationItems[CONF_ITEM_TERM_BACKGROUND_ALPHA], 1);
-
-	g_key_file_set_string(priv->key_file, section, GtkTermConfigurationItems[CONF_ITEM_TERM_MACROS], "");
-}
-
-/**
- * @brief validate the configuration, given by the section.
- *
- * If not it creates and new default one and save it to disk.
- * When it finds an invalid config option it returns with an error
- * for which item the configuration check fails.
- *
- * @param self The configuration class.
- *
- * @param section The section we want to validate.
- *
- * @return The result of the operation
- *
- */
-GtkTermConfigurationState gtkterm_configuration_validate(GtkTermConfiguration *self, char *section) {
-	GtkTermConfigurationPrivate *priv = gtkterm_configuration_get_instance_private(self);
-	GtkTermConfigurationState rc = GTKTERM_CONFIGURATION_SUCCESS;
-	GError *error = NULL;
-	int value;
-	unsigned long lvalue;
-
-	lvalue = g_key_file_get_integer(priv->key_file, section, GtkTermConfigurationItems[CONF_ITEM_SERIAL_BAUDRATE], NULL);
-	switch (lvalue) {
-		case 300:
-		case 600:
-		case 1200:
-		case 2400:
-		case 4800:
-		case 9600:
-		case 19200:
-		case 38400:
-		case 57600:
-		case 115200:
-		case 230400:
-		case 460800:
-		case 576000:
-		case 921600:
-		case 1000000:
-		case 2000000:
-			break;
-
-		default:
-				error = g_error_new (g_quark_from_static_string ("GTKTERM_CONFIGURATION"),
-                             GTKTERM_CONFIGURATION_INVALID_BAUDRATE,
-                             _ ("Baudrate %ld may not be supported by all hardware"),
-							 lvalue
-                             );
-
-				rc =  GTKTERM_CONFIGURATION_INVALID_BAUDRATE;
-				goto validate_exit;
-	}
-
-	value = g_key_file_get_integer(priv->key_file, section, GtkTermConfigurationItems[CONF_ITEM_SERIAL_STOPBITS], NULL);
-	if (value != 1 && value != 2) {
-		
-		error = g_error_new (g_quark_from_static_string ("GTKTERM_CONFIGURATION"),
-                             GTKTERM_CONFIGURATION_INVALID_STOPBITS,
-                             _ ("Invalid number of stopbits: %d\nFalling back to default number of stopbits: %d"),
-							 value,
-							 DEFAULT_STOPBITS
-                             );
-
-		rc = GTKTERM_CONFIGURATION_INVALID_STOPBITS;
-
-		goto validate_exit;
-	}
-
-	value = g_key_file_get_integer(priv->key_file, section, GtkTermConfigurationItems[CONF_ITEM_SERIAL_BITS], NULL);
-	if (value < 5 || value > 8)	{
-		
-		error = g_error_new (g_quark_from_static_string ("GTKTERM_CONFIGURATION"),
-                             GTKTERM_CONFIGURATION_INVALID_BITS,
-                             _ ("Invalid number of bits: %d\nFalling back to default number of bits: %d"),
-							 value,
-							 DEFAULT_BITS
-                             );
-
-		rc = GTKTERM_CONFIGURATION_INVALID_BITS;
-
-		goto validate_exit;		
-	}
-
-	value = g_key_file_get_integer(priv->key_file, section, GtkTermConfigurationItems[CONF_ITEM_TERM_WAIT_DELAY], NULL);
-	if (value < 0 || value > 500) {
-
-		error = g_error_new (g_quark_from_static_string ("GTKTERM_CONFIGURATION"),
-                             GTKTERM_CONFIGURATION_INVALID_DELAY,
-                             _ ("Invalid delay: %d ms\nFalling back to default delay: %d ms"),
-							 value,
-							 DEFAULT_STOPBITS
-                             );
-
-		rc = GTKTERM_CONFIGURATION_INVALID_DELAY;
-
-		goto validate_exit;
-	}
-
-	if (g_key_file_get_string(priv->key_file, section, GtkTermConfigurationItems[CONF_ITEM_TERM_FONT], NULL) == NULL)
-		g_key_file_set_string(priv->key_file, section, GtkTermConfigurationItems[CONF_ITEM_TERM_FONT], DEFAULT_FONT);
-
-validate_exit:
-	return gtkterm_configuration_set_status (self, rc, error);
-}
-
-/**
- * @brief Set the config option in the keyfile.
- *
- * All option which are given from the CLI are stored into the keyfile with [section]
- * Options are not saved to disk.
- *
- * @param name The configoption we want to set.
- *
- * @param value The value for this option.
- *
- * @param data The section we want to get the config from.
- *
- * @param error Error (not used).
- *
- * @return The inversed (0 -> 1, 1 -> 0) result of the operation. Because of the handling of
- * 	 		the return value from GOptionEntry. GOptionEntry contuinues if callback returns 1.
- *
- */
-GtkTermConfigurationState on_set_config_options(const char *name, const char *value, gpointer data, GError **error) {
-
-	int item_counter = 0;
-	char *section = GTKTERM_APP(data)->section;
-	GtkTermConfigurationState rc = GTKTERM_CONFIGURATION_SUCCESS;
-	GtkTermConfiguration *self = GTKTERM_APP(data)->config;
-	GtkTermConfigurationPrivate *priv = gtkterm_configuration_get_instance_private(self);
-
-	/**
-	 * First load the keyfile, so the option overrides the stored value.
-	 * A newly created file is not an error.
-	 */
-	check_keyfile (self, section);
-	if (priv->key_file == NULL)
-		return TRUE;
-
-	/**
-	 * Check if we use the long or short option.
-	 * For the long option, the option start at position 3 (--option). So add 2.
-	 * For the short option the option start at positon 2 (-o) so add 1.
-	 */
-	name += strlen(name) > 2 ? 2 : 1;
-
-	/** Long options of gtk3 which are not named after their configuration key */
-	static const char *const aliases[][2] = {
-		{ "speed", "s" }, { "flow", "w" }, { "delay", "d" }, { "char", "r" },
-		{ "file", "f" }, { "echo", "e" }, { "L", "l" }, { "disable-port-lock", "l" },
-		{ "rts_time_before", "x" }, { "rts_time_after", "y" },
-	};
-
-	for (unsigned int i = 0; i < G_N_ELEMENTS (aliases); i++) {
-		if (!g_strcmp0 (name, aliases[i][0])) {
-			name = aliases[i][1];
-			break;
+G_DEFINE_TYPE (GtkTermConfiguration, gtkterm_configuration, G_TYPE_OBJECT)
+
+/** @brief Read true or false, also as written by GTKTerm 1.x */
+static gboolean parse_boolean (const char *text, int *value) {
+	static const char *const words[] = { "false", "true", "0", "1", "no", "yes", "off", "on" };
+
+	for (unsigned int i = 0; i < G_N_ELEMENTS (words); i++) {
+		if (g_ascii_strcasecmp (text, words[i]) == 0) {
+			*value = i % 2;
+			return TRUE;
 		}
 	}
 
-	/** Search index for the option we want to set */
-	while (item_counter < CONF_ITEM_LAST) {
-		if (!g_strcmp0(name, GtkTermConfigurationItems[item_counter]) ||
-			!g_strcmp0(name, GtkTermCLIShortOption[item_counter]))
-			break;
+	return FALSE;
+}
 
-		item_counter++;
-	}
+/** @brief Remove the quotes GTKTerm 1.x put around some values, free with g_free() */
+static char *unquote (const char *text) {
+	size_t length = strlen (text);
 
-	switch (item_counter) {
-		case CONF_ITEM_TERM_ECHO:
-		case CONF_ITEM_TERM_AUTO_LF:
-		case CONF_ITEM_TERM_AUTO_CR:		
-		case CONF_ITEM_SERIAL_DISABLE_PORT_LOCK:
-		case CONF_ITEM_SERIAL_AUTO_RECONNECT:
-			g_key_file_set_boolean(priv->key_file, section, GtkTermConfigurationItems[item_counter], value == NULL || !g_ascii_strcasecmp (value, "on"));		
-			break;
+	if (length >= 2 && (*text == '"' || *text == '\'') && text[length - 1] == *text)
+		return g_strndup (text + 1, length - 2);
 
-		case CONF_ITEM_SERIAL_PARITY:
-		case CONF_ITEM_SERIAL_FLOW_CONTROL:
-			g_key_file_set_string(priv->key_file, section, GtkTermConfigurationItems[item_counter], value);
-			break;
+	return g_strdup (text);
+}
 
-		case CONF_ITEM_TERM_WAIT_CHAR:
-			g_key_file_set_integer(priv->key_file, section, GtkTermConfigurationItems[item_counter], *value ? (unsigned char)*value : -1);
-			break;
+/**
+ * @brief Convert the text of a setting into its field.
+ *
+ * @param setting The setting.
+ *
+ * @param text Its text.
+ *
+ * @param config The port_config_t or term_config_t to write into.
+ *
+ * @return FALSE if the text is not valid, the field is then unchanged.
+ */
+static gboolean parse_setting (const Setting *setting, const char *text, void *config) {
+	void *field = G_STRUCT_MEMBER_P (config, setting->offset);
+	char *end;
+	gint64 number = g_ascii_strtoll (text, &end, 10);
+	gboolean is_number = end != text && *end == '\0';
+	int flag;
 
-		case CONF_ITEM_SERIAL_BAUDRATE:
-			g_key_file_set_integer(priv->key_file, section, GtkTermConfigurationItems[item_counter], atol(value));
-			break;
+	switch (setting->type) {
+		case STRING:
+			g_free (*(char **)field);
+			*(char **)field = unquote (text);
+			return TRUE;
 
-		case CONF_ITEM_SERIAL_BITS:
-		case CONF_ITEM_SERIAL_STOPBITS:
-		case CONF_ITEM_SERIAL_RS485_RTS_TIME_BEFORE_TX:
-		case CONF_ITEM_SERIAL_RS485_RTS_TIME_AFTER_TX:
-		case CONF_ITEM_TERM_WAIT_DELAY:
-		case CONF_ITEM_TERM_COLS:
-		case CONF_ITEM_TERM_ROWS:				
-			g_key_file_set_integer(priv->key_file, section, GtkTermConfigurationItems[item_counter], atoi(value));
-			break;
+		case FONT: {
+			g_autofree char *name = unquote (text);
 
-		case CONF_ITEM_TERM_RAW_FILENAME:
-		case CONF_ITEM_SERIAL_PORT:
-			/** Check for max path length. Exit if it is to long.
-			 * Note: Serial port is also a path to a device.
-			 */
-			if ((int)strlen(value) < PATH_MAX) {
-				g_key_file_set_string(priv->key_file, section, GtkTermConfigurationItems[item_counter], value);			
-			} else {
-				g_printf(_("Filename to long\n\n"));
-				*error = g_error_new (g_quark_from_static_string ("GTKTERM_CONFIGURATION"),
-                             GTKTERM_CONFIGURATION_FILNAME_TO_LONG,
-                             _ ("Filename to long (%d)"),
-							 (int)strlen(value)
-                             );				
+			g_clear_pointer ((PangoFontDescription **)field, pango_font_description_free);
+			*(PangoFontDescription **)field = pango_font_description_from_string (name);
+			return TRUE;
+		}
 
-				rc = GTKTERM_CONFIGURATION_FILNAME_TO_LONG;
+		case BOOLEAN:
+			if (!parse_boolean (text, &flag))
+				return FALSE;
+			*(bool *)field = flag;
+			return TRUE;
+
+		case NAMED:
+			for (int i = 0; setting->names[i] != NULL; i++) {
+				if (g_ascii_strcasecmp (text, setting->names[i]) == 0) {
+					*(int *)field = i;
+					return TRUE;
+				}
 			}
+			return FALSE;
 
-			break;
+		case COLOR: {
+			g_autofree char *point = g_strdelimit (g_strdup (text), ",", '.');
+			double value = g_ascii_strtod (point, &end);
+
+			if (end == point)
+				return FALSE;
+
+			/** Old files may hold integers from 0 to 255 */
+			if (strchr (point, '.') == NULL && value > 1)
+				value /= 255;
+			*(float *)field = CLAMP (value, 0, 1);
+			return TRUE;
+		}
 
 		default:
-			/** We should not get here. */
-			*error = g_error_new (g_quark_from_static_string ("GTKTERM_CONFIGURATION"),
-                            	GTKTERM_CONFIGURATION_UNKNOWN_OPTION,
-                             	_("Unknown option (%s)"),
-							 	name
-                             	);		
-			rc = GTKTERM_CONFIGURATION_UNKNOWN_OPTION;
-			break;
+			/** term_index is a number in memory but a boolean in the file */
+			if (!is_number && parse_boolean (text, &flag)) {
+				number = flag;
+				is_number = TRUE;
+			}
+			if (!is_number || number < setting->min || number > setting->max)
+				return FALSE;
+
+			if (setting->type == LONG)
+				*(long *)field = number;
+			else if (setting->type == CHARACTER)
+				*(char *)field = number;
+			else
+				*(int *)field = number;
+			return TRUE;
+	}
+}
+
+/** @brief The text to store for a setting, NULL if there is none. Free with g_free() */
+static char *format_setting (const Setting *setting, const void *config) {
+	const void *field = G_STRUCT_MEMBER_P (config, setting->offset);
+	char buffer[G_ASCII_DTOSTR_BUF_SIZE];
+
+	switch (setting->type) {
+		case STRING:
+			return g_strdup (*(char *const *)field);
+		case FONT:
+			return pango_font_description_to_string (*(PangoFontDescription *const *)field);
+		case BOOLEAN:
+			return g_strdup (*(const bool *)field ? "true" : "false");
+		case NAMED:
+			return g_strdup (setting->names[*(const int *)field]);
+		case COLOR:
+			/** A decimal point whatever the locale */
+			return g_strdup (g_ascii_formatd (buffer, sizeof buffer, "%.4f", *(const float *)field));
+		case LONG:
+			return g_strdup_printf ("%ld", *(const long *)field);
+		case CHARACTER:
+			return g_strdup_printf ("%d", *(const char *)field);
+		default:
+			if (setting->min == 0 && setting->max == 1)
+				return g_strdup (*(const int *)field ? "true" : "false");
+			return g_strdup_printf ("%d", *(const int *)field);
+	}
+}
+
+/** @brief The stored text of a setting, under its new or old name */
+static char *stored_text (GtkTermConfiguration *self, const char *section, const Setting *setting) {
+	char *text = g_key_file_get_string (self->key_file, section, setting->key, NULL);
+
+	if (text == NULL && setting->old_key != NULL)
+		text = g_key_file_get_string (self->key_file, section, setting->old_key, NULL);
+
+	return text;
+}
+
+/**
+ * @brief GTKTerm 1.x wrote one "macros" line per macro, GKeyFile keeps only one.
+ *
+ * @param contents The file as read.
+ *
+ * @return The file with the macro lines of each section joined, free with g_free().
+ */
+static char *join_macro_lines (const char *contents) {
+	g_auto (GStrv) lines = g_strsplit (contents, "\n", -1);
+	g_autoptr (GString) out = g_string_new (NULL);
+	g_autoptr (GString) macros = g_string_new (NULL);
+
+	for (int i = 0; lines[i] != NULL; i++) {
+		char *separator = strchr (lines[i], '=');
+		g_autofree char *key = separator != NULL ? g_strstrip (g_strndup (lines[i], separator - lines[i])) : NULL;
+
+		if (g_strcmp0 (key, "macros") == 0) {
+			g_autofree char *value = g_strstrip (g_strdup (separator + 1));
+
+			if (strstr (value, "::") != NULL && !g_str_has_suffix (value, ";")) {
+				/** A 1.x line: quoted maybe, and nothing escaped */
+				g_autofree char *entry = unquote (value);
+
+				for (const char *c = entry; *c != '\0'; c++) {
+					if (*c == '\\' || *c == ';')
+						g_string_append_c (macros, '\\');
+					g_string_append_c (macros, *c);
+				}
+				g_string_append_c (macros, ';');
+			} else {
+				g_string_append (macros, value);
+			}
+			continue;
+		}
+
+		/** Write the collected macros before the next section and at the end */
+		if (macros->len > 0 && (lines[i][0] == '[' || lines[i + 1] == NULL)) {
+			g_string_append_printf (out, "macros=%s\n", macros->str);
+			g_string_truncate (macros, 0);
+		}
+		g_string_append_printf (out, "%s\n", lines[i]);
 	}
 
-	if (rc == GTKTERM_CONFIGURATION_SUCCESS)
-		gtkterm_configuration_validate(GTKTERM_APP(data)->config, section);
+	if (macros->len > 0)
+		g_string_append_printf (out, "macros=%s\n", macros->str);
 
-	/** Set the dirty flag */
-	priv->config_is_dirty = true;
+	return g_string_free (g_steal_pointer (&out), FALSE);
+}
 
-	return (gtkterm_configuration_set_status(self, rc, *error) == GTKTERM_CONFIGURATION_SUCCESS);
+/** @brief Write the file, unless reading it failed */
+static gboolean write_file (GtkTermConfiguration *self, GError **error) {
+	if (self->unreadable) {
+		g_set_error (error, G_IO_ERROR, G_IO_ERROR_FAILED,
+					 _("%s could not be read and is left as it is"), self->path);
+		return FALSE;
+	}
+
+	g_mkdir_with_parents (g_get_user_config_dir (), 0700);
+
+	return g_key_file_save_to_file (self->key_file, self->path, error);
 }
 
 /**
- * @brief Convert the colors RGB to internal color scheme
+ * @brief Read the configuration file, creating it if there is none.
  *
- * @param color The composed color
- *
- * @param R The red component
- *
- * @param G The green component
- *
- * @param B The blue component
- *
- * @param A Alpha
- *
- */
-//! Convert the colors RGB to internal color scheme
-static void set_color(GdkRGBA *color, float R, float G, float B, float A)
-{
-	color->red = R;
-	color->green = G;
-	color->blue = B;
-	color->alpha = A;
-}
-
-// int load_configuration_from_file(char *section)
-// {
-
-// 	//! First initialize with a default structure.
-// 	//! Not really needed but good practice.
-// 	hard_default_configuration();
-
-// 	/// Convert the stringlist to macros. Existing shortcuts will be delete from convert_string_to_macros
-// 	macrostring = g_key_file_get_string_list (config_object, section, GtkTermConfigurationItems[CONF_ITEM_MACROS], &nr_of_strings, NULL);
-// 	convert_string_to_macros (macrostring, nr_of_strings);
-// 	g_strfreev(macrostring);
-
-// 	return 0;
-// }
-
-/**
- * @brief  Sets the status and error of the last operation.
- *
- * @param self The configuration for which the get the status for.
- *
- * @param status The status to be set.
- * 
- * @param error The error message (can be NULL)
- *
- * @return  The latest status.
- *
- */
-GtkTermConfigurationState gtkterm_configuration_set_status (GtkTermConfiguration *self, GtkTermConfigurationState status, GError *error) {
-    GtkTermConfigurationPrivate *priv = gtkterm_configuration_get_instance_private (self);
-
-	priv->config_status = status;
-
-	/** If there is a previous error, clear it */
-	if (priv->config_error != NULL)
-		g_error_free (priv->config_error);
-	
-	priv->config_error = error;	
-
-	return status;
-}
-
-/**
- * @brief  Return the latest status condiation for the file operation.
- *
- * @param self The configuration for which the get the status for.
- *
- * @return  The latest status.
- *
- */
-GtkTermConfigurationState gtkterm_configuration_get_status (GtkTermConfiguration *self) {
-    GtkTermConfigurationPrivate *priv = gtkterm_configuration_get_instance_private (self);
-
-	return (priv->config_status);
-}
-
-/**
- * @brief  Return the latest error for the file operation.
- *
- * @param self The configuration for which the get the status for.
- *
- * @return  The latest error.
- *
- */
-GError *gtkterm_configuration_get_error (GtkTermConfiguration *self) {
-    GtkTermConfigurationPrivate *priv = gtkterm_configuration_get_instance_private (self);
-
-	return (priv->config_error);
-}
-/**
- * @brief The names of all stored configurations.
+ * Does nothing if the file is open already.
  *
  * @param self The configuration.
  *
- * @return A NULL terminated array, free with g_strfreev().
+ * @return A message for the user, free with g_free(), or NULL.
+ */
+char *gtkterm_configuration_open (GtkTermConfiguration *self) {
+	g_autofree char *old_path = g_build_filename (g_get_home_dir (), CONFIGURATION_FILENAME, NULL);
+	g_autofree char *contents = NULL;
+	g_autoptr (GError) error = NULL;
+
+	if (self->key_file != NULL)
+		return g_strdup (self->message);
+
+	self->key_file = g_key_file_new ();
+	self->path = g_build_filename (g_get_user_config_dir (), CONFIGURATION_FILENAME, NULL);
+
+	if (!g_file_test (self->path, G_FILE_TEST_EXISTS) && g_file_test (old_path, G_FILE_TEST_EXISTS))
+		g_rename (old_path, self->path);
+
+	if (!g_file_test (self->path, G_FILE_TEST_EXISTS)) {
+		g_autofree port_config_t *port = g_new0 (port_config_t, 1);
+		g_autofree term_config_t *term = g_new0 (term_config_t, 1);
+
+		gtkterm_configuration_load (self, DEFAULT_SECTION, port, term);
+		gboolean saved = gtkterm_configuration_save (self, DEFAULT_SECTION, port, term, &error);
+		g_free (port->port);
+		pango_font_description_free (term->font);
+
+		self->message = g_strdup (saved ? _("Configuration file with [default] configuration has been created and saved")
+										: error->message);
+	} else {
+		if (g_file_get_contents (self->path, &contents, NULL, &error)) {
+			g_autofree char *joined = join_macro_lines (contents);
+
+			g_key_file_load_from_data (self->key_file, joined, -1, G_KEY_FILE_KEEP_COMMENTS, &error);
+		}
+
+		if (error != NULL) {
+			self->unreadable = TRUE;
+			self->message = g_strdup_printf (_("Failed to load configuration file: %s\n%s"), self->path, error->message);
+			g_warning ("%s", self->message);
+		}
+	}
+
+	return g_strdup (self->message);
+}
+
+/**
+ * @brief Fill both structures from a configuration.
+ *
+ * Settings which are missing or invalid get their default, so this works also
+ * for an unknown section.
+ *
+ * @param self The configuration.
+ *
+ * @param section Name of the configuration.
+ *
+ * @param port Zeroed or previously loaded port settings.
+ *
+ * @param term Zeroed or previously loaded terminal settings.
+ */
+void gtkterm_configuration_load (GtkTermConfiguration *self, const char *section,
+								 port_config_t *port, term_config_t *term) {
+	g_free (gtkterm_configuration_open (self));
+
+	for (unsigned int i = 0; i < G_N_ELEMENTS (settings); i++) {
+		const Setting *setting = &settings[i];
+		void *config = setting->is_port ? (void *)port : (void *)term;
+		g_autofree char *text = stored_text (self, section, setting);
+
+		if (text != NULL && parse_setting (setting, text, config))
+			continue;
+
+		if (setting->fallback != NULL)
+			parse_setting (setting, setting->fallback, config);
+		else
+			g_clear_pointer ((char **)G_STRUCT_MEMBER_P (config, setting->offset), g_free);
+	}
+}
+
+/**
+ * @brief Save the settings and the active macros as a configuration.
+ *
+ * @param self The configuration.
+ *
+ * @param section Name of the configuration.
+ *
+ * @param port The port settings.
+ *
+ * @param term The terminal settings.
+ *
+ * @param error Return location, or NULL.
+ *
+ * @return FALSE if the file cannot be written.
+ */
+gboolean gtkterm_configuration_save (GtkTermConfiguration *self, const char *section,
+									 const port_config_t *port, const term_config_t *term, GError **error) {
+	g_free (gtkterm_configuration_open (self));
+
+	for (unsigned int i = 0; i < G_N_ELEMENTS (settings); i++) {
+		const Setting *setting = &settings[i];
+		g_autofree char *text = format_setting (setting, setting->is_port ? (const void *)port : (const void *)term);
+
+		if (text != NULL)
+			g_key_file_set_string (self->key_file, section, setting->key, text);
+	}
+
+	gtkterm_macros_store (self->key_file, section);
+
+	return write_file (self, error);
+}
+
+/**
+ * @brief Change one setting in memory, as given on the command line.
+ *
+ * @param self The configuration.
+ *
+ * @param section Name of the configuration.
+ *
+ * @param name The option: "-x", or "--" and the key or a GTKTerm 1.x name.
+ *
+ * @param value Its value, NULL for a switch.
+ */
+void gtkterm_configuration_set (GtkTermConfiguration *self, const char *section,
+								const char *name, const char *value) {
+	const char *key = name + strspn (name, "-");
+	char option = key[1] == '\0' ? key[0] : 0;
+
+	/** -L is the switch, -l takes on or off */
+	if (option == 'L')
+		option = 'l';
+
+	for (unsigned int i = 0; i < G_N_ELEMENTS (aliases); i++) {
+		if (strcmp (key, aliases[i].name) == 0)
+			option = aliases[i].option;
+	}
+
+	g_free (gtkterm_configuration_open (self));
+
+	for (unsigned int i = 0; i < G_N_ELEMENTS (settings); i++) {
+		const Setting *setting = &settings[i];
+
+		if (strcmp (key, setting->key) != 0 && (option == 0 || option != setting->option))
+			continue;
+
+		g_autofree char *character = NULL;
+
+		if (value == NULL)
+			value = "true";
+		else if (setting->type == CHARACTER)
+			value = character = g_strdup_printf ("%d", *value != '\0' ? (unsigned char)*value : DEFAULT_CHAR);
+
+		g_key_file_set_string (self->key_file, section, setting->key, value);
+		return;
+	}
+}
+
+/**
+ * @brief Print a configuration on the console.
+ *
+ * @param self The configuration.
+ *
+ * @param section Name of the configuration.
+ */
+void gtkterm_configuration_print (GtkTermConfiguration *self, const char *section) {
+	g_autofree port_config_t *port = g_new0 (port_config_t, 1);
+	g_autofree term_config_t *term = g_new0 (term_config_t, 1);
+
+	if (!gtkterm_configuration_has_section (self, section))
+		g_printf (_("No [%s] section in configuration file, these are the defaults.\n"), section);
+
+	gtkterm_configuration_load (self, section, port, term);
+	g_printf (_("Configuration [%s]\n\n"), section);
+
+	for (unsigned int i = 0; i < G_N_ELEMENTS (settings); i++) {
+		const Setting *setting = &settings[i];
+		g_autofree char *text = format_setting (setting, setting->is_port ? (void *)port : (void *)term);
+
+		g_printf ("%-24s : %s\n", setting->key, text != NULL ? text : "-");
+	}
+
+	gtkterm_configuration_load_macros (self, section);
+	g_printf (_("\nMacros:\n"));
+	for (int i = 0; i < macro_count (); i++)
+		g_printf ("[%2d] %-8s  %s\n", i, macros[i].shortcut, macros[i].action);
+
+	g_free (port->port);
+	g_free (term->default_file);
+	pango_font_description_free (term->font);
+}
+
+/**
+ * @brief Names of the stored configurations.
+ *
+ * @param self The configuration.
+ *
+ * @return The names, free with g_strfreev().
  */
 char **gtkterm_configuration_get_sections (GtkTermConfiguration *self) {
-	GtkTermConfigurationPrivate *priv = gtkterm_configuration_get_instance_private (self);
+	g_free (gtkterm_configuration_open (self));
 
-	check_keyfile (self, DEFAULT_SECTION);
-
-	return g_key_file_get_groups (priv->key_file, NULL);
+	return g_key_file_get_groups (self->key_file, NULL);
 }
 
 /**
@@ -1382,55 +547,33 @@ char **gtkterm_configuration_get_sections (GtkTermConfiguration *self) {
  * @return TRUE if it exists.
  */
 gboolean gtkterm_configuration_has_section (GtkTermConfiguration *self, const char *section) {
-	GtkTermConfigurationPrivate *priv = gtkterm_configuration_get_instance_private (self);
+	g_free (gtkterm_configuration_open (self));
 
-	return priv->key_file != NULL && g_key_file_has_group (priv->key_file, section);
+	return g_key_file_has_group (self->key_file, section);
 }
 
 /**
  * @brief Remove a configuration and write the file.
  *
- * @return FALSE if the section does not exist or the file cannot be written.
- *
  * @param self The configuration.
  *
  * @param section Name of the configuration.
+ *
+ * @param error Return location, or NULL.
+ *
+ * @return FALSE if it does not exist or the file cannot be written.
  */
-gboolean gtkterm_configuration_delete_section (GtkTermConfiguration *self, const char *section) {
-	GtkTermConfigurationPrivate *priv = gtkterm_configuration_get_instance_private (self);
+gboolean gtkterm_configuration_delete_section (GtkTermConfiguration *self, const char *section, GError **error) {
+	g_free (gtkterm_configuration_open (self));
 
-	if (!gtkterm_configuration_has_section (self, section) ||
-		!g_key_file_remove_group (priv->key_file, section, NULL))
+	if (!g_key_file_remove_group (self->key_file, section, error))
 		return FALSE;
 
-	return gtkterm_configuration_save_keyfile (self, NULL) == GTKTERM_CONFIGURATION_FILE_SAVED;
-}
+	/** [default] is reset rather than removed, missing settings have their defaults */
+	if (strcmp (section, DEFAULT_SECTION) == 0)
+		g_key_file_set_string (self->key_file, section, "port", DEFAULT_PORT);
 
-/**
- * @brief Store the active settings as a configuration and write the file.
- *
- * @param self The configuration.
- *
- * @param section Name of the configuration.
- *
- * @param port_conf The port settings.
- *
- * @param term_conf The terminal settings.
- *
- * @return FALSE if the file cannot be written.
- */
-gboolean gtkterm_configuration_save_section (GtkTermConfiguration *self, const char *section,
-											 port_config_t *port_conf, term_config_t *term_conf) {
-	GtkTermConfigurationPrivate *priv = gtkterm_configuration_get_instance_private (self);
-	GKeyFile *key_file = priv->key_file;
-
-	gtkterm_configuration_copy_section (self, (gpointer)section, port_conf, term_conf, NULL);
-
-	g_key_file_set_integer (key_file, section, GtkTermConfigurationItems[CONF_ITEM_TERM_WINDOW_WIDTH], term_conf->window_width);
-	g_key_file_set_integer (key_file, section, GtkTermConfigurationItems[CONF_ITEM_TERM_WINDOW_HEIGHT], term_conf->window_height);
-	gtkterm_macros_store (key_file, section);
-
-	return gtkterm_configuration_save_keyfile (self, NULL) == GTKTERM_CONFIGURATION_FILE_SAVED;
+	return write_file (self, error);
 }
 
 /**
@@ -1441,8 +584,35 @@ gboolean gtkterm_configuration_save_section (GtkTermConfiguration *self, const c
  * @param section Name of the configuration.
  */
 void gtkterm_configuration_load_macros (GtkTermConfiguration *self, const char *section) {
-	GtkTermConfigurationPrivate *priv = gtkterm_configuration_get_instance_private (self);
+	g_free (gtkterm_configuration_open (self));
+	gtkterm_macros_load (self->key_file, section);
+}
 
-	if (priv->key_file != NULL)
-		gtkterm_macros_load (priv->key_file, section);
+/** @brief Free the contents of the file */
+static void gtkterm_configuration_finalize (GObject *object) {
+	GtkTermConfiguration *self = GTKTERM_CONFIGURATION (object);
+
+	g_clear_pointer (&self->key_file, g_key_file_unref);
+	g_free (self->path);
+	g_free (self->message);
+
+	G_OBJECT_CLASS (gtkterm_configuration_parent_class)->finalize (object);
+}
+
+/** @brief Initializing the configuration class */
+static void gtkterm_configuration_class_init (GtkTermConfigurationClass *class) {
+	G_OBJECT_CLASS (class)->finalize = gtkterm_configuration_finalize;
+}
+
+/** @brief The file is opened on first use */
+static void gtkterm_configuration_init (GtkTermConfiguration *self G_GNUC_UNUSED) {
+}
+
+/**
+ * @brief Create a configuration object.
+ *
+ * @return The object.
+ */
+GtkTermConfiguration *gtkterm_configuration_new (void) {
+	return g_object_new (GTKTERM_TYPE_CONFIGURATION, NULL);
 }

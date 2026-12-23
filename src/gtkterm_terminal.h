@@ -50,7 +50,7 @@ typedef enum  {
  * @brief The typedef for the terminal configuration.
  *
  */
-typedef struct {
+typedef struct term_config {
 	
 	bool block_cursor;					/**< Show a block shape cursor	*/
 	bool show_cursor;					/**< Show cursor in window. \todo This is not possible, so remove? */
