@@ -66,13 +66,13 @@ unsigned int gtkterm_set_port_baudrate(unsigned int baud, int port_fd)
 
 #elif defined(HAVE_LINUX_TERMIOS2)
 
-/* <asm/termbits.h> supplies struct termios2, BOTHER, CBAUD and CIBAUD, and
- * <sys/ioctl.h> supplies ioctl() and the TCGETS2/TCSETS2 numbers. The kernel
- * header must come first: those numbers depend on struct termios2 on some
- * architectures. <linux/termios.h> and glibc's <termios.h> cannot be used here,
- * as both redefine types from the other headers. */
-#include <asm/termbits.h>
-#include <sys/ioctl.h>
+/* <linux/termios.h> supplies struct termios2, BOTHER, CBAUD, CIBAUD and the
+ * TCGETS2/TCSETS2 numbers. <sys/ioctl.h> and glibc's <termios.h> cannot be
+ * used with it, as they redefine some of its types on some architectures, so
+ * ioctl() is declared here. */
+#include <linux/termios.h>
+
+extern int ioctl(int fd, unsigned long request, ...);
 
 #define NO_TERMIOS
 #include "gtkterm_baud.h"
