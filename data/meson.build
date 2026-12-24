@@ -47,11 +47,6 @@ if desktop_file_validate.found()
 	)
 endif
 
-schemas_dir = get_option('prefix') / get_option('datadir') / 'glib-2.0' / 'schemas'
-settings_schemas = [ 'com.github.jeija.gtkterm.gschema.xml' ]
-
-install_data(settings_schemas, install_dir: schemas_dir)
-
 # Icon
 install_data('gtkterm_256x256.png',
 	install_dir: join_paths(datadir, 'icons', 'hicolor', '256x256', 'apps'),

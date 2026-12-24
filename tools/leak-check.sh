@@ -129,10 +129,6 @@ XVFB_PID=$!
 
 export DISPLAY="$DISPLAY_NUM"
 
-# The build tree has no installed settings schema
-SCHEMA_DIR=$(mktemp -d)
-glib-compile-schemas --targetdir="$SCHEMA_DIR" "$ROOT_DIR/data"
-export GSETTINGS_SCHEMA_DIR="$SCHEMA_DIR"
 export G_DEBUG=gc-friendly
 export G_SLICE=always-malloc
 export GIO_USE_VFS=local

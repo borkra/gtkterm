@@ -85,31 +85,34 @@
             <property name="spacing">6</property>
             <property name="margin_top">6</property>
             <property name="margin_bottom">6</property>            
+            <property name="margin_start">6</property>
             <property name="margin_end">20</property>                               
             <child>
               <object class="GtkBox" id="status_config">
+                <property name="spacing">18</property>
                 <property name="valign">center</property>
                 <property name="hexpand">1</property>                
               <child>
                 <object class="GtkLabel" id="status_config_0">
                   <property name="halign">start</property>
-                  <property name="width-chars">25</property>
+                  <property name="ellipsize">end</property>
                 </object>
               </child>
               <child>
                 <object class="GtkLabel" id="status_config_1">
                   <property name="halign">start</property>
-                  <property name="width-chars">25</property>
+                  <property name="ellipsize">end</property>
                 </object>
               </child>
               <child>
                 <object class="GtkLabel" id="status_config_2">
                   <property name="halign">start</property>
-                  <property name="width-chars">25</property>
+                  <property name="ellipsize">end</property>
                 </object>
               </child>
               <child>
                 <object class="GtkLabel" id="status_message">
+                  <property name="ellipsize">end</property>
                 </object>
               </child>
               </object>

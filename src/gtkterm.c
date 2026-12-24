@@ -166,10 +166,6 @@ static void gtkterm_activate (GApplication *app) {
  * 
  */
 static void gtkterm_init (GtkTerm *app) {
-  GSettings *settings;
-
-  settings = g_settings_new ("com.github.jeija.gtkterm");
-
   /** Set an action group for the app entries. */
   app->action_group =  G_ACTION_GROUP (g_simple_action_group_new ()); 
 
@@ -183,8 +179,6 @@ static void gtkterm_init (GtkTerm *app) {
   app->section = g_strdup (DEFAULT_SECTION);
 
   gtkterm_add_cmdline_options (app); 
-
-  g_object_unref (settings);
 }
 
 /**

@@ -72,10 +72,6 @@ struct _GtkTermWindow {
   GtkWidget *status_serial_signal[SERIAL_SIGNALS];	/**< Status bar: the signal lines */
   GtkWidget *status_message;	/**< Status bar: temporary message */
 
-  int width;                            /**< Window width                           */
-  int height;                           /**< Window height                          */
-  bool maximized;                       /**< Window minimized?                      */
-  bool fullscreen;                      /**< Window maximized?                      */
 } ;
 
 G_DEFINE_TYPE (GtkTermWindow, gtkterm_window, GTK_TYPE_APPLICATION_WINDOW)
@@ -211,11 +207,13 @@ static void on_selection_changed (VteTerminal *terminal, GtkTermWindow *window) 
 }
 
 /**
- * @brief Apply the parts of a configuration which belong to the window
+ * @brief Give the window the size stored in the configuration.
+ *
+ * Only used at startup. Without a stored size the one of the .ui file stays.
  *
  * @param window The main window.
  */
-static void apply_window_config (GtkTermWindow *window) {
+static void apply_window_size (GtkTermWindow *window) {
   term_config_t *conf = gtkterm_terminal_get_config (window->terminal_window);
 
   if (conf->window_width > 0 && conf->window_height > 0) {
@@ -232,6 +230,15 @@ static void apply_window_config (GtkTermWindow *window) {
     }
     gtk_window_set_default_size (GTK_WINDOW (window), width, height);
   }
+}
+
+/**
+ * @brief Apply the parts of a configuration which belong to the window
+ *
+ * @param window The main window.
+ */
+static void apply_window_config (GtkTermWindow *window) {
+  term_config_t *conf = gtkterm_terminal_get_config (window->terminal_window);
 
   gtkterm_actions_set_accels (gtk_window_get_application (GTK_WINDOW (window)), !conf->disable_shortcuts);
   gtkterm_actions_update (window);
@@ -259,6 +266,7 @@ void create_window (GApplication *app, GtkTermWindow *window) {
 
   g_signal_connect (window->terminal_window, "selection-changed", G_CALLBACK (on_selection_changed), window);
 
+  apply_window_size (window);
   apply_window_config (window);
   gtk_widget_grab_focus (GTK_WIDGET (window->terminal_window));
 }
@@ -514,39 +522,6 @@ static void clicked_cb (GtkWidget *widget G_GNUC_UNUSED, GtkTermWindow *window) 
 }
 
 /**
- * @brief Stores the setting of the window in the Gnome Settings.
- * 
- * @param window The window we store the settings for.
- * 
- */
-static void gtkterm_window_store_state (GtkTermWindow *window) {
-
-  GSettings *settings;
-
-  settings = g_settings_new ("com.github.jeija.gtkterm");
-  g_settings_set (settings, "window-size", "(ii)", window->width, window->height);
-  g_settings_set_boolean (settings, "maximized", window->maximized);
-  g_settings_set_boolean (settings, "fullscreen", window->fullscreen);
-  g_object_unref (settings);
-}
-
-/**
- * @brief Loads the setting of the window from the Gnome Settings.
- * 
- * @param window The window we load the settings for.
- * 
- */
-static void gtkterm_window_load_state (GtkTermWindow *window) {
-  GSettings *settings;
-
-  settings = g_settings_new ("com.github.jeija.gtkterm");
-  g_settings_get (settings, "window-size", "(ii)", &window->width, &window->height);
-  window->maximized = g_settings_get_boolean (settings, "maximized");
-  window->fullscreen = g_settings_get_boolean (settings, "fullscreen");
-  g_object_unref (settings);
-}
-
-/**
  * @brief Initialize the window with the actions, tools etc.
  * 
  * @param window The window we are initializing.
@@ -554,11 +529,6 @@ static void gtkterm_window_load_state (GtkTermWindow *window) {
  */
 static void gtkterm_window_init (GtkTermWindow *window) {
   
-  window->width = -1;
-  window->height = -1;
-  window->maximized = FALSE;
-  window->fullscreen = FALSE;
-
   gtk_widget_init_template (GTK_WIDGET (window));
 
   gtkterm_actions_add (window);
@@ -581,12 +551,6 @@ static void gtkterm_window_init (GtkTermWindow *window) {
 static void gtkterm_window_constructed (GObject *object) {
   GtkTermWindow *window = (GtkTermWindow *)object;
 
-  gtkterm_window_load_state (window);
-
-  /** Without a stored size keep the default one of the .ui file */
-  if (window->width > 0 && window->height > 0)
-    gtk_window_set_default_size (GTK_WINDOW (window), window->width, window->height);
-
   /** 
    * Create a new terminal window and send section and keyfile as parameter
    * GTKTERM_TERMINAL then can load the right section.
@@ -600,86 +564,7 @@ static void gtkterm_window_constructed (GObject *object) {
   g_signal_connect (window, "terminal-changed", G_CALLBACK(gtkterm_window_update_statusbar), NULL);	
   g_signal_connect (window, "serial-signals-changed", G_CALLBACK(gtkterm_window_set_signals), NULL);	   
 
-  if (window->maximized)
-    gtk_window_maximize (GTK_WINDOW (window));
-
-  if (window->fullscreen)
-    gtk_window_fullscreen (GTK_WINDOW (window));
-
   G_OBJECT_CLASS (gtkterm_window_parent_class)->constructed (object);
-}
-
-/**
- * @brief Assigns size an position to the widget.
- * 
- * @param widget The widget.
- * 
- * @param width The width of the widget.
- *  
- * @param height The height of the widget.
- * 
- * @param baseline  The baseline for this widget.
- * 
- */
-static void gtkterm_window_size_allocate (GtkWidget *widget,
-                                       int width,
-                                       int height,
-                                       int baseline) {
-                                        
-  GtkTermWindow *window = (GtkTermWindow *)widget; 
-
-  GTK_WIDGET_CLASS (gtkterm_window_parent_class)->size_allocate (widget,
-                                                                  width,
-                                                                  height,
-                                                                  baseline);
-
-  if (!window->maximized && !window->fullscreen)
-    gtk_window_get_default_size (GTK_WINDOW (window), &window->width, &window->height);
-}
-
-/**
- * @brief Called when the surface state is changed (min/max).
- * 
- * @param widget The widget.
- * 
- */
-static void surface_state_changed (GtkWidget *widget) {
-  GtkTermWindow *window = (GtkTermWindow *)widget;
-  GdkToplevelState new_state;
-
-  new_state = gdk_toplevel_get_state (GDK_TOPLEVEL (gtk_native_get_surface (GTK_NATIVE (widget))));
-  window->maximized = (new_state & GDK_TOPLEVEL_STATE_MAXIMIZED) != 0;
-  window->fullscreen = (new_state & GDK_TOPLEVEL_STATE_FULLSCREEN) != 0;
-}
-
-/**
- * @brief Windows realize.
- * 
- * Operations to finish realizing the widget.
- * 
- * @param widget The widget.
- * 
- */
-static void gtkterm_window_realize (GtkWidget *widget) {
-  GTK_WIDGET_CLASS (gtkterm_window_parent_class)->realize (widget);
-
-  g_signal_connect_swapped (gtk_native_get_surface (GTK_NATIVE (widget)), "notify::state",
-                            G_CALLBACK (surface_state_changed), widget);
-}
-
-/**
- * @brief Windows unrealize.
- * 
- * Operations when removing the widget.
- * 
- * @param widget The widget.
- * 
- */
-static void gtkterm_window_unrealize (GtkWidget *widget) {
-  g_signal_handlers_disconnect_by_func (gtk_native_get_surface (GTK_NATIVE (widget)),
-                                        surface_state_changed, widget);
-
-  GTK_WIDGET_CLASS (gtkterm_window_parent_class)->unrealize (widget);
 }
 
 /**
@@ -693,7 +578,6 @@ static void gtkterm_window_unrealize (GtkWidget *widget) {
 static void gtkterm_window_dispose (GObject *object) {
   GtkTermWindow *window = (GtkTermWindow *)object;
 
-  gtkterm_window_store_state (window);
   g_clear_handle_id (&window->status_source, g_source_remove);
   g_clear_object (&window->search_bar);
 
@@ -715,9 +599,6 @@ static void gtkterm_window_class_init (GtkTermWindowClass *class) {
   object_class->constructed = gtkterm_window_constructed;
   object_class->dispose = gtkterm_window_dispose;
 
-  widget_class->size_allocate = gtkterm_window_size_allocate;
-  widget_class->realize = gtkterm_window_realize;
-  widget_class->unrealize = gtkterm_window_unrealize;
 
   gtkterm_signals[SIGNAL_GTKTERM_TERMINAL_CHANGED] = g_signal_new ("terminal-changed",
                                             GTKTERM_TYPE_GTKTERM_WINDOW,
