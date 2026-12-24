@@ -269,6 +269,9 @@ gboolean Config_port(gboolean show_errors)
 	tcgetattr(serial_port_fd, &termios_p);
 	memcpy(&termios_save, &termios_p, sizeof(struct termios));
 
+	/* Drop what the port had before, the settings below are only added */
+	termios_p.c_cflag &= ~(CSIZE | PARENB | PARODD | CSTOPB | CRTSCTS | CLOCAL);
+
 	switch(config.bits)
 	{
 	case 5:
