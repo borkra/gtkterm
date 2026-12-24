@@ -18,6 +18,7 @@
 #include "gtkterm_window.h"
 
 void gtkterm_file_transfer_send (GtkTermWindow *, gboolean);
+void gtkterm_file_transfer_cancel (GtkTermWindow *);
 void gtkterm_file_transfer_save (GtkTermWindow *, gboolean);
 void gtkterm_file_transfer_log (GtkTermWindow *);
 

@@ -31,6 +31,8 @@ void create_window (GApplication *, GtkTermWindow *);
 void gtkterm_show_infobar (GtkTermWindow *, const char *, int);
 void gtkterm_window_show_status (GtkTermWindow *, const char *);
 void gtkterm_window_show_about (GtkTermWindow *);
+void gtkterm_window_show_transfer (GtkTermWindow *, gboolean);
+void gtkterm_window_set_transfer_progress (GtkTermWindow *, double);
 void gtkterm_window_show_hex_entry (GtkTermWindow *, gboolean);
 void gtkterm_window_toggle_search (GtkTermWindow *);
 void gtkterm_window_load_section (GtkTermWindow *, const char *);

@@ -18,6 +18,7 @@
 #include "gtkterm_window.h"
 
 void gtkterm_actions_add (GtkTermWindow *);
+void gtkterm_actions_set_sending (GtkTermWindow *, gboolean);
 void gtkterm_actions_update (GtkTermWindow *);
 void gtkterm_actions_set_accels (GtkApplication *, gboolean);
 

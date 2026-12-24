@@ -31,6 +31,7 @@
 #include "gtkterm_actions.h"
 #include "gtkterm_search_bar.h"
 #include "gtkterm_hex_entry.h"
+#include "gtkterm_file_transfer.h"
 #include "macros.h"
 
 #define SERIAL_SIGNALS    6
@@ -52,6 +53,8 @@ struct _GtkTermWindow {
   GtkWidget *search_bar;                /**< Searchbar                              */
   GtkBox *search_box;                   /**< Place of the search bar                */
   GtkBox *hex_box;                      /**< Place of the hexadecimal entry         */
+  GtkWidget *transfer_box;              /**< Progress of a file being sent          */
+  GtkProgressBar *transfer_progress;    /**< How much of the file is sent           */
   GtkWidget *hex_entry;                 /**< Hexadecimal send line                  */
   unsigned int status_source;           /**< Removes the temporary status message   */
   GActionGroup *action_group;           /**< Window action group                    */
@@ -276,6 +279,33 @@ GtkTermTerminal *gtkterm_window_get_terminal (GtkTermWindow *window) {
  */
 void gtkterm_window_toggle_search (GtkTermWindow *window) {
   gtkterm_search_bar_toggle (window->search_bar);
+}
+
+/**
+ * @brief Show or hide the progress of a file being sent.
+ *
+ * While it is shown the things which would disturb the transfer are disabled.
+ *
+ * @param window The main window.
+ *
+ * @param sending TRUE while a file is being sent.
+ */
+void gtkterm_window_show_transfer (GtkTermWindow *window, gboolean sending) {
+  gtk_progress_bar_set_fraction (window->transfer_progress, 0);
+  gtk_widget_set_visible (window->transfer_box, sending);
+  gtk_widget_set_sensitive (window->hex_entry, !sending);
+  gtkterm_actions_set_sending (window, sending);
+}
+
+/**
+ * @brief Show how much of the file is sent.
+ *
+ * @param window The main window.
+ *
+ * @param fraction Part of the file which is sent, 0 to 1.
+ */
+void gtkterm_window_set_transfer_progress (GtkTermWindow *window, double fraction) {
+  gtk_progress_bar_set_fraction (window->transfer_progress, fraction);
 }
 
 /**
@@ -565,6 +595,7 @@ static void gtkterm_window_constructed (GObject *object) {
 static void gtkterm_window_dispose (GObject *object) {
   GtkTermWindow *window = (GtkTermWindow *)object;
 
+  gtkterm_file_transfer_cancel (window);
   g_clear_handle_id (&window->status_source, g_source_remove);
   g_clear_object (&window->search_bar);
 
@@ -644,6 +675,8 @@ static void gtkterm_window_class_init (GtkTermWindowClass *class) {
   gtk_widget_class_bind_template_child (widget_class, GtkTermWindow, status_config);
   gtk_widget_class_bind_template_child (widget_class, GtkTermWindow, search_box);
   gtk_widget_class_bind_template_child (widget_class, GtkTermWindow, hex_box);
+  gtk_widget_class_bind_template_child (widget_class, GtkTermWindow, transfer_box);
+  gtk_widget_class_bind_template_child (widget_class, GtkTermWindow, transfer_progress);
 
   gtk_widget_class_bind_template_callback (widget_class, clicked_cb);
 }

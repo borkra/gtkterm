@@ -33,8 +33,6 @@ static char *last_file = NULL;
 typedef struct {
 	GtkTermWindow *window;			/**< The window which started it			*/
 	gboolean text;					/**< Script resp. ASCII instead of binary	*/
-	GtkWindow *progress_window;		/**< Progress of a transfer					*/
-	GtkProgressBar *progress;	/**< Progress of the transfer */
 	GtkTermTxQueue *queue;	/**< Queue which sends the file */
 
 } GtkTermFileJob;
@@ -169,23 +167,24 @@ static void show_file_error (GtkTermWindow *window, const char *filename) {
  */
 static void on_progress (GtkTermTxQueue *queue G_GNUC_UNUSED, gint64 written, gint64 total, GtkTermFileJob *job) {
 	if (total > 0)
-		gtk_progress_bar_set_fraction (job->progress, (double)written / total);
+		gtkterm_window_set_transfer_progress (job->window, (double)written / total);
 }
 
 /**
- * @brief Disconnect from the queue and close the progress window
+ * @brief Disconnect from the queue and hide the progress
  *
  * @param job State of the file transfer.
  */
 static void transfer_end (GtkTermFileJob *job) {
 	g_signal_handlers_disconnect_by_data (job->queue, job);
 	gtkterm_terminal_set_sending_file (gtkterm_window_get_terminal (job->window), FALSE);
-	gtk_window_destroy (job->progress_window);
+	gtkterm_window_show_transfer (job->window, FALSE);
+	g_object_set_data (G_OBJECT (job->window), "transfer", NULL);
 	job_free (job);
 }
 
 /**
- * @brief Report a failed transfer and close the progress window.
+ * @brief Report a failed transfer and hide the progress.
  *
  * @param queue Not used.
  *
@@ -201,32 +200,19 @@ static void on_file_done (GtkTermTxQueue *queue G_GNUC_UNUSED, gboolean success,
 }
 
 /**
- * @brief Abort the transfer when the progress window is closed.
+ * @brief Stop the file being sent by a window, if there is one.
  *
- * @param window The window.
- *
- * @param job State of the file transfer.
- *
- * @return FALSE, so the window closes.
+ * @param window The main window.
  */
-static gboolean on_transfer_close_request (GtkWindow *window G_GNUC_UNUSED, GtkTermFileJob *job) {
+void gtkterm_file_transfer_cancel (GtkTermWindow *window) {
+	GtkTermFileJob *job = g_object_get_data (G_OBJECT (window), "transfer");
+
+	if (job == NULL)
+		return;
+
 	g_signal_handlers_disconnect_by_data (job->queue, job);
 	gtkterm_tx_queue_abort (job->queue);
-	gtkterm_terminal_set_sending_file (gtkterm_window_get_terminal (job->window), FALSE);
-	job_free (job);
-
-	return FALSE;
-}
-
-/**
- * @brief Close the window of the button.
- *
- * @param button The button.
- *
- * @param user_data Not used.
- */
-static void on_cancel_clicked (GtkButton *button, gpointer user_data G_GNUC_UNUSED) {
-	gtk_window_close (GTK_WINDOW (gtk_widget_get_root (GTK_WIDGET (button))));
+	transfer_end (job);
 }
 
 /**
@@ -252,17 +238,6 @@ static void on_send_response (GObject *source, GAsyncResult *result, gpointer da
 
 	g_set_str (&last_file, filename);
 
-	g_autoptr (GtkBuilderScope) scope = gtk_builder_cscope_new ();
-	g_autoptr (GtkBuilder) builder = gtk_builder_new ();
-
-	gtk_builder_cscope_add_callback_symbols (GTK_BUILDER_CSCOPE (scope),
-		"close_all", G_CALLBACK (on_cancel_clicked),
-		NULL);
-	gtk_builder_set_scope (builder, scope);
-	gtk_builder_add_from_resource (builder, "/com/github/jeija/gtkterm/file_transfer_dialog.ui", NULL);
-
-	job->progress_window = GTK_WINDOW (gtk_builder_get_object (builder, "file_transfer_window"));
-	job->progress = GTK_PROGRESS_BAR (gtk_builder_get_object (builder, "file_transfer_progress"));
 	job->queue = g_object_ref (gtkterm_serial_port_get_tx_queue (gtkterm_terminal_get_serial_port (terminal)));
 
 	GtkTermTxFileOptions options = {
@@ -276,11 +251,8 @@ static void on_send_response (GObject *source, GAsyncResult *result, gpointer da
 	g_signal_connect (job->queue, "file-done", G_CALLBACK (on_file_done), job);
 	gtkterm_terminal_set_sending_file (terminal, TRUE);
 
-	gtk_window_set_transient_for (job->progress_window, GTK_WINDOW (job->window));
-	gtk_window_set_title (job->progress_window, _("Transfer in progress..."));
-
-	g_signal_connect (job->progress_window, "close-request", G_CALLBACK (on_transfer_close_request), job);
-	gtk_window_present (job->progress_window);
+	g_object_set_data (G_OBJECT (job->window), "transfer", job);
+	gtkterm_window_show_transfer (job->window, TRUE);
 
 	if (!gtkterm_tx_queue_send_file (job->queue, filename, &options, &error)) {
 		gtkterm_show_infobar (job->window, error != NULL ? error->message : _("Error sending file"), GTK_MESSAGE_ERROR);

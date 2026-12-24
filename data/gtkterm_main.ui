@@ -80,6 +80,31 @@
             <property name="margin_end">5</property>
           </object>
         </child>
+        <!-- Shown while a file is being sent -->
+        <child>
+          <object class="GtkBox" id="transfer_box">
+            <property name="visible">0</property>
+            <property name="spacing">6</property>
+            <property name="margin_start">5</property>
+            <property name="margin_end">5</property>
+            <property name="margin_top">5</property>
+            <child>
+              <object class="GtkProgressBar" id="transfer_progress">
+                <property name="hexpand">1</property>
+                <property name="valign">center</property>
+                <property name="show-text">1</property>
+                <property name="text" translatable="yes">Transfer in progress...</property>
+              </object>
+            </child>
+            <child>
+              <object class="GtkButton">
+                <property name="label" translatable="yes">_Cancel</property>
+                <property name="use-underline">1</property>
+                <property name="action-name">win.cancel-send</property>
+              </object>
+            </child>
+          </object>
+        </child>
         <child>
           <object class="GtkBox" id="statusbox">
             <property name="valign">center</property> 

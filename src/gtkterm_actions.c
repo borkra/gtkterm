@@ -73,6 +73,7 @@ ACTION (clear_screen)     { gtkterm_terminal_clear_screen (TERMINAL (window)); }
 ACTION (clear_scrollback) { gtkterm_terminal_clear_scrollback (TERMINAL (window)); }
 ACTION (send_binary)      { gtkterm_file_transfer_send (window, FALSE); }
 ACTION (send_script)      { gtkterm_file_transfer_send (window, TRUE); }
+ACTION (cancel_send)      { gtkterm_file_transfer_cancel (window); }
 ACTION (save_raw)         { gtkterm_file_transfer_save (window, FALSE); }
 ACTION (save_ascii)       { gtkterm_file_transfer_save (window, TRUE); }
 ACTION (copy)             { vte_terminal_copy_clipboard_format (VTE_TERMINAL (TERMINAL (window)), VTE_FORMAT_TEXT); }
@@ -199,6 +200,7 @@ static const GActionEntry entries[] = {
 	{ "clear-scrollback", clear_scrollback },
 	{ "send-binary", send_binary },
 	{ "send-script", send_script },
+	{ "cancel-send", cancel_send },
 	{ "save-raw", save_raw },
 	{ "save-ascii", save_ascii },
 	{ "copy", copy },
@@ -243,6 +245,25 @@ static const GActionEntry entries[] = {
  */
 void gtkterm_actions_add (GtkTermWindow *window) {
 	g_action_map_add_action_entries (G_ACTION_MAP (window), entries, G_N_ELEMENTS (entries), window);
+	gtkterm_actions_set_sending (window, FALSE);
+}
+
+/**
+ * @brief Disable what would disturb a file being sent, enable cancelling it.
+ *
+ * Closing the port stays possible, it ends the transfer.
+ *
+ * @param window The window.
+ *
+ * @param sending TRUE while a file is being sent.
+ */
+void gtkterm_actions_set_sending (GtkTermWindow *window, gboolean sending) {
+	static const char *const blocked[] = { "send-binary", "send-script", "send-break", "config-port", "load-config" };
+
+	for (gsize i = 0; i < G_N_ELEMENTS (blocked); i++)
+		g_simple_action_set_enabled (G_SIMPLE_ACTION (g_action_map_lookup_action (G_ACTION_MAP (window), blocked[i])), !sending);
+
+	g_simple_action_set_enabled (G_SIMPLE_ACTION (g_action_map_lookup_action (G_ACTION_MAP (window), "cancel-send")), sending);
 }
 
 /**

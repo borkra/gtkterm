@@ -15,7 +15,6 @@ src/gtkterm_serial_port.c
 src/gtkterm_terminal.c
 src/gtkterm_window.c
 data/config_terminal_dialog.ui
-data/file_transfer_dialog.ui
 data/gtkterm_main.ui
 data/macros_dialog.ui
 data/menu.ui
