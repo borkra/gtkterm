@@ -55,14 +55,17 @@ unsigned int set_port_baudrate(unsigned int baud, int port_fd)
  * sizeof(struct termios2) (powerpc, alpha, sparc), the kernel struct has to be
  * in scope first or the numbers are computed against the wrong type.
  * <linux/termios.h> pulls in <asm/termbits.h> ahead of <asm/ioctls.h>, so it
- * gets this right; <sys/ioctl.h> is included only for the ioctl() prototype.
- * glibc's <termios.h> must not be included here; serial.h honours NO_TERMIOS.
+ * gets this right.  <sys/ioctl.h> must not be included at all: it redefines
+ * struct winsize and struct termio of the kernel headers, so ioctl() is
+ * declared here.  glibc's <termios.h> must not be included either; serial.h
+ * honours NO_TERMIOS.
  *
  * This branch is only compiled when meson confirmed that struct termios2,
  * TCGETS2/TCSETS2 and BOTHER (or __BOTHER) genuinely exist, so we never fake
  * the kernel structures or redefine their macros. */
 #include <linux/termios.h>
-#include <sys/ioctl.h>
+
+extern int ioctl(int fd, unsigned long request, ...);
 
 #define NO_TERMIOS
 #include "serial.h"

@@ -15,10 +15,7 @@
 #include "config.h"
 
 #include <gtk/gtk.h>
-#ifdef HAVE_LINUX_TERMIOS_H
-# include <linux/termios.h>	/* For control signals */
-# define NO_TERMIOS		/* Conflicts with <termios.h> */
-#endif
+#include <sys/ioctl.h>	/* For control signals */
 #include <vte/vte.h>
 #include <stdlib.h>
 #include <stdio.h>
