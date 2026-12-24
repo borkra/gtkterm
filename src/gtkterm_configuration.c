@@ -383,8 +383,11 @@ char *gtkterm_configuration_open (GtkTermConfiguration *self) {
 	self->key_file = g_key_file_new ();
 	self->path = g_build_filename (g_get_user_config_dir (), CONFIGURATION_FILENAME, NULL);
 
-	if (!g_file_test (self->path, G_FILE_TEST_EXISTS) && g_file_test (old_path, G_FILE_TEST_EXISTS))
+	if (!g_file_test (self->path, G_FILE_TEST_EXISTS) && g_file_test (old_path, G_FILE_TEST_EXISTS)) {
+		/** The directory may not exist yet, and the move needs it */
+		g_mkdir_with_parents (g_get_user_config_dir (), 0700);
 		g_rename (old_path, self->path);
+	}
 
 	if (!g_file_test (self->path, G_FILE_TEST_EXISTS)) {
 		port_config_t port_values = { 0 };
