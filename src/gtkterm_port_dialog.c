@@ -104,7 +104,7 @@ static void apply_custom_state (GtkTermPortDialog *d, GtkDropDown *list) {
  *
  * @param user_data Not used.
  */
-static void on_dd_changed (GtkDropDown *list, GParamSpec *pspec, gpointer user_data) {
+static void on_dd_changed (GtkDropDown *list, GParamSpec *pspec G_GNUC_UNUSED, gpointer user_data G_GNUC_UNUSED) {
 	/** Also emitted while the dialog is being built */
 	GtkTermPortDialog *d = gtk_widget_get_root (GTK_WIDGET (list)) != NULL ? dialog_of (list) : NULL;
 
@@ -125,7 +125,7 @@ static void on_dd_changed (GtkDropDown *list, GParamSpec *pspec, gpointer user_d
  *
  * @param user_data Not used.
  */
-static void check_baud_input (GtkEditable *editable, const char *text, int length, int *position, gpointer user_data) {
+static void check_baud_input (GtkEditable *editable, const char *text, int length, int *position G_GNUC_UNUSED, gpointer user_data G_GNUC_UNUSED) {
 	for (int i = 0; i < length; i++) {
 		if (!g_ascii_isdigit (text[i])) {
 			g_signal_stop_emission_by_name (editable, "insert-text");
@@ -141,7 +141,7 @@ static void check_baud_input (GtkEditable *editable, const char *text, int lengt
  *
  * @param user_data Not used.
  */
-static void wait_char_toggled (GtkCheckButton *button, gpointer user_data) {
+static void wait_char_toggled (GtkCheckButton *button, gpointer user_data G_GNUC_UNUSED) {
 	GtkTermPortDialog *d = gtk_widget_get_root (GTK_WIDGET (button)) != NULL ? dialog_of (button) : NULL;
 
 	if (d == NULL)
@@ -159,7 +159,7 @@ static void wait_char_toggled (GtkCheckButton *button, gpointer user_data) {
  *
  * @param user_data Not used.
  */
-static void on_port_ok_clicked (GtkButton *button, gpointer user_data) {
+static void on_port_ok_clicked (GtkButton *button, gpointer user_data G_GNUC_UNUSED) {
 	GtkTermPortDialog *d = dialog_of (button);
 	port_config_t *port = gtkterm_terminal_get_port_config (d->terminal);
 	term_config_t *term = gtkterm_terminal_get_config (d->terminal);

@@ -185,7 +185,7 @@ static void on_save_ok_clicked (GtkEditable *entry) {
  *
  * @param user_data Not used.
  */
-static void check_text_input_alnum (GtkEditable *editable, const char *text, int length, int *position, gpointer user_data) {
+static void check_text_input_alnum (GtkEditable *editable, const char *text, int length, int *position G_GNUC_UNUSED, gpointer user_data G_GNUC_UNUSED) {
 	for (int i = 0; i < length; i++) {
 		if (!g_ascii_isalnum (text[i])) {
 			g_signal_stop_emission_by_name (editable, "insert-text");

@@ -128,6 +128,8 @@ static void run_dialog (GtkTermFileJob *job, const char *title, gboolean save, c
 /**
  * @brief The chosen file name, NULL if the dialog was cancelled
  *
+ * @param window The window which shows an error.
+ *
  * @param source The file dialog.
  *
  * @param result The answer.
@@ -136,9 +138,14 @@ static void run_dialog (GtkTermFileJob *job, const char *title, gboolean save, c
  *
  * @return The file name, to be freed, or NULL.
  */
-static char *finish_dialog (GObject *source, GAsyncResult *result, gboolean save) {
-	g_autoptr (GFile) file = save ? gtk_file_dialog_save_finish (GTK_FILE_DIALOG (source), result, NULL)
-								  : gtk_file_dialog_open_finish (GTK_FILE_DIALOG (source), result, NULL);
+static char *finish_dialog (GtkTermWindow *window, GObject *source, GAsyncResult *result, gboolean save) {
+	g_autoptr (GError) error = NULL;
+	g_autoptr (GFile) file = save ? gtk_file_dialog_save_finish (GTK_FILE_DIALOG (source), result, &error)
+								  : gtk_file_dialog_open_finish (GTK_FILE_DIALOG (source), result, &error);
+
+	/** Closing the dialog is not an error */
+	if (error != NULL && !g_error_matches (error, GTK_DIALOG_ERROR, GTK_DIALOG_ERROR_DISMISSED))
+		gtkterm_show_infobar (window, error->message, GTK_MESSAGE_ERROR);
 
 	return file != NULL ? g_file_get_path (file) : NULL;
 }
@@ -172,7 +179,7 @@ static void show_file_error (GtkTermWindow *window, const char *filename) {
  *
  * @param job State of the file transfer.
  */
-static void on_progress (GtkTermTxQueue *queue, gint64 written, gint64 total, GtkTermFileJob *job) {
+static void on_progress (GtkTermTxQueue *queue G_GNUC_UNUSED, gint64 written, gint64 total, GtkTermFileJob *job) {
 	if (total > 0)
 		gtk_progress_bar_set_fraction (job->progress, (double)written / total);
 }
@@ -198,7 +205,7 @@ static void transfer_end (GtkTermFileJob *job) {
  *
  * @param job State of the file transfer.
  */
-static void on_file_done (GtkTermTxQueue *queue, gboolean success, GtkTermFileJob *job) {
+static void on_file_done (GtkTermTxQueue *queue G_GNUC_UNUSED, gboolean success, GtkTermFileJob *job) {
 	if (!success)
 		gtkterm_show_infobar (job->window, _("Error sending file"), GTK_MESSAGE_ERROR);
 
@@ -214,7 +221,7 @@ static void on_file_done (GtkTermTxQueue *queue, gboolean success, GtkTermFileJo
  *
  * @return FALSE, so the window closes.
  */
-static gboolean on_transfer_close_request (GtkWindow *window, GtkTermFileJob *job) {
+static gboolean on_transfer_close_request (GtkWindow *window G_GNUC_UNUSED, GtkTermFileJob *job) {
 	g_signal_handlers_disconnect_by_data (job->queue, job);
 	gtkterm_tx_queue_abort (job->queue);
 	gtkterm_terminal_set_sending_file (gtkterm_window_get_terminal (job->window), FALSE);
@@ -230,7 +237,7 @@ static gboolean on_transfer_close_request (GtkWindow *window, GtkTermFileJob *jo
  *
  * @param user_data Not used.
  */
-static void on_cancel_clicked (GtkButton *button, gpointer user_data) {
+static void on_cancel_clicked (GtkButton *button, gpointer user_data G_GNUC_UNUSED) {
 	gtk_window_close (GTK_WINDOW (gtk_widget_get_root (GTK_WIDGET (button))));
 }
 
@@ -247,7 +254,7 @@ static void on_send_response (GObject *source, GAsyncResult *result, gpointer da
 	GtkTermFileJob *job = data;
 	GtkTermTerminal *terminal = gtkterm_window_get_terminal (job->window);
 	term_config_t *conf = gtkterm_terminal_get_config (terminal);
-	g_autofree char *filename = finish_dialog (source, result, FALSE);
+	g_autofree char *filename = finish_dialog (job->window, source, result, FALSE);
 	g_autoptr (GError) error = NULL;
 
 	if (filename == NULL) {
@@ -318,7 +325,7 @@ void gtkterm_file_transfer_send (GtkTermWindow *window, gboolean script) {
  */
 static void on_save_response (GObject *source, GAsyncResult *result, gpointer data) {
 	GtkTermFileJob *job = data;
-	g_autofree char *filename = finish_dialog (source, result, TRUE);
+	g_autofree char *filename = finish_dialog (job->window, source, result, TRUE);
 	gsize length;
 
 	if (filename != NULL) {
@@ -369,7 +376,7 @@ void gtkterm_file_transfer_save (GtkTermWindow *window, gboolean ascii) {
  */
 static void on_log_response (GObject *source, GAsyncResult *result, gpointer data) {
 	GtkTermFileJob *job = data;
-	g_autofree char *filename = finish_dialog (source, result, TRUE);
+	g_autofree char *filename = finish_dialog (job->window, source, result, TRUE);
 	g_autoptr (GError) error = NULL;
 
 	if (filename != NULL &&

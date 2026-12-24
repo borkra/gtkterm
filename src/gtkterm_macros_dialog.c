@@ -76,7 +76,7 @@ static void append_row (GtkTermMacrosDialog *d, const char *shortcut, const char
  *
  * @param user_data Not used.
  */
-static void on_add_clicked (GtkButton *button, gpointer user_data) {
+static void on_add_clicked (GtkButton *button, gpointer user_data G_GNUC_UNUSED) {
 	GtkTermMacrosDialog *d = dialog_of (button);
 	int n = 0;
 
@@ -93,7 +93,7 @@ static void on_add_clicked (GtkButton *button, gpointer user_data) {
  *
  * @param user_data Not used.
  */
-static void on_delete_clicked (GtkButton *button, gpointer user_data) {
+static void on_delete_clicked (GtkButton *button, gpointer user_data G_GNUC_UNUSED) {
 	GtkTermMacrosDialog *d = dialog_of (button);
 	GtkListBoxRow *row = gtk_list_box_get_selected_row (d->list);
 
@@ -116,7 +116,7 @@ static void on_delete_clicked (GtkButton *button, gpointer user_data) {
  *
  * @return FALSE for a modifier, which is passed on.
  */
-static gboolean key_capture_pressed (GtkEventControllerKey *controller, guint keyval, guint keycode,
+static gboolean key_capture_pressed (GtkEventControllerKey *controller G_GNUC_UNUSED, guint keyval, guint keycode G_GNUC_UNUSED,
 									 GdkModifierType state, GtkTermMacrosDialog *d) {
 	/** Wait for a key which is not a modifier */
 	if ((keyval >= GDK_KEY_Shift_L && keyval <= GDK_KEY_Hyper_R) || keyval == GDK_KEY_Mode_switch ||
@@ -146,7 +146,7 @@ static gboolean key_capture_pressed (GtkEventControllerKey *controller, guint ke
  *
  * @param user_data Not used.
  */
-static void on_capture_clicked (GtkButton *button, gpointer user_data) {
+static void on_capture_clicked (GtkButton *button, gpointer user_data G_GNUC_UNUSED) {
 	GtkTermMacrosDialog *d = dialog_of (button);
 
 	if (d->capture != NULL)
@@ -165,7 +165,7 @@ static void on_capture_clicked (GtkButton *button, gpointer user_data) {
  *
  * @param user_data Not used.
  */
-static void on_help_clicked (GtkButton *button, gpointer user_data) {
+static void on_help_clicked (GtkButton *button, gpointer user_data G_GNUC_UNUSED) {
 	GtkAlertDialog *dialog = gtk_alert_dialog_new ("%s",
 		_("The \"action\" field of a macro is the data to be sent on the port. "
 		  "Text can be entered, but also special chars, like \\n, \\t, \\r, etc. "
@@ -185,7 +185,7 @@ static void on_help_clicked (GtkButton *button, gpointer user_data) {
  *
  * @param user_data Not used.
  */
-static void on_ok_clicked (GtkButton *button, gpointer user_data) {
+static void on_ok_clicked (GtkButton *button, gpointer user_data G_GNUC_UNUSED) {
 	GtkTermMacrosDialog *d = dialog_of (button);
 	g_autoptr (GArray) list = g_array_new (FALSE, FALSE, sizeof (macro_t));
 	GtkListBoxRow *row;
@@ -212,7 +212,7 @@ static void on_ok_clicked (GtkButton *button, gpointer user_data) {
  *
  * @param user_data Not used.
  */
-static void on_cancel_clicked (GtkButton *button, gpointer user_data) {
+static void on_cancel_clicked (GtkButton *button, gpointer user_data G_GNUC_UNUSED) {
 	gtk_window_close (dialog_of (button)->window);
 }
 
@@ -225,7 +225,7 @@ static void on_cancel_clicked (GtkButton *button, gpointer user_data) {
  *
  * @return FALSE, so the window closes.
  */
-static gboolean on_macros_close_request (GtkWindow *window, gpointer user_data) {
+static gboolean on_macros_close_request (GtkWindow *window G_GNUC_UNUSED, gpointer user_data G_GNUC_UNUSED) {
 	return FALSE;
 }
 
@@ -235,6 +235,13 @@ static gboolean on_macros_close_request (GtkWindow *window, gpointer user_data) 
  * @param parent The window the editor belongs to.
  */
 void gtkterm_macros_dialog_show (GtkWindow *parent) {
+	static GtkWindow *open_dialog;	/**< Only one editor at a time */
+
+	if (open_dialog != NULL) {
+		gtk_window_present (open_dialog);
+		return;
+	}
+
 	g_autoptr (GtkBuilderScope) scope = gtk_builder_cscope_new ();
 	g_autoptr (GtkBuilder) builder = gtk_builder_new ();
 	GtkTermMacrosDialog *d = g_new0 (GtkTermMacrosDialog, 1);
@@ -258,6 +265,8 @@ void gtkterm_macros_dialog_show (GtkWindow *parent) {
 	for (int i = 0; i < macro_count (); i++)
 		append_row (d, macros[i].shortcut, macros[i].action);
 
+	open_dialog = d->window;
+	g_object_add_weak_pointer (G_OBJECT (d->window), (gpointer *) &open_dialog);
 	gtk_window_set_transient_for (d->window, parent);
 	gtk_window_present (d->window);
 }

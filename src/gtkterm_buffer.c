@@ -294,7 +294,7 @@ static void gtkterm_buffer_pass_on (GtkTermBuffer *self, const char *data, size_
  *
  * @param user_data The buffer.
  */
-static void gtkterm_buffer_add_data (GObject *object, const char *data, unsigned int size, gpointer user_data) {
+static void gtkterm_buffer_add_data (GObject *object G_GNUC_UNUSED, const char *data, unsigned int size, gpointer user_data) {
     GtkTermBuffer *self = GTKTERM_BUFFER(user_data);
     GtkTermBufferPrivate *priv = gtkterm_buffer_get_instance_private (self);
 	term_config_t *conf = priv->term_conf;

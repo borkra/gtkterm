@@ -158,8 +158,8 @@ static void search_hide (GtkTermSearch *search) {
  *
  * @return TRUE if the key was handled.
  */
-static gboolean entry_key_press_cb (GtkEventControllerKey *controller, guint keyval, guint keycode,
-									GdkModifierType state, gpointer user_data) {
+static gboolean entry_key_press_cb (GtkEventControllerKey *controller, guint keyval, guint keycode G_GNUC_UNUSED,
+									GdkModifierType state, gpointer user_data G_GNUC_UNUSED) {
 	GtkTermSearch *search = search_of (gtk_event_controller_get_widget (GTK_EVENT_CONTROLLER (controller)));
 
 	if (keyval == GDK_KEY_Escape) {

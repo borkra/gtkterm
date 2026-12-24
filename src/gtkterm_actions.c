@@ -79,7 +79,7 @@ void gtkterm_actions_set_accels (GtkApplication *app, gboolean enabled) {
 
 /** @brief Define an action callback, "window" is the GtkTermWindow */
 #define ACTION(name) \
-	static void name (GSimpleAction *action, GVariant *value, gpointer window)
+	static void name (GSimpleAction *action G_GNUC_UNUSED, GVariant *value G_GNUC_UNUSED, gpointer window G_GNUC_UNUSED)
 
 ACTION (clear_screen)     { gtkterm_terminal_clear_screen (TERMINAL (window)); }
 ACTION (clear_scrollback) { gtkterm_terminal_clear_scrollback (TERMINAL (window)); }

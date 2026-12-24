@@ -84,6 +84,7 @@ typedef struct {
 	GtkTermTxQueue *tx_queue;			/**< Queue for the data to the device					*/
     GInputStream *input_stream;			/**< The incomming stream from the device				*/
     GCancellable *cancellable;			/**< Allowing canceling async operation (reading port)	*/
+	unsigned int actual_baudrate;		/**< Speed the driver reports, shown in the status	*/
     char *device_path;					/**< The device behind the port name, symlinks resolved	*/
 	GtkTermModemMonitor *modem_monitor;	/**< Watches the control lines of the open port		*/
 
@@ -136,8 +137,8 @@ static void gtkterm_serial_port_set_rts (GtkTermSerialPort *, gboolean);
 void gtkterm_serial_port_set_signals (GtkTermSerialPort *, unsigned int);
 
 
-static bool gtkterm_serial_port_handle_usr1 (gpointer);
-static bool gtkterm_serial_port_handle_usr2 (gpointer);
+static gboolean gtkterm_serial_port_handle_usr1 (gpointer);
+static gboolean gtkterm_serial_port_handle_usr2 (gpointer);
 
 /**
  * @brief Create a new serial port object.
@@ -224,7 +225,7 @@ static void gtkterm_serial_port_prepare_for_sleep (GtkTermSleepMonitor *monitor 
  * 
  * @param user_data The GtkTermSerialPort structure.
  */
-void gtkterm_serial_port_event_udev(GUdevClient *client, const char *action, GUdevDevice *device, gpointer user_data) {
+void gtkterm_serial_port_event_udev(GUdevClient *client G_GNUC_UNUSED, const char *action, GUdevDevice *device, gpointer user_data) {
 	GtkTermSerialPort *self = GTKTERM_SERIAL_PORT(user_data);
     GtkTermSerialPortPrivate *priv = gtkterm_serial_port_get_instance_private (self);	
 
@@ -388,7 +389,6 @@ static int gtkterm_serial_port_open (GtkTermSerialPort *self, gboolean show_erro
 		return true;
 
 	/** Handle to cancel async read operaton */
-    priv->cancellable = g_cancellable_new ();
 
     priv->port_fd = open (priv->port_conf->port, O_RDWR | O_NOCTTY | O_NDELAY);
     if (priv->port_fd == -1) {
@@ -449,10 +449,13 @@ static int gtkterm_serial_port_open (GtkTermSerialPort *self, gboolean show_erro
 	}
 
 	/** Flush the in- output data which is not written/read */
+	priv->actual_baudrate = actual;
+
     tcflush (priv->port_fd, TCIOFLUSH);
 
 	/** Set the streams for communicating with the device */
     priv->input_stream = g_unix_input_stream_new (priv->port_fd, FALSE);
+    priv->cancellable = g_cancellable_new ();
     gtkterm_tx_queue_attach (priv->tx_queue, priv->port_fd, gtkterm_serial_port_write, self);
 
     g_input_stream_read_async (priv->input_stream,
@@ -566,9 +569,9 @@ void gtkterm_serial_port_get_string (GtkTermSerialPort *self, char *msg, size_t 
 		}
 
 		/* "GtkTerm: device  baud-bits-parity-stopbits"  */
-		g_snprintf (msg, size, "%.15s  %ld-%d-%c-%d",
+		g_snprintf (msg, size, "%.15s  %u-%d-%c-%d",
 		                      priv->port_conf->port,
-		                      priv->port_conf->baudrate,
+		                      priv->actual_baudrate,
 		                      priv->port_conf->bits,
 		                      parity,
 		                      priv->port_conf->stopbits
@@ -593,8 +596,8 @@ static void gtkterm_serial_port_class_constructed(GObject *object) {
 
 	/** Install the user signals */
 	GtkTermSerialPortPrivate *priv = gtkterm_serial_port_get_instance_private (self);
-	priv->usr1_source = g_unix_signal_add(SIGUSR1, (GSourceFunc) gtkterm_serial_port_handle_usr1, self);
-	priv->usr2_source = g_unix_signal_add(SIGUSR2, (GSourceFunc) gtkterm_serial_port_handle_usr2, self);
+	priv->usr1_source = g_unix_signal_add(SIGUSR1, gtkterm_serial_port_handle_usr1, self);
+	priv->usr2_source = g_unix_signal_add(SIGUSR2, gtkterm_serial_port_handle_usr2, self);
 
 	priv->sleep_monitor = gtkterm_sleep_monitor_new ();
 	g_signal_connect (priv->sleep_monitor, "prepare-for-sleep", G_CALLBACK (gtkterm_serial_port_prepare_for_sleep), self);	
@@ -944,7 +947,7 @@ static gssize gtkterm_serial_port_write (const char *data, gsize length, gpointe
  *
  * @return int The bytes accepted for transmission
  */
-static int gtkterm_serial_port_serial_data_transmit (GObject *object, gpointer data, unsigned int length, gpointer user_data) {
+static int gtkterm_serial_port_serial_data_transmit (GObject *object G_GNUC_UNUSED, gpointer data, unsigned int length, gpointer user_data) {
     GtkTermSerialPort *self = GTKTERM_SERIAL_PORT (user_data);
     GtkTermSerialPortPrivate *priv = gtkterm_serial_port_get_instance_private (self);
 
@@ -1021,7 +1024,7 @@ static void gtkterm_serial_port_serial_data_received (GObject *source, GAsyncRes
  * 
  * @return Continue the signal operation.
  */
-static bool gtkterm_serial_port_handle_usr1(gpointer user_data) {
+static gboolean gtkterm_serial_port_handle_usr1(gpointer user_data) {
 	GtkTermSerialPort *self = GTKTERM_SERIAL_PORT(user_data);
 
 	gtkterm_serial_port_open (self, TRUE);
@@ -1036,7 +1039,7 @@ static bool gtkterm_serial_port_handle_usr1(gpointer user_data) {
  * 
  * @return Continue the signal operation.
  */
-static bool gtkterm_serial_port_handle_usr2(gpointer user_data) {
+static gboolean gtkterm_serial_port_handle_usr2(gpointer user_data) {
 	GtkTermSerialPort *self = GTKTERM_SERIAL_PORT(user_data);
 
 	gtkterm_serial_port_close (self);

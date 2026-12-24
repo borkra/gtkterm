@@ -35,6 +35,11 @@ gtkterm_sources = [
 
 # Hardening flags
 gtkterm_c_args = cc.get_supported_arguments([
+	'-Wall',
+	'-Wextra',
+	'-Werror',
+	# The GActionEntry and settings tables leave trailing members out
+	'-Wno-missing-field-initializers',
 	'-D_FORTIFY_SOURCE=2',
 	'-fstack-protector-strong',
 	'-fstack-clash-protection',

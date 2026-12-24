@@ -43,7 +43,7 @@
  *
  * @param terminal The terminal being configured.
  */
-static void read_font_button (GtkFontDialogButton *button, GParamSpec *pspec, GtkTermTerminal *terminal) {
+static void read_font_button (GtkFontDialogButton *button, GParamSpec *pspec G_GNUC_UNUSED, GtkTermTerminal *terminal) {
 	term_config_t *conf = gtkterm_terminal_get_config (terminal);
 	const PangoFontDescription *desc = gtk_font_dialog_button_get_font_desc (button);
 
@@ -66,7 +66,7 @@ static void read_font_button (GtkFontDialogButton *button, GParamSpec *pspec, Gt
  *
  * @return FALSE, so the switch updates its state.
  */
-static gboolean cursor_block (GtkSwitch *widget, gboolean state, GtkTermTerminal *terminal) {
+static gboolean cursor_block (GtkSwitch *widget G_GNUC_UNUSED, gboolean state, GtkTermTerminal *terminal) {
 	gtkterm_terminal_get_config (terminal)->block_cursor = state;
 	vte_terminal_set_cursor_shape (VTE_TERMINAL (terminal),
 								   state ? VTE_CURSOR_SHAPE_BLOCK : VTE_CURSOR_SHAPE_IBEAM);
@@ -83,7 +83,7 @@ static gboolean cursor_block (GtkSwitch *widget, gboolean state, GtkTermTerminal
  *
  * @param terminal The terminal.
  */
-static void config_fg_color (GtkColorDialogButton *button, GParamSpec *pspec, GtkTermTerminal *terminal) {
+static void config_fg_color (GtkColorDialogButton *button, GParamSpec *pspec G_GNUC_UNUSED, GtkTermTerminal *terminal) {
 	term_config_t *conf = gtkterm_terminal_get_config (terminal);
 
 	conf->foreground_color = *gtk_color_dialog_button_get_rgba (button);
@@ -99,7 +99,7 @@ static void config_fg_color (GtkColorDialogButton *button, GParamSpec *pspec, Gt
  *
  * @param terminal The terminal.
  */
-static void config_bg_color (GtkColorDialogButton *button, GParamSpec *pspec, GtkTermTerminal *terminal) {
+static void config_bg_color (GtkColorDialogButton *button, GParamSpec *pspec G_GNUC_UNUSED, GtkTermTerminal *terminal) {
 	term_config_t *conf = gtkterm_terminal_get_config (terminal);
 
 	conf->background_color = *gtk_color_dialog_button_get_rgba (button);

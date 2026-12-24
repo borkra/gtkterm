@@ -64,8 +64,8 @@ G_DEFINE_TYPE (GtkTerm, gtkterm, GTK_TYPE_APPLICATION)
  * @param user_data The application we want to quit
  * 
  */
-static void on_gtkterm_quit (GSimpleAction *action,
-               GVariant      *parameter,
+static void on_gtkterm_quit (GSimpleAction *action G_GNUC_UNUSED,
+               GVariant      *parameter G_GNUC_UNUSED,
                gpointer       user_data) {
  
   GtkTerm *app = GTKTERM_APP(user_data);
@@ -93,7 +93,7 @@ static void on_gtkterm_quit (GSimpleAction *action,
  *
  * @param user_data Not used.
  */
-static void on_gtkterm_new_window (GSimpleAction *action, GVariant *parameter, gpointer user_data) {
+static void on_gtkterm_new_window (GSimpleAction *action G_GNUC_UNUSED, GVariant *parameter G_GNUC_UNUSED, gpointer user_data G_GNUC_UNUSED) {
   const char *argv[] = { "gtkterm", NULL };
   g_autoptr (GError) error = NULL;
 

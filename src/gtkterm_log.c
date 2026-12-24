@@ -58,21 +58,6 @@ GtkTermLog *gtkterm_log_new (void) {
 }
 
 /**
- * @brief Set a GError from errno
- *
- * @param error Return location.
- *
- * @param format Message with the file name and the reason.
- *
- * @param filename The file.
- */
-static void gtkterm_log_set_error (GError **error, const char *format, const char *filename) {
-	int saved = errno;
-
-	g_set_error (error, G_IO_ERROR, g_io_error_from_errno (saved), format, filename, g_strerror (saved));
-}
-
-/**
  * @brief Start logging, appending to the file.
  *
  * A running log is closed first.
@@ -95,7 +80,9 @@ gboolean gtkterm_log_start (GtkTermLog *self, const char *filename, GError **err
 
 	self->file = g_fopen (name, "a");
 	if (self->file == NULL) {
-		gtkterm_log_set_error (error, _ ("Cannot open file %s: %s"), name);
+		int saved = errno;
+		g_set_error (error, G_IO_ERROR, g_io_error_from_errno (saved),
+		             _ ("Cannot open file %s: %s"), name, g_strerror (saved));
 		return FALSE;
 	}
 
@@ -136,7 +123,9 @@ gboolean gtkterm_log_clear (GtkTermLog *self, GError **error) {
 	self->unflushed = 0;
 
 	if (self->file == NULL) {
-		gtkterm_log_set_error (error, _ ("Cannot open file %s: %s"), self->filename);
+		int saved = errno;
+		g_set_error (error, G_IO_ERROR, g_io_error_from_errno (saved),
+		             _ ("Cannot open file %s: %s"), self->filename, g_strerror (saved));
 		gtkterm_log_stop (self);
 		return FALSE;
 	}
@@ -183,7 +172,9 @@ gboolean gtkterm_log_write (GtkTermLog *self, const char *data, gsize length, GE
 	}
 
 	if (!ok) {
-		gtkterm_log_set_error (error, _ ("Failed to log data to %s: %s"), self->filename);
+		int saved = errno;
+		g_set_error (error, G_IO_ERROR, g_io_error_from_errno (saved),
+		             _ ("Failed to log data to %s: %s"), self->filename, g_strerror (saved));
 		gtkterm_log_stop (self);
 	}
 

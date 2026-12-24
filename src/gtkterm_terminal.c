@@ -195,7 +195,7 @@ gsize gtkterm_terminal_send (GtkTermTerminal *self, const char *text, gsize leng
  * @param ptr Not used.
  *
  */
-static void gtkterm_terminal_vte_data_received (VteTerminal *widget, char *text, unsigned int length, gpointer ptr) {
+static void gtkterm_terminal_vte_data_received (VteTerminal *widget G_GNUC_UNUSED, char *text, unsigned int length, gpointer ptr) {
     GtkTermTerminal *self = GTKTERM_TERMINAL(ptr);
     GtkTermTerminalPrivate *priv = gtkterm_terminal_get_instance_private (self);
 
@@ -220,7 +220,7 @@ static void gtkterm_terminal_vte_data_received (VteTerminal *widget, char *text,
  *
  * @param self The terminal.
  */
-static void gtkterm_terminal_data_written (GtkTermTxQueue *queue, gpointer data, unsigned int length, GtkTermTerminal *self) {
+static void gtkterm_terminal_data_written (GtkTermTxQueue *queue G_GNUC_UNUSED, gpointer data, unsigned int length, GtkTermTerminal *self) {
     GtkTermTerminalPrivate *priv = gtkterm_terminal_get_instance_private (self);
 
     if (priv->term_conf->echo)
@@ -234,7 +234,7 @@ static void gtkterm_terminal_data_written (GtkTermTxQueue *queue, gpointer data,
  *
  * @param self The terminal.
  */
-static void gtkterm_terminal_tx_stalled (GtkTermTxQueue *queue, GtkTermTerminal *self) {
+static void gtkterm_terminal_tx_stalled (GtkTermTxQueue *queue G_GNUC_UNUSED, GtkTermTerminal *self) {
     GtkTermTerminalPrivate *priv = gtkterm_terminal_get_instance_private (self);
 
     gtkterm_window_show_status (priv->main_window, _("TX stalled \u2014 output buffer full, data discarded"));
@@ -250,7 +250,7 @@ static void gtkterm_terminal_tx_stalled (GtkTermTxQueue *queue, GtkTermTerminal 
  * @param user_data The active terminal.
  * 
  */
-static void gtkterm_terminal_port_signals_changed (GObject *object, GParamSpec *pspec, gpointer user_data) {
+static void gtkterm_terminal_port_signals_changed (GObject *object, GParamSpec *pspec G_GNUC_UNUSED, gpointer user_data) {
     GtkTermTerminal *self = GTKTERM_TERMINAL(user_data);
     GtkTermTerminalPrivate *priv = gtkterm_terminal_get_instance_private (self);
 
@@ -268,7 +268,7 @@ static void gtkterm_terminal_port_signals_changed (GObject *object, GParamSpec *
  * @param user_data The active terminal.
  * 
  */
-static void gtkterm_terminal_port_status_changed (GObject *object, GParamSpec *pspec, gpointer user_data) {
+static void gtkterm_terminal_port_status_changed (GObject *object, GParamSpec *pspec G_GNUC_UNUSED, gpointer user_data) {
     char serial_string[64];
     GError *error;
     GtkTermTerminal *self = GTKTERM_TERMINAL(user_data);
@@ -364,7 +364,7 @@ static void gtkterm_terminal_show (GtkTermTerminal *self, const char *data, gsiz
  * @param user_data The terminal.
  *
  */
-static void gtkterm_terminal_buffer_updated (GObject *object, gpointer data, unsigned int length, gpointer user_data) {
+static void gtkterm_terminal_buffer_updated (GObject *object G_GNUC_UNUSED, gpointer data, unsigned int length, gpointer user_data) {
     gtkterm_terminal_show (GTKTERM_TERMINAL (user_data), data, length, TRUE);
 }
 
@@ -516,7 +516,11 @@ static void gtkterm_terminal_apply_config (GtkTermTerminal *self) {
     vte_terminal_set_audible_bell (VTE_TERMINAL (self), conf->visual_bell);
     vte_terminal_set_color_background (VTE_TERMINAL (self), &conf->background_color);
     vte_terminal_set_color_foreground (VTE_TERMINAL (self), &conf->foreground_color);
-    vte_terminal_set_size(VTE_TERMINAL (self), conf->columns, conf->rows);
+    /**
+     * gtk4-port and GTK3 files hold the width in term_rows and the height in
+     * term_columns, so take the larger one as the width.
+     */
+    vte_terminal_set_size (VTE_TERMINAL (self), MAX (conf->columns, conf->rows), MIN (conf->columns, conf->rows));
 
     priv->hex.bytes_per_line = conf->hex_chars;
     priv->hex.show_index = conf->show_index;

@@ -60,7 +60,7 @@
  *
  * @return TRUE, or FALSE with the error set.
  */
-static gboolean on_remove_config (const char *name, const char *value, gpointer data, GError **error) {
+static gboolean on_remove_config (const char *name G_GNUC_UNUSED, const char *value, gpointer data, GError **error) {
     GtkTerm *app = GTKTERM_APP (data);
 
     if (!gtkterm_configuration_delete_section (app->config, value, error))
@@ -85,7 +85,7 @@ static gboolean on_remove_config (const char *name, const char *value, gpointer 
  *
  * @return TRUE, or FALSE with the error set.
  */
-static gboolean on_save_section (const char *name, const char *value, gpointer data, GError **error) {
+static gboolean on_save_section (const char *name G_GNUC_UNUSED, const char *value G_GNUC_UNUSED, gpointer data, GError **error) {
     GtkTerm *app = GTKTERM_APP (data);
     port_config_t port = { 0 };
     term_config_t term = { 0 };
@@ -121,7 +121,7 @@ static gboolean on_save_section (const char *name, const char *value, gpointer d
  *
  * @return TRUE, or FALSE with the error set.
  */
-static gboolean on_print_section (const char *name, const char *value, gpointer data, GError **error) {
+static gboolean on_print_section (const char *name G_GNUC_UNUSED, const char *value, gpointer data, GError **error G_GNUC_UNUSED) {
     GtkTerm *app = GTKTERM_APP (data);
 
     gtkterm_configuration_print (app->config, value);
@@ -143,7 +143,7 @@ static gboolean on_print_section (const char *name, const char *value, gpointer 
  *
  * @return TRUE, or FALSE with the error set.
  */
-static gboolean on_list_config (const char *name, const char *value, gpointer data, GError **error) {
+static gboolean on_list_config (const char *name G_GNUC_UNUSED, const char *value G_GNUC_UNUSED, gpointer data, GError **error G_GNUC_UNUSED) {
     GtkTerm *app = GTKTERM_APP (data);
     g_auto (GStrv) sections = gtkterm_configuration_get_sections (app->config);
 
@@ -168,7 +168,7 @@ static gboolean on_list_config (const char *name, const char *value, gpointer da
  *
  * @return TRUE.
  */
-static gboolean on_set_config_options (const char *name, const char *value, gpointer data, GError **error) {
+static gboolean on_set_config_options (const char *name, const char *value, gpointer data, GError **error G_GNUC_UNUSED) {
     GtkTerm *app = GTKTERM_APP (data);
 
     gtkterm_configuration_set (app->config, app->section, name, value);
@@ -193,7 +193,7 @@ static gboolean on_set_config_options (const char *name, const char *value, gpoi
  * @return  true on succes (continues startup). False if the configurationname is too long.
  * 
  */
-static bool on_use_config (const char *name, const char *value, gpointer data,  GError **error) {
+static bool on_use_config (const char *name G_GNUC_UNUSED, const char *value, gpointer data,  GError **error G_GNUC_UNUSED) {
 
     if (strlen (value) < MAX_SECTION_LENGTH)  {
 

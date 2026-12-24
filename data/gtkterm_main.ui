@@ -4,7 +4,7 @@
     <property name="title" translatable="yes">GTKTerm</property>
     <property name="default-width">750</property>
     <property name="default-height">550</property>
-    <property name="icon-name">document-open</property>
+    <property name="icon-name">gtkterm</property>
     <child>
       <object class="GtkBox" id="main_window">
         <property name="orientation">vertical</property>      
@@ -52,6 +52,13 @@
             <object class="GtkScrolledWindow" id="scrolled_window">
               <property name="vexpand">1</property>
               <property name="focusable">1</property>
+              <child>
+                <!-- Macro shortcuts work while the terminal has the focus -->
+                <object class="GtkEventControllerKey">
+                  <property name="propagation-phase">capture</property>
+                  <signal name="key-pressed" handler="on_macro_key_pressed"/>
+                </object>
+              </child>
               <child>
                 <placeholder/>
               </child>
@@ -171,12 +178,6 @@
             </child>
           </object>
         </child>
-      </object>
-    </child>
-    <child>
-      <object class="GtkEventControllerKey">
-        <property name="propagation-phase">capture</property>
-        <signal name="key-pressed" handler="on_macro_key_pressed"/>
       </object>
     </child>
   </template>

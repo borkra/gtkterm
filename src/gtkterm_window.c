@@ -103,7 +103,7 @@ static unsigned int signal_flags[] = {TIOCM_DTR, TIOCM_RTS, TIOCM_CTS, TIOCM_CD,
  *
  * @param user_data Not used.
  */
-static void on_signal_clicked (GtkGestureClick *gesture, int n_press, double x, double y, gpointer user_data) {
+static void on_signal_clicked (GtkGestureClick *gesture, int n_press G_GNUC_UNUSED, double x G_GNUC_UNUSED, double y G_GNUC_UNUSED, gpointer user_data G_GNUC_UNUSED) {
   GtkWidget *label = gtk_event_controller_get_widget (GTK_EVENT_CONTROLLER (gesture));
   GtkTermWindow *window = GTKTERM_WINDOW (gtk_widget_get_root (label));
 
@@ -127,9 +127,10 @@ static void on_signal_clicked (GtkGestureClick *gesture, int n_press, double x, 
  *
  * @return TRUE if a macro was sent.
  */
-static gboolean on_macro_key_pressed (GtkEventControllerKey *controller, guint keyval, guint keycode,
-                                      GdkModifierType state, gpointer user_data) {
-  GtkTermWindow *window = GTKTERM_WINDOW (gtk_event_controller_get_widget (GTK_EVENT_CONTROLLER (controller)));
+static gboolean on_macro_key_pressed (GtkEventControllerKey *controller, guint keyval, guint keycode G_GNUC_UNUSED,
+                                      GdkModifierType state, gpointer user_data G_GNUC_UNUSED) {
+  GtkTermWindow *window = GTKTERM_WINDOW (gtk_widget_get_root (
+    gtk_event_controller_get_widget (GTK_EVENT_CONTROLLER (controller))));
   const macro_t *macro = gtkterm_macros_find (keyval, state);
 
   if (macro == NULL || window->terminal_window == NULL ||
@@ -158,7 +159,7 @@ static gboolean on_macro_key_pressed (GtkEventControllerKey *controller, guint k
  *
  * @param user_data Not used.
  */
-static void on_terminal_right_click (GtkGestureClick *gesture, int n_press, double x, double y, gpointer user_data) {
+static void on_terminal_right_click (GtkGestureClick *gesture, int n_press G_GNUC_UNUSED, double x, double y, gpointer user_data G_GNUC_UNUSED) {
   GtkWidget *box = gtk_event_controller_get_widget (GTK_EVENT_CONTROLLER (gesture));
   GtkTermWindow *window = GTKTERM_WINDOW (gtk_widget_get_root (box));
   GdkRectangle where = { x, y, 1, 1 };
@@ -182,8 +183,8 @@ static void on_terminal_right_click (GtkGestureClick *gesture, int n_press, doub
  *
  * @return TRUE if the menu was opened.
  */
-static gboolean on_terminal_menu_key (GtkEventControllerKey *controller, guint keyval, guint keycode,
-                                      GdkModifierType state, gpointer user_data) {
+static gboolean on_terminal_menu_key (GtkEventControllerKey *controller, guint keyval, guint keycode G_GNUC_UNUSED,
+                                      GdkModifierType state, gpointer user_data G_GNUC_UNUSED) {
   GtkWidget *box = gtk_event_controller_get_widget (GTK_EVENT_CONTROLLER (controller));
   GtkTermWindow *window = GTKTERM_WINDOW (gtk_widget_get_root (box));
 
@@ -365,9 +366,12 @@ void gtkterm_window_save_section (GtkTermWindow *window, const char *section) {
  */
 void gtkterm_show_infobar (GtkTermWindow *window, const char *message, int message_type) {
 
+  /** The info bar is what the gtk4 branch uses for its messages */
+  G_GNUC_BEGIN_IGNORE_DEPRECATIONS
   gtk_info_bar_set_message_type (GTK_INFO_BAR(window->infobar), message_type);
+  G_GNUC_END_IGNORE_DEPRECATIONS
   gtk_label_set_text (GTK_LABEL (window->message), message);
-  gtk_widget_show (window->infobar);
+  gtk_widget_set_visible (window->infobar, TRUE);
 }
 
 /**
@@ -422,7 +426,7 @@ void gtkterm_window_show_about (GtkTermWindow *window) {
  * @param user_data Not used.
  * 
  */
-static void gtkterm_window_set_signals (GtkTermWindow *window, unsigned int port_signals, gpointer user_data) {
+static void gtkterm_window_set_signals (GtkTermWindow *window, unsigned int port_signals, gpointer user_data G_GNUC_UNUSED) {
 
     for (int i = 0; i < SERIAL_SIGNALS; i++) {
 
@@ -491,7 +495,7 @@ void set_window_title (GtkTermWindow *window, gpointer serial_config_string) {
  * 
  */
 static void gtkterm_window_update_statusbar (GtkTermWindow *window, gpointer section, gpointer serial_config_string, 
-                                            gpointer serial_status, gpointer user_data) {
+                                            gpointer serial_status, gpointer user_data G_GNUC_UNUSED) {
 
   set_window_title (window, serial_config_string);
   update_statusbar (window, section, serial_config_string, serial_status);
@@ -504,9 +508,9 @@ static void gtkterm_window_update_statusbar (GtkTermWindow *window, gpointer sec
  *
  * @param window The main window.
  */
-static void clicked_cb (GtkWidget *widget, GtkTermWindow *window) {
+static void clicked_cb (GtkWidget *widget G_GNUC_UNUSED, GtkTermWindow *window) {
 
-  gtk_widget_hide (window->infobar);
+  gtk_widget_set_visible (window->infobar, FALSE);
 }
 
 /**
@@ -579,7 +583,9 @@ static void gtkterm_window_constructed (GObject *object) {
 
   gtkterm_window_load_state (window);
 
-  gtk_window_set_default_size (GTK_WINDOW (window), window->width, window->height); 
+  /** Without a stored size keep the default one of the .ui file */
+  if (window->width > 0 && window->height > 0)
+    gtk_window_set_default_size (GTK_WINDOW (window), window->width, window->height);
 
   /** 
    * Create a new terminal window and send section and keyfile as parameter

@@ -259,7 +259,7 @@ static int compare_seminum(const void *a, const void *b)
  *
  * @return TRUE if it can.
  */
-static int is_serial_port(const char *path, const struct device_path *dp)
+static int is_serial_port(const char *path, const struct device_path *dp G_GNUC_UNUSED)
 {
 	struct stat st;
 

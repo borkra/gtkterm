@@ -71,7 +71,7 @@ static GtkTermHexEntry *hex_entry_of (GtkWidget *entry) {
  *
  * @param user_data Not used.
  */
-static void on_hex_activate (GtkEntry *entry, gpointer user_data) {
+static void on_hex_activate (GtkEntry *entry, gpointer user_data G_GNUC_UNUSED) {
 	GtkTermHexEntry *h = hex_entry_of (GTK_WIDGET (entry));
 	const char *text = gtk_editable_get_text (GTK_EDITABLE (entry));
 	g_auto (GStrv) tokens = g_strsplit_set (text, " ;", -1);
@@ -128,8 +128,8 @@ static void on_hex_activate (GtkEntry *entry, gpointer user_data) {
  *
  * @return TRUE if the key was handled.
  */
-static gboolean on_hex_key_pressed (GtkEventControllerKey *controller, guint keyval, guint keycode,
-									GdkModifierType state, gpointer user_data) {
+static gboolean on_hex_key_pressed (GtkEventControllerKey *controller, guint keyval, guint keycode G_GNUC_UNUSED,
+									GdkModifierType state G_GNUC_UNUSED, gpointer user_data G_GNUC_UNUSED) {
 	GtkWidget *entry = gtk_event_controller_get_widget (GTK_EVENT_CONTROLLER (controller));
 	GtkTermHexEntry *h = hex_entry_of (entry);
 
