@@ -765,3 +765,6 @@ msgstr "Abschnitt %s kann nicht gefunden werden\n"
 msgid "Main Window"
 msgstr "Hauptfenster"
 
+#: ../data/main_window.ui
+msgid "Backspace sends Ctrl+_H"
+msgstr "Rücktaste sendet Strg+_H"

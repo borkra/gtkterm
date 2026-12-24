@@ -910,3 +910,7 @@ msgstr "Главное окно"
 #~ "\n"
 #~ "\t(c) Julien Schmitt: julien@jls-info.com \n"
 #~ "\thttp://www.jls-info.com/julien/linux\n"
+
+#: ../data/main_window.ui
+msgid "Backspace sends Ctrl+_H"
+msgstr "Backspace отправляет Ctrl+_H"

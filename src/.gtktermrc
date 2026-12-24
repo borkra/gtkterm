@@ -28,4 +28,5 @@ term_background_green=0.0000
 term_background_alpha=1.0000
 autoreconnect_enabled=false
 esc_clear_screen=false
+backspace_ctrl_h=false
 

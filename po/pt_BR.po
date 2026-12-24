@@ -776,3 +776,7 @@ msgstr "Não foi possível encontrar a seção %s\n"
 #: src/term_config.c:1507
 msgid "Main Window"
 msgstr "Janela principal"
+
+#: ../data/main_window.ui
+msgid "Backspace sends Ctrl+_H"
+msgstr "Backspace envia Ctrl+_H"

@@ -122,6 +122,10 @@
           <attribute name="action">app.esc-clear-screen</attribute>
         </item>
         <item>
+          <attribute name="label" translatable="yes">Backspace sends Ctrl+_H</attribute>
+          <attribute name="action">app.backspace-ctrl-h</attribute>
+        </item>
+        <item>
           <attribute name="label" translatable="yes">Timestamp</attribute>
           <attribute name="action">app.timestamp</attribute>
         </item>

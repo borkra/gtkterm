@@ -38,6 +38,7 @@ void set_view(guint);
 void Set_crlfauto(gboolean crlfauto);
 void Set_autoreconnect_enabled(gboolean autoreconnect_enabled);
 void Set_esc_clear_screen(gboolean esc_clear_screen);
+void Set_backspace_ctrl_h(gboolean backspace_ctrl_h);
 void Set_timestamp(gboolean timestamp);
 gssize send_serial(const gchar *, gsize);
 void Put_temp_message(const gchar *, guint);

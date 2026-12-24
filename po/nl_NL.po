@@ -759,3 +759,7 @@ msgstr "Kan sectie %s niet vinden\n"
 #: ../src/term_config.c:1454
 msgid "Main Window"
 msgstr "Hoofd scherm"
+
+#: ../data/main_window.ui
+msgid "Backspace sends Ctrl+_H"
+msgstr "Backspace stuurt Ctrl+_H"

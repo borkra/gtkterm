@@ -162,6 +162,7 @@ void Hard_default_configuration(void)
 	term_conf.crlfauto = FALSE;
 	term_conf.autoreconnect_enabled = FALSE;
 	term_conf.esc_clear_screen = FALSE;
+	term_conf.backspace_ctrl_h = FALSE;
 	term_conf.timestamp = FALSE;
 	term_conf.disable_shortcuts = FALSE;
 
@@ -217,6 +218,7 @@ static void Copy_configuration(GKeyFile *kf, const gchar *section)
 	g_key_file_set_boolean(kf, section, "crlfauto",                 term_conf.crlfauto);
 	g_key_file_set_boolean(kf, section, "autoreconnect_enabled",    term_conf.autoreconnect_enabled);
 	g_key_file_set_boolean(kf, section, "esc_clear_screen",         term_conf.esc_clear_screen);
+	g_key_file_set_boolean(kf, section, "backspace_ctrl_h",         term_conf.backspace_ctrl_h);
 	g_key_file_set_boolean(kf, section, "timestamp",                term_conf.timestamp);
 	g_key_file_set_boolean(kf, section, "disable_shortcuts",        term_conf.disable_shortcuts);
 
@@ -350,6 +352,7 @@ gint Load_configuration_from_file(const gchar *config_name)
 	term_conf.crlfauto              = kf_get_bool(kf, config_name, "crlfauto",              FALSE);
 	term_conf.autoreconnect_enabled = kf_get_bool(kf, config_name, "autoreconnect_enabled", FALSE);
 	term_conf.esc_clear_screen      = kf_get_bool(kf, config_name, "esc_clear_screen",      FALSE);
+	term_conf.backspace_ctrl_h      = kf_get_bool(kf, config_name, "backspace_ctrl_h",      FALSE);
 	term_conf.timestamp             = kf_get_bool(kf, config_name, "timestamp",             FALSE);
 	term_conf.disable_shortcuts     = kf_get_bool(kf, config_name, "disable_shortcuts",     FALSE);
 

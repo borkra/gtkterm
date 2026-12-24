@@ -757,3 +757,7 @@ msgstr "主窗口"
 
 #~ msgid "Cannot read configuration file!\n"
 #~ msgstr "无法读取配置文件！\n"
+
+#: ../data/main_window.ui
+msgid "Backspace sends Ctrl+_H"
+msgstr "退格键发送 Ctrl+_H"

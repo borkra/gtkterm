@@ -940,3 +940,7 @@ msgstr "Fenêtre principale"
 
 #~ msgid "/View/Show index"
 #~ msgstr "/Vue/Affichage de l'index"
+
+#: ../data/main_window.ui
+msgid "Backspace sends Ctrl+_H"
+msgstr "Retour arrière envoie Ctrl+_H"

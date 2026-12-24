@@ -9,6 +9,7 @@ void ConfigFlags(void)
 	Set_crlfauto(term_conf.crlfauto);
 	Set_autoreconnect_enabled(term_conf.autoreconnect_enabled);
 	Set_esc_clear_screen(term_conf.esc_clear_screen);
+	Set_backspace_ctrl_h(term_conf.backspace_ctrl_h);
 	Set_timestamp(term_conf.timestamp);
 	Set_shortcuts_disabled(term_conf.disable_shortcuts);
 }

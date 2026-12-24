@@ -55,6 +55,7 @@ typedef struct
 	gboolean crlfauto;                  // line feed auto
 	gboolean autoreconnect_enabled;     // enable autoreconnect
 	gboolean esc_clear_screen;          // clear screen when receive ESC char ('\x1b' - 27)
+	gboolean backspace_ctrl_h;          // Backspace sends ^H, not DEL
 	gboolean timestamp;                 // display timestamps
 	gboolean disable_shortcuts;         // disable shortcuts
 } display_config_t;

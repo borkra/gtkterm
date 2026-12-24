@@ -696,3 +696,7 @@ msgstr ""
 #: src/term_config.c:1507
 msgid "Main Window"
 msgstr ""
+
+#: ../data/main_window.ui
+msgid "Backspace sends Ctrl+_H"
+msgstr ""

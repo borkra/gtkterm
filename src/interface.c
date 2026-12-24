@@ -196,6 +196,11 @@ static void esc_clear_screen_change_state(GSimpleAction *a, GVariant *s, gpointe
 	g_simple_action_set_state(a, s);
 }
 
+static void backspace_ctrl_h_change_state(GSimpleAction *a G_GNUC_UNUSED, GVariant *s, gpointer data G_GNUC_UNUSED)
+{
+	Set_backspace_ctrl_h(g_variant_get_boolean(s));
+}
+
 static void timestamp_change_state(GSimpleAction *a, GVariant *s, gpointer data G_GNUC_UNUSED)
 {
 	term_conf.timestamp = g_variant_get_boolean(s);
@@ -309,6 +314,7 @@ static const GActionEntry app_actions[] = {
 	{ .name = "autoreconnect",    .state = "false", .change_state = autoreconnect_change_state  },
 	{ .name = "crlfauto",         .state = "false", .change_state = crlfauto_change_state       },
 	{ .name = "esc-clear-screen", .state = "false", .change_state = esc_clear_screen_change_state },
+	{ .name = "backspace-ctrl-h", .state = "false", .change_state = backspace_ctrl_h_change_state },
 	{ .name = "timestamp",        .state = "false", .change_state = timestamp_change_state      },
 	{ .name = "view-index",       .state = "false", .change_state = view_index_change_state     },
 	{ .name = "view-send-hex",    .state = "false", .change_state = view_send_hex_change_state  },
@@ -350,6 +356,22 @@ void Set_local_echo(gboolean v)            { term_conf.echo                  = v
 void Set_crlfauto(gboolean v)              { term_conf.crlfauto              = v; set_bool_action("crlfauto",         v); }
 void Set_autoreconnect_enabled(gboolean v) { term_conf.autoreconnect_enabled = v; set_bool_action("autoreconnect",    v); }
 void Set_esc_clear_screen(gboolean v)      { term_conf.esc_clear_screen      = v; set_bool_action("esc-clear-screen", v); }
+
+// DEL is what a Linux device expects, ^H is for devices which only know that
+static void apply_backspace_binding(void)
+{
+	if (display)
+		vte_terminal_set_backspace_binding(VTE_TERMINAL(display),
+		                                   term_conf.backspace_ctrl_h ? VTE_ERASE_ASCII_BACKSPACE
+		                                                              : VTE_ERASE_ASCII_DELETE);
+}
+
+void Set_backspace_ctrl_h(gboolean v)
+{
+	term_conf.backspace_ctrl_h = v;
+	set_bool_action("backspace-ctrl-h", v);
+	apply_backspace_binding();
+}
 void Set_timestamp(gboolean v)             { term_conf.timestamp             = v; set_bool_action("timestamp",        v); }
 
 void Set_shortcuts_disabled(gboolean disabled)
@@ -661,7 +683,19 @@ void put_hexadecimal(const gchar *string, gsize size)
 
 void put_text(const gchar *string, gsize size)
 {
+	const gchar *del;
+
 	log_chars(string, (guint)size);
+
+	/* The screen ignores DEL, so an echoed Backspace would not move the cursor.
+	   With local echo on show it as ^H, the log keeps the DEL. */
+	while (term_conf.echo && (del = memchr(string, 0x7f, size)) != NULL)
+	{
+		vte_terminal_feed(display, string, del - string);
+		vte_terminal_feed(display, "\b", 1);
+		size -= (gsize)(del - string) + 1;
+		string = del + 1;
+	}
 	vte_terminal_feed(display, string, (gssize)size);
 }
 
