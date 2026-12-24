@@ -1243,3 +1243,7 @@ msgstr ""
 #, c-format
 #~ msgid "Cannot find section %s\n"
 #~ msgstr "Невозможно найти раздел %s\n"
+
+#: data/menu.ui
+msgid "Backspace sends Ctrl+_H"
+msgstr "Backspace отправляет Ctrl+_H"

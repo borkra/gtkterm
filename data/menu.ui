@@ -30,6 +30,7 @@
 <item><attribute name="label" translatable="yes">Auto_reconnect</attribute><attribute name="action">win.autoreconnect</attribute></item>
 <item><attribute name="label" translatable="yes">CR _LF auto</attribute><attribute name="action">win.crlf-auto</attribute></item>
 <item><attribute name="label" translatable="yes">ESC clear scree_n</attribute><attribute name="action">win.esc-clear-screen</attribute></item>
+<item><attribute name="label" translatable="yes">Backspace sends Ctrl+_H</attribute><attribute name="action">win.backspace-ctrl-h</attribute></item>
 <item><attribute name="label" translatable="yes">_Timestamp</attribute><attribute name="action">win.timestamp</attribute></item>
 <item><attribute name="label" translatable="yes">_Macros</attribute><attribute name="action">win.macros</attribute></item>
 <item><attribute name="label" translatable="yes">Disable _shortcuts</attribute><attribute name="action">win.disable-shortcuts</attribute></item></section>

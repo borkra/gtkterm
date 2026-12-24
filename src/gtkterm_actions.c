@@ -158,6 +158,13 @@ ACTION (esc_clear_screen) {
 	g_simple_action_set_state (action, value);
 }
 
+/** @brief Choose between ^H and DEL for the Backspace key */
+ACTION (backspace_ctrl_h) {
+	CONFIG (window)->backspace_ctrl_h = g_variant_get_boolean (value);
+	g_simple_action_set_state (action, value);
+	gtkterm_terminal_update_backspace (gtkterm_window_get_terminal (window));
+}
+
 ACTION (timestamp) {
 	CONFIG (window)->timestamp = g_variant_get_boolean (value);
 	g_simple_action_set_state (action, value);
@@ -231,6 +238,7 @@ static const GActionEntry entries[] = {
 	{ "autoreconnect", NULL, NULL, "false", autoreconnect },
 	{ "crlf-auto", NULL, NULL, "false", crlf_auto },
 	{ "esc-clear-screen", NULL, NULL, "false", esc_clear_screen },
+	{ "backspace-ctrl-h", NULL, NULL, "false", backspace_ctrl_h },
 	{ "timestamp", NULL, NULL, "false", timestamp },
 	{ "disable-shortcuts", NULL, NULL, "false", disable_shortcuts },
 	{ "view-mode", NULL, "s", "'ascii'", view_mode },
@@ -297,6 +305,7 @@ void gtkterm_actions_update (GtkTermWindow *window) {
 	set_boolean (window, "autoreconnect", gtkterm_terminal_get_port_config (terminal)->auto_reconnect);
 	set_boolean (window, "crlf-auto", conf->auto_cr || conf->auto_lf);
 	set_boolean (window, "esc-clear-screen", conf->esc_clear_screen);
+	set_boolean (window, "backspace-ctrl-h", conf->backspace_ctrl_h);
 	set_boolean (window, "timestamp", conf->timestamp);
 	set_boolean (window, "disable-shortcuts", conf->disable_shortcuts);
 	set_boolean (window, "show-index", conf->show_index);

@@ -1059,3 +1059,7 @@ msgid ""
 "%s(%d): %s\n"
 "Unexplained error\n"
 msgstr ""
+
+#: data/menu.ui
+msgid "Backspace sends Ctrl+_H"
+msgstr ""

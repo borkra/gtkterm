@@ -65,6 +65,7 @@
 /*                                                                     	*/
 /************************************************************************/
 
+#include <string.h>
 #include <stdio.h>
 #include <stdbool.h>
 #include <sys/stat.h>
@@ -300,6 +301,31 @@ static void gtkterm_terminal_log (GtkTermTerminal *self, const char *data, gsize
 }
 
 /**
+ * @brief Feed text to the screen.
+ *
+ * The screen ignores DEL, so an echoed Backspace would not move the cursor.
+ * With local echo on it is shown as ^H. Log and buffer keep the DEL.
+ *
+ * @param self The terminal.
+ *
+ * @param data The text.
+ *
+ * @param length Number of bytes.
+ */
+static void gtkterm_terminal_feed_text (GtkTermTerminal *self, const char *data, gsize length) {
+    GtkTermTerminalPrivate *priv = gtkterm_terminal_get_instance_private (self);
+    const char *del;
+
+    while (priv->term_conf->echo && (del = memchr (data, 0x7f, length)) != NULL) {
+        vte_terminal_feed (VTE_TERMINAL (self), data, del - data);
+        vte_terminal_feed (VTE_TERMINAL (self), "\b", 1);
+        length -= del - data + 1;
+        data = del + 1;
+    }
+    vte_terminal_feed (VTE_TERMINAL (self), data, length);
+}
+
+/**
  * @brief Show data in the selected view.
  *
  * @param self The terminal.
@@ -314,7 +340,7 @@ static void gtkterm_terminal_show (GtkTermTerminal *self, const char *data, gsiz
     GtkTermTerminalPrivate *priv = gtkterm_terminal_get_instance_private (self);
 
     if (priv->term_conf->view_mode != GTKTERM_TERMINAL_VIEW_HEX) {
-        vte_terminal_feed (VTE_TERMINAL (self), data, length);
+        gtkterm_terminal_feed_text (self, data, length);
         if (log)
             gtkterm_terminal_log (self, data, length);
         return;
@@ -484,6 +510,20 @@ void gtkterm_terminal_set_sending_file (GtkTermTerminal *self, gboolean sending)
 }
 
 /**
+ * @brief Set what the Backspace key sends from the configuration.
+ *
+ * DEL is what a Linux device expects, ^H is for devices which only know that.
+ *
+ * @param self The terminal.
+ */
+void gtkterm_terminal_update_backspace (GtkTermTerminal *self) {
+    GtkTermTerminalPrivate *priv = gtkterm_terminal_get_instance_private (self);
+
+    vte_terminal_set_backspace_binding (VTE_TERMINAL (self), priv->term_conf->backspace_ctrl_h ?
+                                        VTE_ERASE_ASCII_BACKSPACE : VTE_ERASE_ASCII_DELETE);
+}
+
+/**
  * @brief Set the look of the terminal as configured.
  *
  * @param self The terminal.
@@ -492,6 +532,7 @@ static void gtkterm_terminal_apply_config (GtkTermTerminal *self) {
     GtkTermTerminalPrivate *priv = gtkterm_terminal_get_instance_private (self);
     term_config_t *conf = priv->term_conf;
 
+    gtkterm_terminal_update_backspace (self);
     vte_terminal_set_cursor_shape (VTE_TERMINAL(self), conf->block_cursor ? VTE_CURSOR_SHAPE_BLOCK : VTE_CURSOR_SHAPE_IBEAM);
     vte_terminal_set_font (VTE_TERMINAL (self), conf->font);
     vte_terminal_set_scrollback_lines (VTE_TERMINAL (self), conf->scrollback);
@@ -601,7 +642,6 @@ static void gtkterm_terminal_constructed (GObject *object) {
 	vte_terminal_set_scroll_on_output(VTE_TERMINAL(self), FALSE);
 	vte_terminal_set_scroll_on_keystroke(VTE_TERMINAL(self), TRUE);
 	vte_terminal_set_mouse_autohide(VTE_TERMINAL(self), TRUE);
-	vte_terminal_set_backspace_binding(VTE_TERMINAL(self), VTE_ERASE_ASCII_DELETE);
 
     gtkterm_terminal_apply_config (self);
     gtkterm_configuration_load_macros (priv->app->config, priv->section);

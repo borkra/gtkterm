@@ -1242,3 +1242,7 @@ msgstr ""
 #, c-format
 #~ msgid "Cannot find section %s\n"
 #~ msgstr "%s szekció nem található\n"
+
+#: data/menu.ui
+msgid "Backspace sends Ctrl+_H"
+msgstr "A Backspace Ctrl+_H-t küld"

@@ -68,6 +68,7 @@ typedef struct term_config {
 	int hex_chars;						/**< Number of chars in hex mode	*/
 	bool visual_bell;					/**<	Visual bell					*/
 	bool esc_clear_screen;				/**< ESC key clears the screen	*/
+	bool backspace_ctrl_h;				/**< Backspace sends ^H, not DEL	*/
 	bool disable_shortcuts;				/**< Keyboard shortcuts off		*/
 	int window_width;					/**< Saved window width, 0 = unset	*/
 	int window_height;					/**< Saved window height, 0 = unset	*/
@@ -93,6 +94,7 @@ const char *gtkterm_terminal_get_data (GtkTermTerminal *, gsize *);
 gsize gtkterm_terminal_send (GtkTermTerminal *, const char *, gsize);
 void gtkterm_terminal_set_sending_file (GtkTermTerminal *, gboolean);
 void gtkterm_terminal_redraw (GtkTermTerminal *);
+void gtkterm_terminal_update_backspace (GtkTermTerminal *);
 void gtkterm_terminal_clear_screen (GtkTermTerminal *);
 void gtkterm_terminal_clear_scrollback (GtkTermTerminal *);
 void gtkterm_terminal_load_section (GtkTermTerminal *, const char *);

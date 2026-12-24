@@ -81,6 +81,7 @@ static const Setting settings[] = {
 	{ "term_auto_cr",			"crlfauto",		'g', TERM (auto_cr, BOOLEAN), "false" },
 	{ "term_show_timestamp",	"timestamp",	0,	 TERM (timestamp, BOOLEAN), "false" },
 	{ "esc_clear_screen",		NULL,			0,	 TERM (esc_clear_screen, BOOLEAN), "false" },
+	{ "backspace_ctrl_h",		NULL,			0,	 TERM (backspace_ctrl_h, BOOLEAN), "false" },
 	{ "disable_shortcuts",		NULL,			0,	 TERM (disable_shortcuts, BOOLEAN), "false" },
 	{ "term_font",				"font",			0,	 TERM (font, FONT), DEFAULT_FONT },
 	{ "term_block_cursor",		NULL,			0,	 TERM (block_cursor, BOOLEAN), "true" },
