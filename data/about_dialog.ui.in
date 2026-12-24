@@ -5,7 +5,7 @@
     <property name="modal">1</property>
     <property name="program-name">GTKTerm</property>
     <property name="copyright">Copyright ©
-Julien Schimtt
+Julien Schmitt
 Zach Davis
 Florian Euchner
 Willem van den Akker
@@ -16,7 +16,7 @@ Boris Krasnovskiy</property>
     <property name="version">@VERSION@ (@RELEASE_DATE@)</property>
     <property name="comments" translatable="yes">GTKTerm is a simple GTK terminal used to communicate with the serial port.</property>
     <property name="logo">resource:///com/github/jeija/gtkterm/gtkterm_48x48.png</property>
-    <property name="authors">Julien Schimtt
+    <property name="authors">Julien Schmitt
 Zach Davis
 Florian Euchner
 Willem van den Akker
