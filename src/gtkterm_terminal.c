@@ -601,7 +601,7 @@ static void gtkterm_terminal_constructed (GObject *object) {
 	vte_terminal_set_scroll_on_output(VTE_TERMINAL(self), FALSE);
 	vte_terminal_set_scroll_on_keystroke(VTE_TERMINAL(self), TRUE);
 	vte_terminal_set_mouse_autohide(VTE_TERMINAL(self), TRUE);
-	vte_terminal_set_backspace_binding(VTE_TERMINAL(self), VTE_ERASE_ASCII_BACKSPACE);
+	vte_terminal_set_backspace_binding(VTE_TERMINAL(self), VTE_ERASE_ASCII_DELETE);
 
     gtkterm_terminal_apply_config (self);
     gtkterm_configuration_load_macros (priv->app->config, priv->section);
