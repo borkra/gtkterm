@@ -62,11 +62,9 @@
 #include "gtkterm.h"
 #include "gtkterm_serial_port.h"
 #include "gtkterm_baud.h"
+#include "gtkterm_modem_monitor.h"
 #include "gtkterm_sleep_monitor.h"
 #include "gtkterm_tx_queue.h"
-
-/** In milliseconds for control signals */
-#define GTKTERM_SERIAL_PORT_CONTROL_POLL_DELAY	100
 
 const char GtkTermSerialPortStateString [][DEFAULT_STRING_LEN] = {
 	"Connected",
@@ -87,7 +85,7 @@ typedef struct {
     GInputStream *input_stream;			/**< The incomming stream from the device				*/
     GCancellable *cancellable;			/**< Allowing canceling async operation (reading port)	*/
     char *device_path;					/**< The device behind the port name, symlinks resolved	*/
-    unsigned int control_signal_timeout;/**< Interval to check/update serial control signals	*/
+	GtkTermModemMonitor *modem_monitor;	/**< Watches the control lines of the open port		*/
 
     int port_fd;						/**< The port file descriptor							*/
 	int control_signals;				/**< The last serial signals (updated from the timeout)	*/
@@ -120,7 +118,8 @@ enum {
 static GParamSpec *gtkterm_serial_port_properties[N_PROPS] = {NULL};
 
 /** Local functions */
-static int gtkterm_serial_port_open (GtkTermSerialPort *);
+static int gtkterm_serial_port_open (GtkTermSerialPort *, gboolean);
+static void gtkterm_serial_port_open_failed (GtkTermSerialPort *, GError *, gboolean);
 static int gtkterm_serial_port_close (GtkTermSerialPort *);
 int gtkterm_serial_port_lock (GtkTermSerialPort *, GError **);
 int gtkterm_serial_port_unlock (GtkTermSerialPort *);
@@ -129,7 +128,7 @@ static void gtkterm_serial_port_serial_data_received (GObject *, GAsyncResult *,
 static gssize gtkterm_serial_port_write (const char *, gsize, gpointer);
 static void gtkterm_serial_port_prepare_for_sleep (GtkTermSleepMonitor *, gboolean, gpointer);
 static int gtkterm_serial_port_serial_data_transmit (GObject *, gpointer, unsigned int, gpointer);
-static int gtkterm_serial_port_control_signals_read (gpointer);
+static void gtkterm_serial_port_control_signals_read (gpointer);
 static void gtkterm_serial_port_set_rts (GtkTermSerialPort *, gboolean);
 void gtkterm_serial_port_set_signals (GtkTermSerialPort *, unsigned int);
 
@@ -161,7 +160,7 @@ GtkTermSerialPort *gtkterm_serial_port_new (port_config_t *port_conf) {
  */
 static inline void gtkterm_serial_port_set(GtkTermSerialPort *self, GtkTermSerialPortStatus status) {
 	if (status == GTKTERM_SERIAL_PORT_OPEN)
-		gtkterm_serial_port_open (self);
+		gtkterm_serial_port_open (self, TRUE);
 	else
 		gtkterm_serial_port_close (self);	
 }
@@ -180,7 +179,8 @@ static inline void gtkterm_serial_port_handle(GtkTermSerialPort *self, const cha
 	if (g_strcmp0(action, "remove") == 0)
 		gtkterm_serial_port_set (self, GTKTERM_SERIAL_PORT_CLOSE);
 	else if (g_strcmp0 (action, "add") == 0)
-		gtkterm_serial_port_set (self, GTKTERM_SERIAL_PORT_OPEN);
+		/** The device may not be ready yet, so no error message */
+		gtkterm_serial_port_open (self, FALSE);
 }
 
 /**
@@ -205,7 +205,8 @@ static void gtkterm_serial_port_prepare_for_sleep (GtkTermSleepMonitor *monitor 
 		if (priv->reopen_on_resume)
 			gtkterm_serial_port_close (self);
 	} else if (priv->reopen_on_resume) {
-		gtkterm_serial_port_open (self);
+		/** A USB adapter may not be back yet, so no error message */
+		gtkterm_serial_port_open (self, FALSE);
 	}
 }
 
@@ -259,11 +260,8 @@ extern void gtkterm_serial_port_device_monitor (GtkTermSerialPort *self) {
 	/** Create the udev client */
 	priv->udev_client = g_udev_client_new(subsystems);
 
-	/** Get the initial status of the device */
-	if (g_file_test (priv->port_conf->port, G_FILE_TEST_EXISTS))
-		gtkterm_serial_port_set (self, GTKTERM_SERIAL_PORT_OPEN);
-	else
-		gtkterm_serial_port_set (self, GTKTERM_SERIAL_PORT_CLOSE);
+	/** A missing device is reported, as any other failure */
+	gtkterm_serial_port_set (self, GTKTERM_SERIAL_PORT_OPEN);
 
 	/** 
 	 * Monitor udev devices
@@ -347,15 +345,37 @@ static void gtkterm_serial_port_config (GtkTermSerialPort *self,
 }
 
 /**
+ * @brief Report that the port could not be opened.
+ *
+ * @param self The serial port.
+ *
+ * @param error Why, ownership is taken.
+ *
+ * @param show FALSE to only show the port as disconnected.
+ */
+static void gtkterm_serial_port_open_failed (GtkTermSerialPort *self, GError *error, gboolean show) {
+	if (show) {
+		gtkterm_serial_port_set_status (self, GTKTERM_SERIAL_PORT_ERROR, error);
+	} else {
+		g_debug ("%s", error->message);
+		g_error_free (error);
+		gtkterm_serial_port_set_status (self, GTKTERM_SERIAL_PORT_DISCONNECTED, NULL);
+	}
+}
+
+/**
  * @brief Connects to the serial port.
  *
  * The settings for this port will be set. If needed port will be locked.
  *
  * @param self The configuration class.
  *
+ * @param show_errors FALSE to stay silent on failure, for automatic reconnects.
+ * A port locked by another program is reported anyway.
+ *
  * @return The result of the operation.
  */
-static int gtkterm_serial_port_open (GtkTermSerialPort *self) {
+static int gtkterm_serial_port_open (GtkTermSerialPort *self, gboolean show_errors) {
 	GtkTermSerialPortPrivate *priv = gtkterm_serial_port_get_instance_private(self);	
     struct termios termios_p;
     GError *error = NULL;
@@ -375,7 +395,7 @@ static int gtkterm_serial_port_open (GtkTermSerialPort *self) {
                              priv->port_conf->port,
                              g_strerror (errno));
 
-        gtkterm_serial_port_set_status (self, GTKTERM_SERIAL_PORT_ERROR, error);
+        gtkterm_serial_port_open_failed (self, error, show_errors);
         return false;
     }
 
@@ -384,7 +404,7 @@ static int gtkterm_serial_port_open (GtkTermSerialPort *self) {
 							 _ ("%s is not a valid serial port"), priv->port_conf->port);
 		close (priv->port_fd);
 		priv->port_fd = -1;
-		gtkterm_serial_port_set_status (self, GTKTERM_SERIAL_PORT_ERROR, error);
+		gtkterm_serial_port_open_failed (self, error, show_errors);
 		return false;
 	}
 
@@ -400,7 +420,7 @@ static int gtkterm_serial_port_open (GtkTermSerialPort *self) {
 	/** Lock the port */
     if (gtkterm_serial_port_lock (self, &error)) {
         gtkterm_serial_port_close (self);
-        gtkterm_serial_port_set_status (self, GTKTERM_SERIAL_PORT_ERROR, error);
+        gtkterm_serial_port_open_failed (self, error, TRUE);
 
         return false;
     }
@@ -420,7 +440,7 @@ static int gtkterm_serial_port_open (GtkTermSerialPort *self) {
 		error = g_error_new (G_IO_ERROR, G_IO_ERROR_FAILED,
 							 _ ("Unable to set baud rate %u"), baud);
 		gtkterm_serial_port_close (self);
-		gtkterm_serial_port_set_status (self, GTKTERM_SERIAL_PORT_ERROR, error);
+		gtkterm_serial_port_open_failed (self, error, show_errors);
 
 		return false;
 	}
@@ -439,10 +459,16 @@ static int gtkterm_serial_port_open (GtkTermSerialPort *self) {
                                      gtkterm_serial_port_serial_data_received,
                                      self);
 
-    priv->control_signal_timeout =
-        g_timeout_add (GTKTERM_SERIAL_PORT_CONTROL_POLL_DELAY,
-                       gtkterm_serial_port_control_signals_read,
-                       self);
+	/** Ports without control lines, like pseudo terminals, are not watched */
+	/** Unknown, so the first reading is shown */
+	priv->control_signals = -1;
+	int lines;
+	if (ioctl (priv->port_fd, TIOCMGET, &lines) == 0) {
+		priv->modem_monitor = gtkterm_modem_monitor_new (priv->port_fd,
+														 gtkterm_serial_port_control_signals_read,
+														 self);
+		gtkterm_serial_port_control_signals_read (self);
+	}
 
     priv->reopen_on_resume = FALSE;
     gtkterm_serial_port_set_status (self, GTKTERM_SERIAL_PORT_CONNECTED, NULL);
@@ -464,6 +490,9 @@ static int gtkterm_serial_port_close (GtkTermSerialPort *self) {
 	GtkTermSerialPortPrivate *priv = gtkterm_serial_port_get_instance_private(self);	
 	
 	if(priv->port_fd != -1) {
+
+		/** The monitor uses the descriptor, so it goes first */
+		g_clear_pointer (&priv->modem_monitor, gtkterm_modem_monitor_free);
 
 		/** Drop pending data while the port is still open */
 		gtkterm_tx_queue_detach (priv->tx_queue);
@@ -490,11 +519,6 @@ static int gtkterm_serial_port_close (GtkTermSerialPort *self) {
         g_clear_object (&priv->input_stream);
 		close(priv->port_fd);
 		priv->port_fd = -1;
-
-		if (priv->control_signal_timeout != 0) {
-			g_source_remove (priv->control_signal_timeout);
-			priv->control_signal_timeout = 0;
-		}		
 	}
 
     gtkterm_serial_port_set_status (self, GTKTERM_SERIAL_PORT_DISCONNECTED, NULL);
@@ -737,7 +761,8 @@ static void gtkterm_serial_port_init (GtkTermSerialPort *self) {
 
 	/** Not yet connected */
 	priv->port_fd = -1;
-	priv->control_signals = 0;
+	/** Unknown, so the first reading is shown */
+	priv->control_signals = -1;
 	priv->tx_queue = gtkterm_tx_queue_new ();
 }
 
@@ -999,7 +1024,7 @@ static void gtkterm_serial_port_serial_data_received (GObject *source, GAsyncRes
 static bool gtkterm_serial_port_handle_usr1(gpointer user_data) {
 	GtkTermSerialPort *self = GTKTERM_SERIAL_PORT(user_data);
 
-	gtkterm_serial_port_open (self);
+	gtkterm_serial_port_open (self, TRUE);
 
 	return G_SOURCE_CONTINUE;
 }
@@ -1087,6 +1112,10 @@ void gtkterm_serial_port_set_signals (GtkTermSerialPort *self, unsigned int para
 			gtkterm_serial_port_set_status (self, GTKTERM_SERIAL_PORT_ERROR, error);		
 		}
     }
+
+	/** The driver does not report changes of DTR and RTS, so show them now */
+    if (priv->port_fd != -1)
+        gtkterm_serial_port_control_signals_read (self);
 }
 
 /**
@@ -1154,25 +1183,17 @@ static int gtkterm_serial_port_read_signals (GtkTermSerialPort *self) {
 
 /**
  * @brief Reads the serial port signals (DTR, etc)
- * 
- * @param data The serial port to read the signals for.
  *
- * 
- * @return int The result of readings.
+ * @param data The serial port to read the signals for.
  */
-static int gtkterm_serial_port_control_signals_read (gpointer data) {
+static void gtkterm_serial_port_control_signals_read (gpointer data) {
     GtkTermSerialPort *self = GTKTERM_SERIAL_PORT (data);
     GtkTermSerialPortPrivate *priv = gtkterm_serial_port_get_instance_private (self);
-    int control_signals = 0;
+    int control_signals = gtkterm_serial_port_read_signals (self);
 
-    control_signals = gtkterm_serial_port_read_signals (self);
-    if (control_signals < 0) {
-        priv->control_signals = 0;
-        /** Returning 0 removes this source, so forget its id */
-        priv->control_signal_timeout = 0;
-
-        return 0;
-    }
+	/** A real failure has closed the port already */
+    if (control_signals < 0)
+        return;
 
 	/** 
 	 * If the signals are changed then notify the terminal so the statusbar
@@ -1183,8 +1204,6 @@ static int gtkterm_serial_port_control_signals_read (gpointer data) {
 
         g_object_notify (G_OBJECT (self), "port-signals");
     }
-
-    return 1;
 }
 
 /**
@@ -1209,7 +1228,7 @@ static void gtkterm_serial_port_set_rts (GtkTermSerialPort *self, gboolean on) {
  */
 void gtkterm_serial_port_reopen (GtkTermSerialPort *self) {
 	gtkterm_serial_port_close (self);
-	gtkterm_serial_port_open (self);
+	gtkterm_serial_port_open (self, TRUE);
 }
 
 /**

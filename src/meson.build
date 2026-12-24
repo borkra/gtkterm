@@ -10,6 +10,7 @@ gtkterm_sources = [
 	baudrates_h,
 	'gtkterm_tx_queue.c',
 	'gtkterm_sleep_monitor.c',
+	'gtkterm_modem_monitor.c',
 	'gtkterm_log.c',
 	'gtkterm_cmdline.c',
 	'gtkterm.c',
@@ -41,7 +42,8 @@ executable(
 		vte_deps,
 		config,
 		gudev_deps,
-		dependency('libpcre2-8')
+		dependency('libpcre2-8'),
+		dependency('threads')
 	],
 	install : true
 )
