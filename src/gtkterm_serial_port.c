@@ -997,15 +997,18 @@ static void gtkterm_serial_port_serial_data_received (GObject *source, GAsyncRes
 		return;
 	}
 
-	/** A file transfer may be waiting for a character from the device */
-	gtkterm_tx_queue_data_received (priv->tx_queue, receive_buffer, size);
-
 	/** Send signal to buffer when new data is arrived */
     g_signal_emit (self, gtkterm_signals[SIGNAL_GTKTERM_SERIAL_DATA_RECEIVED], 0, receive_buffer, (unsigned int)size);
 
 	/** Sending or a signal handler may have closed the port */
 	if (priv->port_fd == -1)
 		return;
+
+	/**
+	 * A file transfer may be waiting for a character from the device. Only now
+	 * that the data is in the buffer, so the echo of what it sends comes after.
+	 */
+	gtkterm_tx_queue_data_received (priv->tx_queue, receive_buffer, size);
 
 	/** Restart listener */
     g_input_stream_read_async (priv->input_stream,
