@@ -96,7 +96,7 @@ enum {
 
 static GParamSpec *gtkterm_buffer_properties[N_PROPS] = {NULL};
 
-static GtkTermBufferState gtkterm_buffer_add_data (GObject *, gpointer, gpointer);
+static void gtkterm_buffer_add_data (GObject *, const char *, unsigned int, gpointer);
 GtkTermBufferState gtkterm_buffer_set_status(GtkTermBuffer *, GtkTermBufferState, GError *);
 unsigned int insert_timestamp (char *);
 static void gtkterm_buffer_append (GtkTermBuffer *, const char *, size_t);
@@ -288,25 +288,23 @@ static void gtkterm_buffer_pass_on (GtkTermBuffer *self, const char *data, size_
  *
  * @param object Not used.
  *
- * @param data The new byte-string of data for the buffer.
+ * @param data The new data for the buffer.
+ *
+ * @param size Number of bytes.
  *
  * @param user_data The buffer.
- *
- * @return Result of the operation.
  */
-static GtkTermBufferState gtkterm_buffer_add_data (GObject *object, gpointer data, gpointer user_data) {
+static void gtkterm_buffer_add_data (GObject *object, const char *data, unsigned int size, gpointer user_data) {
     GtkTermBuffer *self = GTKTERM_BUFFER(user_data);
     GtkTermBufferPrivate *priv = gtkterm_buffer_get_instance_private (self);
 	term_config_t *conf = priv->term_conf;
-	size_t size;
-    const char *string = g_bytes_get_data ((GBytes *)data, &size);
 
-	/** Built on the stack and passed on whenever it fills up */
-	char chunk[CHUNK_SIZE];
+	/** Passed on whenever it fills up */
+	static char chunk[CHUNK_SIZE];
 	size_t length = 0;
 
 	for (size_t i = 0; i < size; i++) {
-		char c = string[i];
+		char c = data[i];
 
 		/** Room for a LF, a CR, the timestamp and the character */
 		if (length + TIMESTAMP_SIZE + 3 > sizeof chunk) {
@@ -346,10 +344,6 @@ static GtkTermBufferState gtkterm_buffer_add_data (GObject *object, gpointer dat
 	}
 
 	gtkterm_buffer_pass_on (self, chunk, length);
-
-    g_bytes_unref (data);
-
-	return GTKTERM_BUFFER_SUCCESS;
 }
 
 /**

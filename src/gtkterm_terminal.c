@@ -224,7 +224,7 @@ static void gtkterm_terminal_data_written (GtkTermTxQueue *queue, gpointer data,
     GtkTermTerminalPrivate *priv = gtkterm_terminal_get_instance_private (self);
 
     if (priv->term_conf->echo)
-        g_signal_emit (self, gtkterm_signals[SIGNAL_GTKTERM_VTE_DATA_RECEIVED], 0, g_bytes_new (data, length));
+        g_signal_emit (self, gtkterm_signals[SIGNAL_GTKTERM_VTE_DATA_RECEIVED], 0, data, length);
 }
 
 /**
@@ -339,8 +339,8 @@ static void gtkterm_terminal_show (GtkTermTerminal *self, const char *data, gsiz
     }
 
     for (gsize done = 0; done < length; done += GTKTERM_HEX_BLOCK) {
-        char out[GTKTERM_HEX_OUT_SIZE];
-        char plain[GTKTERM_HEX_PLAIN_SIZE];
+        static char out[GTKTERM_HEX_OUT_SIZE];
+        static char plain[GTKTERM_HEX_PLAIN_SIZE];
         gsize out_length;
         gsize plain_length;
 
@@ -767,9 +767,9 @@ static void gtkterm_terminal_class_init (GtkTermTerminalClass *class) {
                                                    NULL,
                                                    NULL,
                                                    G_TYPE_NONE,
-                                                   1,
-                                                   G_TYPE_BYTES,
-                                                   0);
+                                                   2,
+                                                   G_TYPE_POINTER,
+                                                   G_TYPE_UINT);
 
 	/** 
      * Parameters to hand over at creation of the object

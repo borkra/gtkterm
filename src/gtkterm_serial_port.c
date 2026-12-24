@@ -125,6 +125,9 @@ int gtkterm_serial_port_lock (GtkTermSerialPort *, GError **);
 int gtkterm_serial_port_unlock (GtkTermSerialPort *);
 void gtkterm_serial_port_set_status (GtkTermSerialPort *, GtkTermSerialPortState, GError *);
 static void gtkterm_serial_port_serial_data_received (GObject *, GAsyncResult *, gpointer);
+
+/** Data read from the port, filled again only after it has been handled */
+static char receive_buffer[GTKTERM_SERIAL_PORT_RECEIVE_BUFFER_SIZE];
 static gssize gtkterm_serial_port_write (const char *, gsize, gpointer);
 static void gtkterm_serial_port_prepare_for_sleep (GtkTermSleepMonitor *, gboolean, gpointer);
 static int gtkterm_serial_port_serial_data_transmit (GObject *, gpointer, unsigned int, gpointer);
@@ -452,8 +455,9 @@ static int gtkterm_serial_port_open (GtkTermSerialPort *self, gboolean show_erro
     priv->input_stream = g_unix_input_stream_new (priv->port_fd, FALSE);
     gtkterm_tx_queue_attach (priv->tx_queue, priv->port_fd, gtkterm_serial_port_write, self);
 
-    g_input_stream_read_bytes_async (priv->input_stream,
-                                     GTKTERM_SERIAL_PORT_RECEIVE_BUFFER_SIZE,
+    g_input_stream_read_async (priv->input_stream,
+                                     receive_buffer,
+                                     sizeof receive_buffer,
                                      G_PRIORITY_DEFAULT,
                                      priv->cancellable,
                                      gtkterm_serial_port_serial_data_received,
@@ -744,9 +748,9 @@ static void gtkterm_serial_port_class_init (GtkTermSerialPortClass *class) {
                                                    NULL,
                                                    NULL,
                                                    G_TYPE_NONE,
-                                                   1,
-                                                   G_TYPE_BYTES,
-                                                   0);
+                                                   2,
+                                                   G_TYPE_POINTER,
+                                                   G_TYPE_UINT);
 }
 
 /**
@@ -963,7 +967,7 @@ static void gtkterm_serial_port_serial_data_received (GObject *source, GAsyncRes
     GError *error = NULL;
 
 	/** Read bytes from the inputstream */
-    GBytes *data = g_input_stream_read_bytes_finish (G_INPUT_STREAM (source), res, &error);
+    gssize size = g_input_stream_read_finish (G_INPUT_STREAM (source), res, &error);
 
 	/** A cancelled read can complete after the port object is freed: don't touch it */
 	if (g_error_matches (error, G_IO_ERROR, G_IO_ERROR_CANCELLED)) {
@@ -983,30 +987,27 @@ static void gtkterm_serial_port_serial_data_received (GObject *source, GAsyncRes
         return;
     }
 
-	gsize size;
-	const char *bytes = g_bytes_get_data (data, &size);
-
 	/** Reading nothing means the device is gone */
 	if (size == 0) {
-		g_bytes_unref (data);
 		gtkterm_serial_port_close (self);
 		gtkterm_serial_port_set_status (self, GTKTERM_SERIAL_PORT_DISCONNECTED, NULL);
 		return;
 	}
 
 	/** A file transfer may be waiting for a character from the device */
-	gtkterm_tx_queue_data_received (priv->tx_queue, bytes, size);
+	gtkterm_tx_queue_data_received (priv->tx_queue, receive_buffer, size);
 
 	/** Send signal to buffer when new data is arrived */
-    g_signal_emit (self, gtkterm_signals[SIGNAL_GTKTERM_SERIAL_DATA_RECEIVED], 0, data);
+    g_signal_emit (self, gtkterm_signals[SIGNAL_GTKTERM_SERIAL_DATA_RECEIVED], 0, receive_buffer, (unsigned int)size);
 
 	/** Sending or a signal handler may have closed the port */
 	if (priv->port_fd == -1)
 		return;
 
 	/** Restart listener */
-    g_input_stream_read_bytes_async (priv->input_stream,
-                                     GTKTERM_SERIAL_PORT_RECEIVE_BUFFER_SIZE,
+    g_input_stream_read_async (priv->input_stream,
+                                     receive_buffer,
+                                     sizeof receive_buffer,
                                      G_PRIORITY_DEFAULT,
                                      priv->cancellable,
                                      gtkterm_serial_port_serial_data_received,
