@@ -33,7 +33,6 @@
 /*   Properties                                                         */
 /*      "busy"          A file transfer is running (lock the console)   */
 /*   Signals                                                            */
-/*      "data-written"  (gpointer data, guint length)                   */
 /*      "progress"      (gint64 written, gint64 total) of a file        */
 /*      "file-done"     (gboolean success)                              */
 /*      "stalled"       Nothing could be written, the queue was dropped */
@@ -45,6 +44,10 @@
 #include <glib/gi18n.h>
 #include <glib/gstdio.h>
 
+#include "gtkterm_defaults.h"
+#include "gtkterm_serial_port.h"
+#include "gtkterm_terminal.h"
+#include "gtkterm_buffer.h"
 #include "gtkterm_tx_queue.h"
 
 /** @brief State of one file transfer */
@@ -56,6 +59,7 @@ typedef struct {
 	int port_fd;					/**< Port to watch, -1 if detached			*/
 	GtkTermTxWriteFunc write;		/**< Writes to the port						*/
 	gpointer write_data;			/**< User data for write					*/
+	GtkTermBuffer *echo;			/**< Gets what was written, or NULL			*/
 
 	unsigned int io_source;			/**< G_IO_OUT watch							*/
 	unsigned int stall_source;		/**< Stall watchdog							*/
@@ -90,7 +94,6 @@ enum {
 
 /** @brief Signals of the queue */
 enum {
-	SIGNAL_DATA_WRITTEN,
 	SIGNAL_PROGRESS,
 	SIGNAL_FILE_DONE,
 	SIGNAL_STALLED,
@@ -110,6 +113,22 @@ static void gtkterm_tx_queue_drain (GtkTermTxQueue *);
 GtkTermTxQueue *gtkterm_tx_queue_new (void) {
 
 	return g_object_new (GTKTERM_TYPE_TX_QUEUE, NULL);
+}
+
+/**
+ * @brief Set the buffer which shows what is written to the port.
+ *
+ * The buffer decides whether local echo is on. The queue keeps no reference,
+ * the owner of the buffer sets NULL before releasing it.
+ *
+ * @param self The queue.
+ *
+ * @param buffer The buffer, or NULL.
+ */
+void gtkterm_tx_queue_set_echo (GtkTermTxQueue *self, GtkTermBuffer *buffer) {
+	GtkTermTxQueuePrivate *priv = gtkterm_tx_queue_get_instance_private (self);
+
+	priv->echo = buffer;
 }
 
 /**
@@ -470,7 +489,9 @@ static void gtkterm_tx_queue_drain (GtkTermTxQueue *self) {
 			}
 
 			g_clear_handle_id (&priv->stall_source, g_source_remove);
-			g_signal_emit (self, gtkterm_tx_queue_signals[SIGNAL_DATA_WRITTEN], 0, data, (unsigned int) n);
+			/** Local echo of exactly what went out */
+			if (priv->echo != NULL)
+				gtkterm_buffer_echo (priv->echo, data, n);
 			if (generation != priv->generation)
 				break;
 
@@ -579,9 +600,6 @@ static void gtkterm_tx_queue_class_init (GtkTermTxQueueClass *class) {
 		G_PARAM_READABLE | G_PARAM_STATIC_STRINGS);
 	g_object_class_install_properties (object_class, N_PROPS, gtkterm_tx_queue_properties);
 
-	gtkterm_tx_queue_signals[SIGNAL_DATA_WRITTEN] = g_signal_new ("data-written",
-		GTKTERM_TYPE_TX_QUEUE, G_SIGNAL_RUN_FIRST, 0, NULL, NULL, NULL,
-		G_TYPE_NONE, 2, G_TYPE_POINTER, G_TYPE_UINT);
 	gtkterm_tx_queue_signals[SIGNAL_PROGRESS] = g_signal_new ("progress",
 		GTKTERM_TYPE_TX_QUEUE, G_SIGNAL_RUN_FIRST, 0, NULL, NULL, NULL,
 		G_TYPE_NONE, 2, G_TYPE_INT64, G_TYPE_INT64);

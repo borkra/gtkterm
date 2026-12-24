@@ -58,8 +58,10 @@ G_BEGIN_DECLS
 #define GTKTERM_TYPE_TX_QUEUE gtkterm_tx_queue_get_type ()
 G_DECLARE_FINAL_TYPE (GtkTermTxQueue, gtkterm_tx_queue, GTKTERM, TX_QUEUE, GObject)
 typedef struct _GtkTermTxQueue GtkTermTxQueue;
+typedef struct _GtkTermBuffer GtkTermBuffer;
 
 GtkTermTxQueue *gtkterm_tx_queue_new (void);
+void gtkterm_tx_queue_set_echo (GtkTermTxQueue *, GtkTermBuffer *);
 
 void gtkterm_tx_queue_attach (GtkTermTxQueue *, int, GtkTermTxWriteFunc, gpointer);
 void gtkterm_tx_queue_detach (GtkTermTxQueue *);

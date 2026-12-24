@@ -210,24 +210,6 @@ static void gtkterm_terminal_vte_data_received (VteTerminal *widget G_GNUC_UNUSE
 }
 
 /**
- * @brief Data went out on the port, show it when local echo is on
- *
- * @param queue Not used.
- *
- * @param data The bytes written.
- *
- * @param length Number of bytes.
- *
- * @param self The terminal.
- */
-static void gtkterm_terminal_data_written (GtkTermTxQueue *queue G_GNUC_UNUSED, gpointer data, unsigned int length, GtkTermTerminal *self) {
-    GtkTermTerminalPrivate *priv = gtkterm_terminal_get_instance_private (self);
-
-    if (priv->term_conf->echo)
-        gtkterm_buffer_add_data (priv->term_buffer, data, length);
-}
-
-/**
  * @brief The port did not accept data for too long
  *
  * @param queue Not used.
@@ -624,8 +606,7 @@ static void gtkterm_terminal_constructed (GObject *object) {
     gtkterm_terminal_apply_config (self);
     gtkterm_configuration_load_macros (priv->app->config, priv->section);
 
-    g_signal_connect (gtkterm_serial_port_get_tx_queue (priv->serial_port), "data-written",
-                      G_CALLBACK (gtkterm_terminal_data_written), self);
+    gtkterm_tx_queue_set_echo (gtkterm_serial_port_get_tx_queue (priv->serial_port), priv->term_buffer);
     g_signal_connect (gtkterm_serial_port_get_tx_queue (priv->serial_port), "stalled",
                       G_CALLBACK (gtkterm_terminal_tx_stalled), self);
 
@@ -650,6 +631,7 @@ static void gtkterm_terminal_dispose (GObject *object) {
         g_signal_handlers_disconnect_by_data (priv->serial_port, self);
         g_signal_handlers_disconnect_by_data (gtkterm_serial_port_get_tx_queue (priv->serial_port), self);
         g_signal_handlers_disconnect_by_data (priv->serial_port, priv->term_buffer);
+        gtkterm_tx_queue_set_echo (gtkterm_serial_port_get_tx_queue (priv->serial_port), NULL);
     }
 
     g_clear_object (&priv->term_buffer);

@@ -478,3 +478,19 @@ GError *gtkterm_buffer_get_error (GtkTermBuffer *self) {
 
 	return (priv->config_error);
 }
+
+/**
+ * @brief Data was written to the port, show it when local echo is on.
+ *
+ * @param self The buffer.
+ *
+ * @param data The bytes written.
+ *
+ * @param size Number of bytes.
+ */
+void gtkterm_buffer_echo (GtkTermBuffer *self, const char *data, gsize size) {
+    GtkTermBufferPrivate *priv = gtkterm_buffer_get_instance_private (self);
+
+    if (priv->term_conf->echo)
+        gtkterm_buffer_add_data (self, data, size);
+}
