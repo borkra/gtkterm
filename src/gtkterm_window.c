@@ -136,11 +136,9 @@ static gboolean on_macro_key_pressed (GtkEventControllerKey *controller, guint k
       gtkterm_terminal_get_config (window->terminal_window)->disable_shortcuts)
     return FALSE;
 
-  gsize length;
-  g_autofree char *data = gtkterm_macros_expand (macro, &length);
   g_autofree char *message = g_strdup_printf (_("Macro \"%s\" sent!"), macro->shortcut);
 
-  gtkterm_terminal_send (window->terminal_window, data, length);
+  gtkterm_terminal_send (window->terminal_window, macro->data, macro->length);
   gtkterm_window_show_status (window, message);
 
   return TRUE;

@@ -35,6 +35,8 @@ typedef struct
 {
 	char *shortcut;		//!< Shortcut of the macro, in accelerator notation
 	char *action;		//!< Text to send, with C style escapes
+	char *data;			//!< Bytes to send, cached by gtkterm_macros_set()
+	gsize length;		//!< Number of bytes, which may include zeros
 }
 macro_t;
 
@@ -43,7 +45,6 @@ void gtkterm_macros_set (const macro_t *, int);
 void gtkterm_macros_load (GKeyFile *, const char *);
 void gtkterm_macros_store (GKeyFile *, const char *);
 const macro_t *gtkterm_macros_find (guint, GdkModifierType);
-char *gtkterm_macros_expand (const macro_t *, gsize *);
 
 extern macro_t *macros;
 

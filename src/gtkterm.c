@@ -32,6 +32,7 @@
 
 #include <gtk/gtk.h>
 #include <vte/vte.h>
+#include <pango/pangocairo.h>
 #include <locale.h>
 #include <glib/gi18n.h>
 #include <glib/gprintf.h>
@@ -81,9 +82,6 @@ static void on_gtkterm_quit (GSimpleAction *action,
 
       list = next;
     }
-
-  /** Clean up memory */
-  g_free (app->section);
 }
 
 /**
@@ -190,6 +188,22 @@ static void gtkterm_init (GtkTerm *app) {
 }
 
 /**
+ * @brief Free what the application object owns
+ *
+ * @param object The application
+ *
+ */
+static void gtkterm_finalize (GObject *object) {
+  GtkTerm *app = GTKTERM_APP (object);
+
+  g_clear_object (&app->config);
+  g_clear_object (&app->action_group);
+  g_free (app->section);
+
+  G_OBJECT_CLASS (gtkterm_parent_class)->finalize (object);
+}
+
+/**
  * @brief Initializing the application class
  * 
  * Setting the callback functions
@@ -200,6 +214,8 @@ static void gtkterm_init (GtkTerm *app) {
 static void gtkterm_class_init (GtkTermClass *class) {
 
   GApplicationClass *app_class = G_APPLICATION_CLASS (class); 
+
+  G_OBJECT_CLASS (class)->finalize = gtkterm_finalize;
 
   app_class->startup = gtkterm_startup;
   app_class->activate = gtkterm_activate;
@@ -232,5 +248,11 @@ int main (int argc, char *argv[]) {
 
 	g_auto (GStrv) args = gtkterm_cmdline_prepare (&argc, argv);
 
-	return g_application_run (G_APPLICATION (app), argc, args);
+	int status = g_application_run (G_APPLICATION (app), argc, args);
+	g_object_unref (app);
+
+	/** Release the font caches, otherwise leak checkers report them as lost */
+	pango_cairo_font_map_set_default (NULL);
+
+	return status;
 }

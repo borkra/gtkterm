@@ -41,6 +41,45 @@ int macro_count (void) {
 }
 
 /**
+ * @brief The bytes a macro sends.
+ *
+ * Handles the C escapes of g_strcompress() and \\xNN.
+ *
+ * @param action The text of the macro.
+ *
+ * @param length Returns the number of bytes, which may include zeros.
+ *
+ * @return The data, free with g_free().
+ */
+static char *expand_action (const char *action, gsize *length) {
+	GString *out = g_string_new (NULL);
+	const char *p = action;
+
+	while (*p != '\0') {
+		if (p[0] == '\\' && p[1] == 'x' && g_ascii_isxdigit (p[2])) {
+			int value = g_ascii_xdigit_value (p[2]);
+
+			p += 3;
+			if (g_ascii_isxdigit (*p))
+				value = value * 16 + g_ascii_xdigit_value (*p++);
+			g_string_append_c (out, value);
+		} else if (p[0] == '\\' && p[1] != '\0') {
+			char escape[3] = { p[0], p[1], '\0' };
+			g_autofree char *c = g_strcompress (escape);
+
+			g_string_append (out, c);
+			p += 2;
+		} else {
+			g_string_append_c (out, *p++);
+		}
+	}
+
+	*length = out->len;
+
+	return g_string_free (out, FALSE);
+}
+
+/**
  * @brief Replace the active macros.
  *
  * @param list The new macros, which are copied.
@@ -54,11 +93,14 @@ void gtkterm_macros_set (const macro_t *list, int count) {
 	for (int i = 0; i < count; i++) {
 		copy[i].shortcut = g_strdup (list[i].shortcut);
 		copy[i].action = g_strdup (list[i].action);
+		/** Expand once here, not on every key press */
+		copy[i].data = expand_action (copy[i].action, &copy[i].length);
 	}
 
 	for (int i = 0; i < nr_of_macros; i++) {
 		g_free (macros[i].shortcut);
 		g_free (macros[i].action);
+		g_free (macros[i].data);
 	}
 	g_free (macros);
 
@@ -147,43 +189,4 @@ const macro_t *gtkterm_macros_find (guint keyval, GdkModifierType state) {
 	}
 
 	return NULL;
-}
-
-/**
- * @brief The bytes a macro sends.
- *
- * Handles the C escapes of g_strcompress() and \\xNN.
- *
- * @param macro The macro.
- *
- * @param length Returns the number of bytes, which may include zeros.
- *
- * @return The data, free with g_free().
- */
-char *gtkterm_macros_expand (const macro_t *macro, gsize *length) {
-	GString *out = g_string_new (NULL);
-	const char *p = macro->action;
-
-	while (*p != '\0') {
-		if (p[0] == '\\' && p[1] == 'x' && g_ascii_isxdigit (p[2])) {
-			int value = g_ascii_xdigit_value (p[2]);
-
-			p += 3;
-			if (g_ascii_isxdigit (*p))
-				value = value * 16 + g_ascii_xdigit_value (*p++);
-			g_string_append_c (out, value);
-		} else if (p[0] == '\\' && p[1] != '\0') {
-			char escape[3] = { p[0], p[1], '\0' };
-			g_autofree char *c = g_strcompress (escape);
-
-			g_string_append (out, c);
-			p += 2;
-		} else {
-			g_string_append_c (out, *p++);
-		}
-	}
-
-	*length = out->len;
-
-	return g_string_free (out, FALSE);
 }
