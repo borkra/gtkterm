@@ -23,3 +23,10 @@ data/save_config_dialog.ui
 data/select_config_dialog.ui
 data/shortcuts_window.ui
 data/hex_entry.ui
+data/about_dialog.ui.in
+data/macro_row.ui
+data/gtkterm.desktop.in
+src/gtkterm_tx_queue.c
+convert/gtkterm_conv.c
+convert/resource_file_conv.c
+convert/parsecfg.c

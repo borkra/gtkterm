@@ -1,4 +1,5 @@
 gnome = import('gnome')
+i18n = import('i18n')
 
 # Glade UI files
 about_config = configuration_data()
@@ -20,14 +21,19 @@ gresources = gnome.compile_resources('resource', 'gresource.xml',
 desktop_config = configuration_data()
 desktop_config.set('VERSION', meson.project_version())
 
-desktop_file_configured = configure_file(
+desktop_file_in = configure_file(
 	input: 'gtkterm.desktop.in',
-	output: 'gtkterm.desktop',
+	output: 'gtkterm.desktop.translate.in',
 	configuration: desktop_config,
-	install_dir: join_paths(
-		datadir,
-		'applications',
-	)
+)
+
+desktop_file_configured = i18n.merge_file(
+	type: 'desktop',
+	input: desktop_file_in,
+	output: 'com.github.jeija.gtkterm.desktop',
+	po_dir: '../po',
+	install: true,
+	install_dir: datadir / 'applications',
 )
 
 desktop_file_validate = find_program('desktop-file-validate', required: false)

@@ -67,9 +67,9 @@
 #include "gtkterm_tx_queue.h"
 
 const char GtkTermSerialPortStateString [][DEFAULT_STRING_LEN] = {
-	"Connected",
-	"Disconnected",
-	"Error"
+	N_("Connected"),
+	N_("Disconnected"),
+	N_("Error")
 };
 
 /** @brief State of the serial port */

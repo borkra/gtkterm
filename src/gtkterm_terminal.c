@@ -296,7 +296,7 @@ static void gtkterm_terminal_port_status_changed (GObject *object, GParamSpec *p
                                       0, 
                                       priv->section, 
                                       serial_string, 
-                                      GtkTermSerialPortStateString[status]);    
+                                      _(GtkTermSerialPortStateString[status]));    
     g_free(serial_string);
 }
 

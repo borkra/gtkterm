@@ -575,7 +575,7 @@ static void gtkterm_tx_queue_class_init (GtkTermTxQueueClass *class) {
 	object_class->finalize = gtkterm_tx_queue_finalize;
 
 	gtkterm_tx_queue_properties[PROP_BUSY] = g_param_spec_boolean (
-		"busy", "busy", "A file is being sent", FALSE,
+		"busy", "busy", _("A file is being sent"), FALSE,
 		G_PARAM_READABLE | G_PARAM_STATIC_STRINGS);
 	g_object_class_install_properties (object_class, N_PROPS, gtkterm_tx_queue_properties);
 

@@ -118,9 +118,9 @@
                     <property name="model">
                       <object class="GtkStringList">
                         <items>
-                          <item translatable="no">none</item>
-                          <item translatable="no">odd</item>
-                          <item translatable="no">even</item>
+                          <item translatable="yes">none</item>
+                          <item translatable="yes">odd</item>
+                          <item translatable="yes">even</item>
                         </items>
                       </object>
                     </property>
@@ -201,7 +201,7 @@
                     <property name="model">
                       <object class="GtkStringList">
                         <items>
-                          <item translatable="no">none</item>
+                          <item translatable="yes">none</item>
                           <item translatable="no">RTS/CTS</item>
                           <item translatable="no">Xon/Xoff</item>
                           <item translatable="no">RS485-HalfDuplex(RTS)</item>

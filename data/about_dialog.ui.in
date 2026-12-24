@@ -7,10 +7,8 @@
     <property name="website">https://github.com/Jeija/gtkterm</property>
     <property name="website-label">https://github.com/Jeija/gtkterm</property>
     <property name="license-type">lgpl-3-0</property>
-    <property name="version">@VERSION@</property>
-    <property name="comments">@RELEASE_DATE@
-
-GTKTerm is a simple GTK+ terminal used to communicate with the serial port.</property>
+    <property name="version">@VERSION@ (@RELEASE_DATE@)</property>
+    <property name="comments" translatable="yes">GTKTerm is a simple GTK terminal used to communicate with the serial port.</property>
     <property name="logo">resource:///com/github/jeija/gtkterm/gtkterm_48x48.png</property>
     <property name="authors">Julien Schimtt
 Zach Davis

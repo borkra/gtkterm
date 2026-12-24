@@ -163,6 +163,10 @@ static void on_port_ok_clicked (GtkButton *button, gpointer user_data) {
 	GtkTermPortDialog *d = dialog_of (button);
 	port_config_t *port = gtkterm_terminal_get_port_config (d->terminal);
 	term_config_t *term = gtkterm_terminal_get_config (d->terminal);
+	port_config_t previous = *port;
+	g_autofree char *previous_port = g_strdup (port->port);
+	int previous_delay = term->delay;
+	int previous_char = term->char_queue;
 	long baud = strtol (gtk_editable_get_text (d->baud_entry), NULL, 10);
 
 	g_free (port->port);
@@ -185,7 +189,21 @@ static void on_port_ok_clicked (GtkButton *button, gpointer user_data) {
 		term->delay = 0;
 	}
 
-	gtkterm_serial_port_reopen (gtkterm_terminal_get_serial_port (d->terminal));
+	/**
+	 * Opening toggles DTR, which resets some boards: only reopen for a change,
+	 * or to retry a port which is not open.
+	 */
+	GtkTermSerialPort *serial = gtkterm_terminal_get_serial_port (d->terminal);
+
+	if (gtkterm_serial_port_get_status (serial) != GTKTERM_SERIAL_PORT_CONNECTED ||
+		g_strcmp0 (previous_port, port->port) != 0 ||
+		previous.baudrate != port->baudrate || previous.bits != port->bits ||
+		previous.stopbits != port->stopbits || previous.parity != port->parity ||
+		previous.flow_control != port->flow_control ||
+		previous.rs485_rts_time_before_transmit != port->rs485_rts_time_before_transmit ||
+		previous.rs485_rts_time_after_transmit != port->rs485_rts_time_after_transmit ||
+		previous_delay != term->delay || previous_char != term->char_queue)
+		gtkterm_serial_port_reopen (serial);
 	gtk_window_destroy (GTK_WINDOW (gtk_widget_get_root (GTK_WIDGET (button))));
 }
 

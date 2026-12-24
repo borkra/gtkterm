@@ -32,6 +32,7 @@
 
 #include <gtk/gtk.h>
 #include <vte/vte.h>
+#include <locale.h>
 #include <glib/gi18n.h>
 #include <glib/gprintf.h>
 
@@ -216,6 +217,8 @@ static void gtkterm_class_init (GtkTermClass *class) {
 int main (int argc, char *argv[]) {
 	GtkApplication *app;
 
+	/** The command line is parsed before GTK sets the locale */
+	setlocale(LC_ALL, "");
 	bindtextdomain(PACKAGE, LOCALEDIR);
 	bind_textdomain_codeset(PACKAGE, "UTF-8");
 	textdomain(PACKAGE);

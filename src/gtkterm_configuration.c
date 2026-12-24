@@ -257,14 +257,45 @@ static char *format_setting (const Setting *setting, const void *config) {
 	}
 }
 
-/** @brief The stored text of a setting, under its new or old name */
+/**
+ * @brief The stored text of a setting, under its old or new name.
+ *
+ * Saving removes the old names, so where one exists an older GTKTerm wrote it
+ * after our last save and it is the current value.
+ */
 static char *stored_text (GtkTermConfiguration *self, const char *section, const Setting *setting) {
-	char *text = g_key_file_get_string (self->key_file, section, setting->key, NULL);
+	char *text = NULL;
 
-	if (text == NULL && setting->old_key != NULL)
+	if (setting->old_key != NULL)
 		text = g_key_file_get_string (self->key_file, section, setting->old_key, NULL);
 
+	if (text == NULL)
+		text = g_key_file_get_string (self->key_file, section, setting->key, NULL);
+
 	return text;
+}
+
+/**
+ * @brief Move an old name to the new ones, one old name may stand for several.
+ *
+ * @param self The configuration.
+ *
+ * @param section Name of the configuration.
+ *
+ * @param old_key The old name.
+ */
+static void rename_old_key (GtkTermConfiguration *self, const char *section, const char *old_key) {
+	g_autofree char *text = g_key_file_get_string (self->key_file, section, old_key, NULL);
+
+	if (text == NULL)
+		return;
+
+	for (unsigned int i = 0; i < G_N_ELEMENTS (settings); i++) {
+		if (g_strcmp0 (settings[i].old_key, old_key) == 0)
+			g_key_file_set_string (self->key_file, section, settings[i].key, text);
+	}
+
+	g_key_file_remove_key (self->key_file, section, old_key, NULL);
 }
 
 /**
@@ -440,6 +471,11 @@ gboolean gtkterm_configuration_save (GtkTermConfiguration *self, const char *sec
 			g_key_file_set_string (self->key_file, section, setting->key, text);
 	}
 
+	for (unsigned int i = 0; i < G_N_ELEMENTS (settings); i++) {
+		if (settings[i].old_key != NULL)
+			g_key_file_remove_key (self->key_file, section, settings[i].old_key, NULL);
+	}
+
 	gtkterm_macros_store (self->key_file, section);
 
 	return write_file (self, error);
@@ -484,6 +520,9 @@ void gtkterm_configuration_set (GtkTermConfiguration *self, const char *section,
 			value = "true";
 		else if (setting->type == CHARACTER)
 			value = character = g_strdup_printf ("%d", *value != '\0' ? (unsigned char)*value : DEFAULT_CHAR);
+
+		if (setting->old_key != NULL)
+			rename_old_key (self, section, setting->old_key);
 
 		g_key_file_set_string (self->key_file, section, setting->key, value);
 		return;

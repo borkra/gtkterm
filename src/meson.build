@@ -33,10 +33,32 @@ gtkterm_sources = [
 	gresources
 ]
 
+# Hardening flags
+gtkterm_c_args = cc.get_supported_arguments([
+	'-D_FORTIFY_SOURCE=2',
+	'-fstack-protector-strong',
+	'-fstack-clash-protection',
+	'-fcf-protection=full',
+	'-Wformat=2',
+	'-Wformat-security',
+])
+gtkterm_link_args = cc.get_supported_link_arguments([
+	'-Wl,-z,relro',
+	'-Wl,-z,now',
+	'-Wl,-z,noexecstack',
+])
+
+if get_option('dev_sanitizers')
+	gtkterm_c_args += ['-fsanitize=address,leak', '-fno-omit-frame-pointer', '-O1']
+	gtkterm_link_args += ['-fsanitize=address,leak']
+endif
+
 executable(
 	'gtkterm', 
 	[gtkterm_sources],
 	export_dynamic : true,
+	c_args : gtkterm_c_args,
+	link_args : gtkterm_link_args,
 	dependencies : [
 		gtk_deps,
 		vte_deps,

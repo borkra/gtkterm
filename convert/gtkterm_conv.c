@@ -31,6 +31,7 @@
 
 #include <gtk/gtk.h>
 #include <glib.h>
+#include <locale.h>
 #include <glib/gi18n.h>
 #include <glib/gprintf.h>
 #include <pango/pango-font.h>
@@ -64,6 +65,7 @@ int main (int argc, char **argv) {
 	GKeyFile *configrc;
 
 	//! Initialize for localization
+	setlocale(LC_ALL, "");
 	bindtextdomain(PACKAGE, LOCALEDIR);
 	bind_textdomain_codeset(PACKAGE, "UTF-8");
 	textdomain(PACKAGE);

@@ -197,7 +197,13 @@ static bool on_use_config (const char *name, const char *value, gpointer data,  
 
     if (strlen (value) < MAX_SECTION_LENGTH)  {
 
-        GTKTERM_APP(data)->section = g_strdup ( value);
+        GtkTerm *app = GTKTERM_APP(data);
+
+        g_free (app->section);
+        app->section = g_strdup ( value);
+
+        if (!gtkterm_configuration_has_section (app->config, value))
+            g_printerr (_("No section \"%s\" in configuration file\n"), value);
 
     } else {
 
@@ -218,11 +224,11 @@ static bool on_use_config (const char *name, const char *value, gpointer data,  
  * 
  */
 static GOptionEntry gtkterm_config_options[] = {    
-    {"show_config", 'V', 0, G_OPTION_ARG_CALLBACK, on_print_section, N_("Show configuration"), "[configuration]"}, 
+    {"show_config", 'V', 0, G_OPTION_ARG_CALLBACK, on_print_section, N_("Show configuration"), N_("[configuration]")}, 
     {"save_config", 'S', G_OPTION_FLAG_NO_ARG, G_OPTION_ARG_CALLBACK, on_save_section, N_("Save configuration"), NULL},     
-    {"remove_config", 'R', 0, G_OPTION_ARG_CALLBACK, on_remove_config, N_("Remove configuration"), "[configuration]"},
-    {"config", 'c', 0, G_OPTION_ARG_CALLBACK, on_use_config, N_("Use configuration"), "[configuration]"},
-    {"use_config", 'U', 0, G_OPTION_ARG_CALLBACK, on_use_config, N_("Same as --config"), "[configuration]"},
+    {"remove_config", 'R', 0, G_OPTION_ARG_CALLBACK, on_remove_config, N_("Remove configuration"), N_("[configuration]")},
+    {"config", 'c', 0, G_OPTION_ARG_CALLBACK, on_use_config, N_("Use configuration"), N_("[configuration]")},
+    {"use_config", 'U', 0, G_OPTION_ARG_CALLBACK, on_use_config, N_("Same as --config"), N_("[configuration]")},
     {"list_config", 'I', G_OPTION_FLAG_NO_ARG, G_OPTION_ARG_CALLBACK, on_list_config, N_("List all configurations"), NULL},   
     {NULL}
 };
@@ -235,13 +241,13 @@ static GOptionEntry gtkterm_term_options[] = {
     {"term_wait_delay", 'd', 0, G_OPTION_ARG_CALLBACK, on_set_config_options, N_("End of line delay in ms (default none)"), "<ms>"},
     {"echo", 'e', G_OPTION_FLAG_NO_ARG, G_OPTION_ARG_CALLBACK, on_set_config_options, N_("Switch on local echo"), NULL},
     {"term_echo", 0, 0, G_OPTION_ARG_CALLBACK, on_set_config_options,  N_("Local echo"),  "<on|off>"},
-    {"term_raw_filename", 'f', 0, G_OPTION_ARG_CALLBACK, on_set_config_options,  N_ ("Default file to send (default none)"), "<filename>"},
-    {"term_wait_char", 'r', 0, G_OPTION_ARG_CALLBACK, on_set_config_options, N_("Wait for a special char at end of line (default none)"), "<char>"},
-    {"file", 0, 0, G_OPTION_ARG_CALLBACK, on_set_config_options, N_("Same as -f"), "<filename>"},
+    {"term_raw_filename", 'f', 0, G_OPTION_ARG_CALLBACK, on_set_config_options,  N_ ("Default file to send (default none)"), N_("<filename>")},
+    {"term_wait_char", 'r', 0, G_OPTION_ARG_CALLBACK, on_set_config_options, N_("Wait for a special char at end of line (default none)"), N_("<char>")},
+    {"file", 0, 0, G_OPTION_ARG_CALLBACK, on_set_config_options, N_("Same as -f"), N_("<filename>")},
     {"delay", 0, 0, G_OPTION_ARG_CALLBACK, on_set_config_options, N_("Same as -d"), "<ms>"},
-    {"char", 0, 0, G_OPTION_ARG_CALLBACK, on_set_config_options, N_("Same as -r"), "<char>"},
-    {"term_rows", 'o', 0, G_OPTION_ARG_CALLBACK, on_set_config_options, N_ ("Terminal rows (default 25)"), "<rows>"},
-    {"term_columns", 'C', 0, G_OPTION_ARG_CALLBACK, on_set_config_options, N_ ("Terminal cols (default 80)"), "<cols>"},
+    {"char", 0, 0, G_OPTION_ARG_CALLBACK, on_set_config_options, N_("Same as -r"), N_("<char>")},
+    {"term_rows", 'o', 0, G_OPTION_ARG_CALLBACK, on_set_config_options, N_ ("Terminal rows (default 25)"), N_("<rows>")},
+    {"term_columns", 'C', 0, G_OPTION_ARG_CALLBACK, on_set_config_options, N_ ("Terminal cols (default 80)"), N_("<cols>")},
     {"term_auto_cr", 'g', 0, G_OPTION_ARG_CALLBACK, on_set_config_options, N_ ("Auto LF (default off)"), "<on|off>"},
     {"term_auto_lf", 'G', 0, G_OPTION_ARG_CALLBACK, on_set_config_options, N_ ("Auto CR (default off)"), "<on|off>"},        
     {NULL}
@@ -250,14 +256,14 @@ static GOptionEntry gtkterm_term_options[] = {
 static GOptionEntry gtkterm_port_options[] = {    
     {"parity", 'a', 0, G_OPTION_ARG_CALLBACK, on_set_config_options, N_("Parity(default = none)"), "<odd|even|none>"},    
     {"bits", 'b', 0, G_OPTION_ARG_CALLBACK, on_set_config_options, N_("Number of bits (default 8)"), "<7|8> "},
-    {"port", 'p', 0, G_OPTION_ARG_CALLBACK, on_set_config_options,  N_("Serial port device (default /dev/ttyS0)"), "[device]"},
-    {"baudrate", 's', 0, G_OPTION_ARG_CALLBACK, on_set_config_options, N_("Serial port baudrate(default 9600bps)"), "[baudrate]",}, 
+    {"port", 'p', 0, G_OPTION_ARG_CALLBACK, on_set_config_options,  N_("Serial port device (default /dev/ttyS0)"), N_("[device]")},
+    {"baudrate", 's', 0, G_OPTION_ARG_CALLBACK, on_set_config_options, N_("Serial port baudrate(default 9600bps)"), N_("[baudrate]")}, 
     {"stopbits", 't', 0, G_OPTION_ARG_CALLBACK, on_set_config_options,  N_("Number of stopbits (default 1)"), "<1|2>"},
     {"flow_control", 'w', 0, G_OPTION_ARG_CALLBACK, on_set_config_options, N_("Flow control (default none)"), "<Xon|RTS|RS485|none>"},
     {"rs485_rts_time_before_tx", 'x', 0, G_OPTION_ARG_CALLBACK, on_set_config_options, N_("For RS485, time in ms before transmit with RTS on"), "[ms]"},
     {"rs485_rts_time_after_tx", 'y', 0, G_OPTION_ARG_CALLBACK, on_set_config_options, N_("For RS485, time in ms after transmit with RTS on"), "[ms]"},
     {"disable-port-lock", 'L', G_OPTION_FLAG_NO_ARG, G_OPTION_ARG_CALLBACK, on_set_config_options, N_("Do not lock the serial port"), NULL},
-    {"speed", 0, 0, G_OPTION_ARG_CALLBACK, on_set_config_options, N_("Same as -s"), "[baudrate]"},
+    {"speed", 0, 0, G_OPTION_ARG_CALLBACK, on_set_config_options, N_("Same as -s"), N_("[baudrate]")},
     {"flow", 0, 0, G_OPTION_ARG_CALLBACK, on_set_config_options, N_("Same as -w"), "<Xon|RTS|RS485|none>"},
     {"rts_time_before", 0, 0, G_OPTION_ARG_CALLBACK, on_set_config_options, N_("Same as -x"), "[ms]"},
     {"rts_time_after", 0, 0, G_OPTION_ARG_CALLBACK, on_set_config_options, N_("Same as -y"), "[ms]"},
@@ -344,14 +350,18 @@ void gtkterm_add_cmdline_options (GtkTerm *app)
 {
     char sz_context_summary[BUFFER_LENGTH];
 
-    g_snprintf (sz_context_summary, BUFFER_LENGTH, "GTKTerm version %s (c) Julien Schmitt\n"
-	        "This program is released under the terms of the GPL V3 or later.", PACKAGE_VERSION);
+    g_snprintf (sz_context_summary, BUFFER_LENGTH, _("GTKTerm version %s (c) Julien Schmitt\n"
+	        "This program is released under the terms of the GPL V3 or later."), PACKAGE_VERSION);
     g_application_set_option_context_summary (G_APPLICATION(app), sz_context_summary);
 
     /** Pass app as data to the new created group */
-    app->g_term_group = g_option_group_new ("terminal", N_("Terminal options"), N_("Options for configuring terminal"), GTKTERM_APP(app), NULL);
-    app->g_port_group = g_option_group_new ("port", N_("Port options"), N_("Options for configuring the port"), GTKTERM_APP(app), NULL);
-    app->g_config_group = g_option_group_new ("configuration", N_("Configuration options"), N_("Options for maintaining the configuration (default = default)"), GTKTERM_APP(app), NULL);    
+    app->g_term_group = g_option_group_new ("terminal", _("Terminal options"), _("Options for configuring terminal"), GTKTERM_APP(app), NULL);
+    app->g_port_group = g_option_group_new ("port", _("Port options"), _("Options for configuring the port"), GTKTERM_APP(app), NULL);
+    app->g_config_group = g_option_group_new ("configuration", _("Configuration options"), _("Options for maintaining the configuration (default = default)"), GTKTERM_APP(app), NULL);    
+
+    g_option_group_set_translation_domain (app->g_term_group, PACKAGE);
+    g_option_group_set_translation_domain (app->g_port_group, PACKAGE);
+    g_option_group_set_translation_domain (app->g_config_group, PACKAGE);
 
     g_option_group_add_entries (app->g_term_group, gtkterm_term_options);
     g_option_group_add_entries (app->g_port_group, gtkterm_port_options);

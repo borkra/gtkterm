@@ -1,13 +1,14 @@
 project(
-	'GTKTerm',
+	'gtkterm',
 	'c',
-	version: '1.99.1',
-	meson_version : '>= 0.60.0'
+	version: '2.0.0',
+	meson_version : '>= 1.0.0',
+	default_options : ['b_lto=true']
 )
 
 # Find dependencies
 gtk_deps = dependency('gtk4', version : '>= 4.10.0')
-vte_deps = dependency('vte-2.91-gtk4', version : '>= 0.69.92')
+vte_deps = dependency('vte-2.91-gtk4', version : '>= 0.70.0')
 gudev_deps = dependency('gudev-1.0', version: '>= 230')
 
 # Find install paths
@@ -63,3 +64,10 @@ subdir('doc')
 install_man('data/gtkterm.1')
 
 meson.add_install_script('meson_post_install.py')
+
+# Package targets, each needs the tools of its format
+foreach format : ['deb', 'snap', 'flatpak', 'appimage', 'rpm']
+	run_target(format,
+		command : [meson.project_source_root() / 'packaging' / 'scripts' / 'build-' + format + '.sh']
+	)
+endforeach

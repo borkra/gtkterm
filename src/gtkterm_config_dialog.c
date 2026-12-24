@@ -160,7 +160,7 @@ static void on_save_ok_clicked (GtkEditable *entry) {
 		return;
 	}
 
-	static const char * const buttons[] = { "_Yes", "_Cancel", NULL };
+	const char * const buttons[] = { _("_Yes"), _("_Cancel"), NULL };
 	GtkAlertDialog *alert = gtk_alert_dialog_new (_("Section [%s] already exists.\n\nDo you want to overwrite it ?"), name);
 
 	gtk_alert_dialog_set_modal (alert, TRUE);

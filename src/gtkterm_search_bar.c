@@ -80,7 +80,8 @@ static void search_free (gpointer data) {
  */
 static void search_find (GtkTermSearch *search, gboolean backwards) {
 	if (search->regex == NULL) {
-		g_autofree char *pattern = g_regex_escape_string (gtk_editable_get_text (search->entry), -1);
+		/** The text is a regular expression */
+		const char *pattern = gtk_editable_get_text (search->entry);
 		g_autoptr (GError) error = NULL;
 
 		if (*pattern == '\0')

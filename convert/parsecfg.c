@@ -586,7 +586,7 @@ static int store_value(cfgStruct cfg[], const char *parameter, const char *value
 	//
 	//Note: locale must be set at different locations to read and write
 	//      correct values.
-	setlocale(LC_ALL,"C");
+	setlocale(LC_NUMERIC,"C");
 
 	for (num = 0; cfg[num].type != CFG_END; num++)
 	{
@@ -1247,7 +1247,7 @@ static int dump_ini(FILE *fp, cfgStruct cfg[], cfgFileType type, int max)
 	//
 	//Note: locale must be set at different locations to read and write
 	//      correct values.
-	setlocale(LC_ALL,"C");
+	setlocale(LC_NUMERIC,"C");
 
 	for (j = 0; j < max; j++)
 	{

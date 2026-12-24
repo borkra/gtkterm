@@ -59,7 +59,6 @@ struct _GtkTermWindow {
   GtkWidget *infobar;                   /**< Infobar                                */
   GtkBox *statusbox;                    /**< Box for statusbar messages             */
   GtkBox *status_config;                /**< Displays the actual used configuration */
-  GtkWidget *menubutton;                /**< Toolbar                                */
   GtkPopover *context_menu;             /**< Right click menu of the terminal       */
   GtkScrolledWindow *scrolled_window;   /**< Make the terminal window scrolled      */
   GtkTermTerminal *terminal_window;     /**< The terminal window                    */
@@ -392,7 +391,7 @@ void gtkterm_window_show_about (GtkTermWindow *window) {
   if (os_name && os_version)
     g_string_append_printf (s, "OS\t%s %s\n\n", os_name, os_version);
   
-  g_string_append (s, "System libraries\n");
+  g_string_append_printf (s, "%s\n", _("System libraries"));
   g_string_append_printf (s, "\tGLib\t%d.%d.%d\n",
                           glib_major_version,
                           glib_minor_version,
@@ -747,7 +746,6 @@ static void gtkterm_window_class_init (GtkTermWindowClass *class) {
 
   gtk_widget_class_set_template_from_resource (widget_class, "/com/github/jeija/gtkterm/gtkterm_main.ui");
   gtk_widget_class_bind_template_child (widget_class, GtkTermWindow, message);
-  gtk_widget_class_bind_template_child (widget_class, GtkTermWindow, menubutton);
   gtk_widget_class_bind_template_child (widget_class, GtkTermWindow, context_menu);
 
   /** The labels of the status bar, kept in arrays */

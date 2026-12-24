@@ -9,32 +9,6 @@
       <object class="GtkBox" id="main_window">
         <property name="orientation">vertical</property>      
         <child>
-          <object class="GtkBox">
-            <property name="hexpand">1</property>
-            <child>
-              <object class="GtkMenuButton" id="menubutton">
-                <property name="icon-name">document-open</property>
-                <property name="menu-model">toolmenu</property>
-              </object>
-            </child>
-            <child>
-              <object class="GtkButton">
-                <property name="icon-name">application-exit</property>
-                <property name="action-name">app.quit</property>
-              </object>
-            </child>
-            <child>
-              <object class="GtkSeparator"/>
-            </child>
-            <child>
-              <object class="GtkButton">
-                <property name="icon-name">applications-other</property>
-                <property name="action-name">win.logo</property>
-              </object>
-            </child>
-          </object>
-        </child>
-        <child>
           <object class="GtkInfoBar" id="infobar">
             <property name="visible">0</property>
             <property name="hexpand">1</property>
@@ -227,13 +201,5 @@
         <attribute name="action">win.select-all</attribute>
       </item>
     </section>
-  </menu>
-
-
-  <menu id="toolmenu">
-    <item>
-      <attribute name="label">File1</attribute>
-      <attribute name="action">win.file1</attribute>
-    </item>
   </menu>
 </interface>

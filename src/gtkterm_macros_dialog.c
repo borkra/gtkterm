@@ -80,7 +80,7 @@ static void on_add_clicked (GtkButton *button, gpointer user_data) {
 	GtkTermMacrosDialog *d = dialog_of (button);
 	int n = 0;
 
-	append_row (d, "None", "");
+	append_row (d, _("None"), "");
 	while (gtk_list_box_get_row_at_index (d->list, n) != NULL)
 		n++;
 	gtk_list_box_select_row (d->list, gtk_list_box_get_row_at_index (d->list, n - 1));
@@ -197,7 +197,7 @@ static void on_ok_clicked (GtkButton *button, gpointer user_data) {
 			.action = (char *)gtk_editable_get_text (GTK_EDITABLE (gtk_widget_get_last_child (box))),
 		};
 
-		if (*macro.shortcut != '\0' && !g_str_equal (macro.shortcut, "None"))
+		if (*macro.shortcut != '\0' && !g_str_equal (macro.shortcut, _("None")))
 			g_array_append_val (list, macro);
 	}
 
