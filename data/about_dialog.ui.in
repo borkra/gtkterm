@@ -4,7 +4,10 @@
   <object class="GtkAboutDialog" id="about_dialog">
     <property name="modal">1</property>
     <property name="program-name">GTKTerm</property>
-    <property name="copyright">Copyright © Julien Schimtt</property>
+    <property name="copyright">Copyright © Julien Schimtt
+Copyright © Zach Davis
+Copyright © Florian Euchner
+Copyright © Willem van den Akker</property>
     <property name="website">https://github.com/Jeija/gtkterm</property>
     <property name="website-label">https://github.com/Jeija/gtkterm</property>
     <property name="license-type">gpl-3-0</property>
