@@ -44,8 +44,8 @@
 
 #include "gtkterm_window.h"
 #include "gtkterm_defaults.h"
-#include "gtkterm_terminal.h"
 #include "gtkterm_serial_port.h"
+#include "gtkterm_terminal.h"
 #include "gtkterm_buffer.h"
 
 #define TIMESTAMP_SIZE 50
@@ -66,7 +66,6 @@ typedef struct {
 	GtkTermBufferState config_status;			/**< Status when operating the buffer						*/
 
 	GtkTermSerialPort *serial_port;				/**< For connecting to the serial-data-received signals 	*/
-	GtkTermTerminal *terminal;					/**< For connecting to the vte-data-received signals 		*/
 	GError *error;	/**< Last error */
 
 } GtkTermBufferPrivate;
@@ -89,14 +88,13 @@ G_DEFINE_TYPE_WITH_PRIVATE (GtkTermBuffer, gtkterm_buffer, G_TYPE_OBJECT)
 enum { 
 	PROP_0, 
 	PROP_SERIAL_PORT,
-	PROP_TERMINAL,		
 	PROP_TERM_CONF,	
 	N_PROPS 
 };
 
 static GParamSpec *gtkterm_buffer_properties[N_PROPS] = {NULL};
 
-static void gtkterm_buffer_add_data (GObject *, const char *, unsigned int, gpointer);
+static void gtkterm_buffer_serial_data (GtkTermSerialPort *, const char *, unsigned int, GtkTermBuffer *);
 GtkTermBufferState gtkterm_buffer_set_status(GtkTermBuffer *, GtkTermBufferState, GError *);
 unsigned int insert_timestamp (char *);
 static void gtkterm_buffer_append (GtkTermBuffer *, const char *, size_t);
@@ -112,9 +110,9 @@ static void gtkterm_buffer_append (GtkTermBuffer *, const char *, size_t);
  *
  * @param term_conf Settings of the terminal.
  */
-GtkTermBuffer *gtkterm_buffer_new (GtkTermSerialPort * serial_port, GtkTermTerminal *terminal, term_config_t *term_conf) {
+GtkTermBuffer *gtkterm_buffer_new (GtkTermSerialPort * serial_port, term_config_t *term_conf) {
 
-    return g_object_new (GTKTERM_TYPE_BUFFER, "serial_port", serial_port, "terminal", terminal, "term_conf", term_conf, NULL);
+    return g_object_new (GTKTERM_TYPE_BUFFER, "serial_port", serial_port, "term_conf", term_conf, NULL);
 }
 
 /**
@@ -148,9 +146,7 @@ static void gtkterm_buffer_constructed (GObject *object) {
     GtkTermBuffer *self = GTKTERM_BUFFER(object);
     GtkTermBufferPrivate *priv = gtkterm_buffer_get_instance_private (self);   
 
-	/** Connect to data received signals from vte and serial */
-   	g_signal_connect (priv->serial_port, "serial-data-received", G_CALLBACK(gtkterm_buffer_add_data), self);
-  	g_signal_connect (priv->terminal, "vte-data-received", G_CALLBACK(gtkterm_buffer_add_data), self);
+	g_signal_connect (priv->serial_port, "serial-data-received", G_CALLBACK(gtkterm_buffer_serial_data), self);
 
     G_OBJECT_CLASS (gtkterm_buffer_parent_class)->constructed (object);
 }
@@ -182,9 +178,6 @@ static void gtkterm_buffer_set_property (GObject *object,
         	priv->serial_port = g_value_get_object (value);
         	break;
 
-    	case PROP_TERMINAL:
-        	priv->terminal = g_value_get_object (value);
-        	break;					
 
     	case PROP_TERM_CONF:
         	priv->term_conf = g_value_get_pointer(value);
@@ -232,13 +225,7 @@ static void gtkterm_buffer_class_init (GtkTermBufferClass *class) {
         "serial_port",
         GTKTERM_TYPE_SERIAL_PORT,
         G_PARAM_WRITABLE | G_PARAM_CONSTRUCT_ONLY);
-
-  	gtkterm_buffer_properties[PROP_TERMINAL] = g_param_spec_object (
-        "terminal",
-        "terminal",
-        "terminal",
-        GTKTERM_TYPE_TERMINAL,
-        G_PARAM_WRITABLE | G_PARAM_CONSTRUCT_ONLY);	   
+	   
 
   	gtkterm_buffer_properties[PROP_TERM_CONF] = g_param_spec_pointer (
         "term_conf",
@@ -281,21 +268,34 @@ static void gtkterm_buffer_pass_on (GtkTermBuffer *self, const char *data, size_
 }
 
 /**
- * @brief New data is available to add to the buffer.
+ * @brief Data came in on the serial port.
+ *
+ * @param serial_port Not used.
+ *
+ * @param data The data.
+ *
+ * @param size Number of bytes.
+ *
+ * @param self The buffer.
+ */
+static void gtkterm_buffer_serial_data (GtkTermSerialPort *serial_port G_GNUC_UNUSED, const char *data, unsigned int size,
+										GtkTermBuffer *self) {
+	gtkterm_buffer_add_data (self, data, size);
+}
+
+/**
+ * @brief Add received or locally echoed data to the buffer.
  *
  * Line ends are completed and timestamps inserted as configured, the result is
  * stored and signalled to the terminal.
  *
- * @param object Not used.
+ * @param self The buffer.
  *
  * @param data The new data for the buffer.
  *
  * @param size Number of bytes.
- *
- * @param user_data The buffer.
  */
-static void gtkterm_buffer_add_data (GObject *object G_GNUC_UNUSED, const char *data, unsigned int size, gpointer user_data) {
-    GtkTermBuffer *self = GTKTERM_BUFFER(user_data);
+void gtkterm_buffer_add_data (GtkTermBuffer *self, const char *data, gsize size) {
     GtkTermBufferPrivate *priv = gtkterm_buffer_get_instance_private (self);
 	term_config_t *conf = priv->term_conf;
 

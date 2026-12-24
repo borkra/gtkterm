@@ -47,12 +47,13 @@ G_BEGIN_DECLS
 G_DECLARE_FINAL_TYPE (GtkTermBuffer, gtkterm_buffer, GTKTERM, BUFFER, GObject)
 typedef struct _GtkTermBuffer GtkTermBuffer;
 
-GtkTermBuffer *gtkterm_buffer_new (GtkTermSerialPort *, GtkTermTerminal *, term_config_t *);
+GtkTermBuffer *gtkterm_buffer_new (GtkTermSerialPort *, term_config_t *);
 
 G_END_DECLS
 
 GtkTermBufferState gtkterm_buffer_get_status (GtkTermBuffer *);
 GError *gtkterm_buffer_get_error (GtkTermBuffer*);
+void gtkterm_buffer_add_data (GtkTermBuffer *, const char *, gsize);
 const char *gtkterm_buffer_get_data (GtkTermBuffer *, size_t *);
 void gtkterm_buffer_clear (GtkTermBuffer *);
 

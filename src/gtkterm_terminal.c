@@ -224,7 +224,7 @@ static void gtkterm_terminal_data_written (GtkTermTxQueue *queue G_GNUC_UNUSED, 
     GtkTermTerminalPrivate *priv = gtkterm_terminal_get_instance_private (self);
 
     if (priv->term_conf->echo)
-        g_signal_emit (self, gtkterm_signals[SIGNAL_GTKTERM_VTE_DATA_RECEIVED], 0, data, length);
+        gtkterm_buffer_add_data (priv->term_buffer, data, length);
 }
 
 /**
@@ -604,7 +604,7 @@ static void gtkterm_terminal_constructed (GObject *object) {
     priv->serial_port = gtkterm_serial_port_new (priv->port_conf);
 
     /** Create a buffer for the terminal */
-    priv->term_buffer = gtkterm_buffer_new (priv->serial_port, self, priv->term_conf);
+    priv->term_buffer = gtkterm_buffer_new (priv->serial_port, priv->term_conf);
 
     g_signal_connect (G_OBJECT(priv->serial_port), "notify::port-status", G_CALLBACK(gtkterm_terminal_port_status_changed), self);
     g_signal_connect (G_OBJECT(priv->serial_port), "notify::port-signals", G_CALLBACK(gtkterm_terminal_port_signals_changed), self);
@@ -763,17 +763,6 @@ static void gtkterm_terminal_class_init (GtkTermTerminalClass *class) {
                                                 G_TYPE_INT,
                                                 NULL);                                                 
 
-    gtkterm_signals[SIGNAL_GTKTERM_VTE_DATA_RECEIVED] = g_signal_new ("vte-data-received",
-                                                   GTKTERM_TYPE_TERMINAL,
-                                                   G_SIGNAL_RUN_FIRST,
-                                                   0,
-                                                   NULL,
-                                                   NULL,
-                                                   NULL,
-                                                   G_TYPE_NONE,
-                                                   2,
-                                                   G_TYPE_POINTER,
-                                                   G_TYPE_UINT);
 
 	/** 
      * Parameters to hand over at creation of the object
