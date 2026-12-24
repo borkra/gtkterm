@@ -197,7 +197,10 @@ static gboolean parse_setting (const Setting *setting, const char *text, void *c
 			return FALSE;
 
 		case COLOR: {
-			g_autofree char *point = g_strdelimit (g_strdup (text), ",", '.');
+			char point[32];
+
+			g_strlcpy (point, text, sizeof point);
+			g_strdelimit (point, ",", '.');
 			double value = g_ascii_strtod (point, &end);
 
 			if (end == point)
@@ -384,8 +387,10 @@ char *gtkterm_configuration_open (GtkTermConfiguration *self) {
 		g_rename (old_path, self->path);
 
 	if (!g_file_test (self->path, G_FILE_TEST_EXISTS)) {
-		g_autofree port_config_t *port = g_new0 (port_config_t, 1);
-		g_autofree term_config_t *term = g_new0 (term_config_t, 1);
+		port_config_t port_values = { 0 };
+		term_config_t term_values = { 0 };
+		port_config_t *port = &port_values;
+		term_config_t *term = &term_values;
 
 		gtkterm_configuration_load (self, DEFAULT_SECTION, port, term);
 		gboolean saved = gtkterm_configuration_save (self, DEFAULT_SECTION, port, term, &error);
@@ -514,12 +519,14 @@ void gtkterm_configuration_set (GtkTermConfiguration *self, const char *section,
 		if (strcmp (key, setting->key) != 0 && (option == 0 || option != setting->option))
 			continue;
 
-		g_autofree char *character = NULL;
+		char character[8];
 
 		if (value == NULL)
 			value = "true";
-		else if (setting->type == CHARACTER)
-			value = character = g_strdup_printf ("%d", *value != '\0' ? (unsigned char)*value : DEFAULT_CHAR);
+		else if (setting->type == CHARACTER) {
+			g_snprintf (character, sizeof character, "%d", *value != '\0' ? (unsigned char)*value : DEFAULT_CHAR);
+			value = character;
+		}
 
 		if (setting->old_key != NULL)
 			rename_old_key (self, section, setting->old_key);
@@ -537,8 +544,10 @@ void gtkterm_configuration_set (GtkTermConfiguration *self, const char *section,
  * @param section Name of the configuration.
  */
 void gtkterm_configuration_print (GtkTermConfiguration *self, const char *section) {
-	g_autofree port_config_t *port = g_new0 (port_config_t, 1);
-	g_autofree term_config_t *term = g_new0 (term_config_t, 1);
+	port_config_t port_values = { 0 };
+	term_config_t term_values = { 0 };
+	port_config_t *port = &port_values;
+	term_config_t *term = &term_values;
 
 	if (!gtkterm_configuration_has_section (self, section))
 		g_printf (_("No [%s] section in configuration file, these are the defaults.\n"), section);

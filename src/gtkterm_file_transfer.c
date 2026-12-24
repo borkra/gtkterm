@@ -25,6 +25,7 @@
 /* along with GtkTerm If not, see <https://www.gnu.org/licenses/>.      */
 /************************************************************************/
 
+#include <limits.h>
 #include <errno.h>
 #include <stdio.h>
 #include <glib/gi18n.h>
@@ -150,7 +151,10 @@ static char *finish_dialog (GObject *source, GAsyncResult *result, gboolean save
  * @param filename The file, errno holds the reason.
  */
 static void show_file_error (GtkTermWindow *window, const char *filename) {
-	g_autofree char *message = g_strdup_printf (_("Cannot open file %s: %s"), filename, g_strerror (errno));
+	int reason = errno;
+	char message[PATH_MAX + 256];
+
+	g_snprintf (message, sizeof message, _("Cannot open file %s: %s"), filename, g_strerror (reason));
 
 	gtkterm_show_infobar (window, message, GTK_MESSAGE_ERROR);
 }

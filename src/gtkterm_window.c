@@ -136,7 +136,8 @@ static gboolean on_macro_key_pressed (GtkEventControllerKey *controller, guint k
       gtkterm_terminal_get_config (window->terminal_window)->disable_shortcuts)
     return FALSE;
 
-  g_autofree char *message = g_strdup_printf (_("Macro \"%s\" sent!"), macro->shortcut);
+  char message[256];
+  g_snprintf (message, sizeof message, _("Macro \"%s\" sent!"), macro->shortcut);
 
   gtkterm_terminal_send (window->terminal_window, macro->data, macro->length);
   gtkterm_window_show_status (window, message);
@@ -446,15 +447,13 @@ static void gtkterm_window_set_signals (GtkTermWindow *window, unsigned int port
  * 
  */
 static void update_statusbar (GtkTermWindow *window, gpointer section, gpointer serial_config_string, gpointer serial_status) {
-  char *msg;
+  char msg[256];
 
-  msg = g_strdup_printf ("[%s]", (char *)section);
+  g_snprintf (msg, sizeof msg, "[%s]", (char *)section);
 
   gtk_label_set_text (GTK_LABEL(window->status_config_message[0]), msg);
   gtk_label_set_label (GTK_LABEL(window->status_config_message[1]), serial_config_string);
   gtk_label_set_label (GTK_LABEL(window->status_config_message[2]), serial_status); 
-
-  g_free (msg);  
 }
 
 /**
@@ -470,13 +469,11 @@ static void update_statusbar (GtkTermWindow *window, gpointer section, gpointer 
  */
 void set_window_title (GtkTermWindow *window, gpointer serial_config_string) {
 
-  char *msg;
+  char msg[128];
 
-  msg = g_strdup_printf ("GtkTerm - %s", (char *)serial_config_string);
+  g_snprintf (msg, sizeof msg, "GtkTerm - %s", (char *)serial_config_string);
 
   gtk_window_set_title (GTK_WINDOW(window), msg);
-
-  g_free (msg);  
 }
 
 /**
@@ -748,13 +745,15 @@ static void gtkterm_window_class_init (GtkTermWindowClass *class) {
 
   /** The labels of the status bar, kept in arrays */
   for (int i = 0; i < 3; i++) {
-    g_autofree char *name = g_strdup_printf ("status_config_%d", i);
+    char name[32];
+    g_snprintf (name, sizeof name, "status_config_%d", i);
 
     gtk_widget_class_bind_template_child_full (widget_class, name, FALSE,
         G_STRUCT_OFFSET (GtkTermWindow, status_config_message) + i * sizeof (GtkWidget *));
   }
   for (int i = 0; i < SERIAL_SIGNALS; i++) {
-    g_autofree char *name = g_strdup_printf ("status_signal_%d", i);
+    char name[32];
+    g_snprintf (name, sizeof name, "status_signal_%d", i);
 
     gtk_widget_class_bind_template_child_full (widget_class, name, FALSE,
         G_STRUCT_OFFSET (GtkTermWindow, status_serial_signal) + i * sizeof (GtkWidget *));

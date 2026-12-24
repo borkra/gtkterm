@@ -90,7 +90,7 @@ typedef struct _GtkTermSerialPort GtkTermSerialPort;
 GtkTermSerialPort *gtkterm_serial_port_new (port_config_t *);
 
 /** Global functions */
-char* gtkterm_serial_port_get_string (GtkTermSerialPort *);
+void gtkterm_serial_port_get_string (GtkTermSerialPort *, char *, size_t);
 GtkTermSerialPortState gtkterm_serial_port_get_status (GtkTermSerialPort *);
 unsigned int gtkterm_serial_port_get_signals (GtkTermSerialPort *);
 GError *gtkterm_serial_port_get_error (GtkTermSerialPort *);

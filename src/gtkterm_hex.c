@@ -47,13 +47,23 @@ void gtkterm_hex_reset (GtkTermHex *hex) {
  *
  * @param data The bytes to format.
  *
- * @param size Number of bytes.
+ * @param size Number of bytes, at most GTKTERM_HEX_BLOCK.
  *
- * @param out The terminal output is appended here.
+ * @param out Terminal output, GTKTERM_HEX_OUT_SIZE bytes.
  *
- * @param plain The hexadecimal values only, for the log file.
+ * @param out_length Returns the number of bytes in out.
+ *
+ * @param plain The hexadecimal values only, for the log file, GTKTERM_HEX_PLAIN_SIZE bytes.
+ *
+ * @param plain_length Returns the number of bytes in plain.
  */
-void gtkterm_hex_format (GtkTermHex *hex, const char *data, gsize size, GString *out, GString *plain) {
+void gtkterm_hex_format (GtkTermHex *hex, const char *data, gsize size, char *out, gsize *out_length,
+						 char *plain, gsize *plain_length) {
+	gsize o = 0;
+	gsize p = 0;
+
+	g_return_if_fail (size <= GTKTERM_HEX_BLOCK);
+
 	if (hex->bytes_per_line == 0)
 		hex->bytes_per_line = 16;
 
@@ -62,21 +72,25 @@ void gtkterm_hex_format (GtkTermHex *hex, const char *data, gsize size, GString 
 		unsigned int advance = (hex->bytes_per_line - hex->column) * 3 + hex->column + 2;
 
 		if (hex->show_index && hex->column == 0)
-			g_string_append_printf (out, "%6u: ", hex->total_bytes);
+			o += g_snprintf (out + o, GTKTERM_HEX_OUT_SIZE - o, "%6u: ", hex->total_bytes);
 
-		g_string_append_printf (out, "%02X ", c);
-		g_string_append_printf (plain, "%02X ", c);
+		o += g_snprintf (out + o, GTKTERM_HEX_OUT_SIZE - o, "%02X ", c);
+		p += g_snprintf (plain + p, GTKTERM_HEX_PLAIN_SIZE - p, "%02X ", c);
 
 		/** Jump right to the character column, write it and jump back */
-		g_string_append_printf (out, "\033[%uC%c\033[%uD", advance, c > 0x1F && c < 0x7F ? c : '.', advance + 1);
+		o += g_snprintf (out + o, GTKTERM_HEX_OUT_SIZE - o, "\033[%uC%c\033[%uD",
+						 advance, c > 0x1F && c < 0x7F ? c : '.', advance + 1);
 
 		if (hex->column == hex->bytes_per_line / 2 - 1)
-			g_string_append (out, "- ");
+			o += g_snprintf (out + o, GTKTERM_HEX_OUT_SIZE - o, "- ");
 
 		if (++hex->column >= hex->bytes_per_line) {
-			g_string_append (out, "\r\n");
+			o += g_snprintf (out + o, GTKTERM_HEX_OUT_SIZE - o, "\r\n");
 			hex->total_bytes += hex->bytes_per_line;
 			hex->column = 0;
 		}
 	}
+
+	*out_length = o;
+	*plain_length = p;
 }

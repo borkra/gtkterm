@@ -76,7 +76,7 @@ static void on_hex_activate (GtkEntry *entry, gpointer user_data) {
 	const char *text = gtk_editable_get_text (GTK_EDITABLE (entry));
 	g_auto (GStrv) tokens = g_strsplit_set (text, " ;", -1);
 	g_autoptr (GByteArray) bytes = g_byte_array_new ();
-	g_autofree char *message = NULL;
+	char message[128];
 
 	for (char **token = tokens; *token != NULL; token++) {
 		guint64 value;
@@ -109,7 +109,7 @@ static void on_hex_activate (GtkEntry *entry, gpointer user_data) {
 		gtk_editable_set_text (GTK_EDITABLE (entry), "");
 	}
 
-	message = g_strdup_printf (_("%u byte(s) sent!"), (unsigned int)sent);
+	g_snprintf (message, sizeof message, _("%u byte(s) sent!"), (unsigned int)sent);
 	gtkterm_window_show_status (h->window, message);
 }
 

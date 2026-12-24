@@ -290,7 +290,8 @@ void gtkterm_actions_update (GtkTermWindow *window) {
 	GtkTermLog *log = gtkterm_terminal_get_log (terminal);
 	gboolean hex = conf->view_mode == GTKTERM_TERMINAL_VIEW_HEX;
 	gboolean logging = gtkterm_log_is_open (log);
-	g_autofree char *chars = g_strdup_printf ("%d", conf->hex_chars);
+	char chars[16];
+	g_snprintf (chars, sizeof chars, "%d", conf->hex_chars);
 
 	set_boolean (window, "local-echo", conf->echo);
 	set_boolean (window, "autoreconnect", gtkterm_terminal_get_port_config (terminal)->auto_reconnect);

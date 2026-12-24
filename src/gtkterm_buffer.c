@@ -49,12 +49,13 @@
 #include "gtkterm_buffer.h"
 
 #define TIMESTAMP_SIZE 50
+/** Processed data is handed on in pieces of this size */
+#define CHUNK_SIZE 4096
 
 /** @brief State needed to complete lines and add timestamps */
 typedef struct {
     char *buffer;								/**< The actual buffer										*/
 	size_t tail;								/**< The tail of the buffer									*/
-	GString *chunk;								/**< Processed data of the last call						*/
 	term_config_t *term_conf;	/**< Settings of the terminal */
 
 	bool lf_received;							/**< Reminder if we have a LF received						*/
@@ -130,7 +131,6 @@ static void gtkterm_buffer_finalize (GObject *object) {
     GObjectClass *object_class = G_OBJECT_CLASS (gtkterm_buffer_parent_class);
 
     g_clear_pointer (&priv->buffer, g_free);
-	g_string_free (priv->chunk, TRUE);
 	g_clear_error (&priv->config_error);
 
     object_class->finalize (object);    
@@ -260,11 +260,24 @@ static void gtkterm_buffer_init (GtkTermBuffer *self) {
 
     priv->buffer = g_malloc0 (BUFFER_SIZE);
 	priv->tail = 0;
-	priv->chunk = g_string_new (NULL);
 
 	priv->lf_received = false;
 	priv->cr_received = false;
 	priv->need_to_write_timestamp = false;
+}
+
+/**
+ * @brief Store processed data and send it to the terminal.
+ *
+ * @param self The buffer.
+ *
+ * @param data The data.
+ *
+ * @param length Number of bytes.
+ */
+static void gtkterm_buffer_pass_on (GtkTermBuffer *self, const char *data, size_t length) {
+	gtkterm_buffer_append (self, data, length);
+	g_signal_emit (self, gtkterm_signals[SIGNAL_GTKTERM_BUFFER_UPDATED], 0, data, (unsigned int)length);
 }
 
 /**
@@ -288,20 +301,28 @@ static GtkTermBufferState gtkterm_buffer_add_data (GObject *object, gpointer dat
 	size_t size;
     const char *string = g_bytes_get_data ((GBytes *)data, &size);
 
-	g_string_truncate (priv->chunk, 0);
+	/** Built on the stack and passed on whenever it fills up */
+	char chunk[CHUNK_SIZE];
+	size_t length = 0;
 
 	for (size_t i = 0; i < size; i++) {
 		char c = string[i];
 
+		/** Room for a LF, a CR, the timestamp and the character */
+		if (length + TIMESTAMP_SIZE + 3 > sizeof chunk) {
+			gtkterm_buffer_pass_on (self, chunk, length);
+			length = 0;
+		}
+
 		/** A CR without a LF gets one */
 		if (conf->auto_cr && priv->cr_received && c != '\n') {
-			g_string_append_c (priv->chunk, '\n');
+			chunk[length++] = '\n';
 			priv->need_to_write_timestamp = true;
 		}
 
 		/** A LF without a CR gets one */
 		if (conf->auto_lf && c == '\n' && !priv->cr_received)
-			g_string_append_c (priv->chunk, '\r');
+			chunk[length++] = '\r';
 
 		priv->cr_received = c == '\r';
 
@@ -309,7 +330,11 @@ static GtkTermBufferState gtkterm_buffer_add_data (GObject *object, gpointer dat
 			char stamp[TIMESTAMP_SIZE];
 
 			insert_timestamp (stamp);
-			g_string_append (priv->chunk, stamp);
+
+			size_t stamp_length = strlen (stamp);
+
+			memcpy (chunk + length, stamp, stamp_length);
+			length += stamp_length;
 			priv->need_to_write_timestamp = false;
 		}
 
@@ -317,16 +342,12 @@ static GtkTermBufferState gtkterm_buffer_add_data (GObject *object, gpointer dat
 		if (c == '\n')
 			priv->need_to_write_timestamp = true;
 
-		g_string_append_c (priv->chunk, c);
+		chunk[length++] = c;
 	}
 
-	gtkterm_buffer_append (self, priv->chunk->str, priv->chunk->len);
+	gtkterm_buffer_pass_on (self, chunk, length);
 
     g_bytes_unref (data);
-
-	/** Send new data to the terminal */
-	g_signal_emit (self, gtkterm_signals[SIGNAL_GTKTERM_BUFFER_UPDATED], 0,
-				   priv->chunk->str, (unsigned int)priv->chunk->len);
 
 	return GTKTERM_BUFFER_SUCCESS;
 }

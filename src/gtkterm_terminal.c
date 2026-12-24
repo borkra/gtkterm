@@ -269,35 +269,52 @@ static void gtkterm_terminal_port_signals_changed (GObject *object, GParamSpec *
  * 
  */
 static void gtkterm_terminal_port_status_changed (GObject *object, GParamSpec *pspec, gpointer user_data) {
-    char *serial_string;
+    char serial_string[64];
     GError *error;
     GtkTermTerminal *self = GTKTERM_TERMINAL(user_data);
     GtkTermTerminalPrivate *priv = gtkterm_terminal_get_instance_private (self);
     GtkTermSerialPortState status = gtkterm_serial_port_get_status (GTKTERM_SERIAL_PORT (object));
 
     if (status == GTKTERM_SERIAL_PORT_ERROR) {
-        char *error_string;
+        char error_string[512];
         error = gtkterm_serial_port_get_error (GTKTERM_SERIAL_PORT (object));
 
         if (error != NULL) 
-            error_string = g_strdup_printf (_("Serial port error : %s"), error->message);
+            g_snprintf (error_string, sizeof error_string, _("Serial port error : %s"), error->message);
         else
-            error_string = g_strdup (_("Serial port error : Unknown error"));
+            g_strlcpy (error_string, _("Serial port error : Unknown error"), sizeof error_string);
 
         /** \todo convert to notify signal on message... */
         gtkterm_show_infobar (priv->main_window, error_string, GTK_MESSAGE_ERROR); 
-
-        g_free(error_string);
     }
 
 	/** Update the statusbar and main window title */
-    serial_string = gtkterm_serial_port_get_string (priv->serial_port);
+    gtkterm_serial_port_get_string (priv->serial_port, serial_string, sizeof serial_string);
     g_signal_emit (priv->main_window, gtkterm_signals[SIGNAL_GTKTERM_TERMINAL_CHANGED], 
                                       0, 
                                       priv->section, 
                                       serial_string, 
                                       _(GtkTermSerialPortStateString[status]));    
-    g_free(serial_string);
+}
+
+/**
+ * @brief Add data to the log file, stopping the log if that fails.
+ *
+ * @param self The terminal.
+ *
+ * @param data The data.
+ *
+ * @param length Number of bytes.
+ */
+static void gtkterm_terminal_log (GtkTermTerminal *self, const char *data, gsize length) {
+    GtkTermTerminalPrivate *priv = gtkterm_terminal_get_instance_private (self);
+    g_autoptr (GError) error = NULL;
+
+    if (!gtkterm_log_write (priv->log, data, length, &error) && error != NULL) {
+        gtkterm_log_stop (priv->log);
+        gtkterm_show_infobar (priv->main_window, error->message, GTK_MESSAGE_ERROR);
+        gtkterm_actions_update (priv->main_window);
+    }
 }
 
 /**
@@ -313,25 +330,25 @@ static void gtkterm_terminal_port_status_changed (GObject *object, GParamSpec *p
  */
 static void gtkterm_terminal_show (GtkTermTerminal *self, const char *data, gsize length, gboolean log) {
     GtkTermTerminalPrivate *priv = gtkterm_terminal_get_instance_private (self);
-    g_autoptr (GString) out = NULL;
-    g_autoptr (GString) plain = NULL;
-    g_autoptr (GError) error = NULL;
 
-    if (priv->term_conf->view_mode == GTKTERM_TERMINAL_VIEW_HEX) {
-        out = g_string_new (NULL);
-        plain = g_string_new (NULL);
-        gtkterm_hex_format (&priv->hex, data, length, out, plain);
-        vte_terminal_feed (VTE_TERMINAL (self), out->str, out->len);
-        data = plain->str;
-        length = plain->len;
-    } else {
+    if (priv->term_conf->view_mode != GTKTERM_TERMINAL_VIEW_HEX) {
         vte_terminal_feed (VTE_TERMINAL (self), data, length);
+        if (log)
+            gtkterm_terminal_log (self, data, length);
+        return;
     }
 
-    if (log && !gtkterm_log_write (priv->log, data, length, &error) && error != NULL) {
-        gtkterm_log_stop (priv->log);
-        gtkterm_show_infobar (priv->main_window, error->message, GTK_MESSAGE_ERROR);
-        gtkterm_actions_update (priv->main_window);
+    for (gsize done = 0; done < length; done += GTKTERM_HEX_BLOCK) {
+        char out[GTKTERM_HEX_OUT_SIZE];
+        char plain[GTKTERM_HEX_PLAIN_SIZE];
+        gsize out_length;
+        gsize plain_length;
+
+        gtkterm_hex_format (&priv->hex, data + done, MIN (length - done, GTKTERM_HEX_BLOCK),
+                            out, &out_length, plain, &plain_length);
+        vte_terminal_feed (VTE_TERMINAL (self), out, out_length);
+        if (log)
+            gtkterm_terminal_log (self, plain, plain_length);
     }
 }
 

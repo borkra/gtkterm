@@ -164,7 +164,7 @@ static void on_port_ok_clicked (GtkButton *button, gpointer user_data) {
 	port_config_t *port = gtkterm_terminal_get_port_config (d->terminal);
 	term_config_t *term = gtkterm_terminal_get_config (d->terminal);
 	port_config_t previous = *port;
-	g_autofree char *previous_port = g_strdup (port->port);
+	gboolean port_changed = g_strcmp0 (port->port, gtk_editable_get_text (d->port_entry)) != 0;
 	int previous_delay = term->delay;
 	int previous_char = term->char_queue;
 	long baud = strtol (gtk_editable_get_text (d->baud_entry), NULL, 10);
@@ -196,7 +196,7 @@ static void on_port_ok_clicked (GtkButton *button, gpointer user_data) {
 	GtkTermSerialPort *serial = gtkterm_terminal_get_serial_port (d->terminal);
 
 	if (gtkterm_serial_port_get_status (serial) != GTKTERM_SERIAL_PORT_CONNECTED ||
-		g_strcmp0 (previous_port, port->port) != 0 ||
+		port_changed ||
 		previous.baudrate != port->baudrate || previous.bits != port->bits ||
 		previous.stopbits != port->stopbits || previous.parity != port->parity ||
 		previous.flow_control != port->flow_control ||

@@ -533,16 +533,17 @@ static int gtkterm_serial_port_close (GtkTermSerialPort *self) {
  * 
  * @param self The SerialPort structure
  * 
- * @return The port configuration as string.
+ * @param msg Returns the port configuration as string.
+ *
+ * @param size Size of msg.
  */
-char* gtkterm_serial_port_get_string (GtkTermSerialPort *self)
+void gtkterm_serial_port_get_string (GtkTermSerialPort *self, char *msg, size_t size)
 {
-	char* msg;
 	char parity;
 	GtkTermSerialPortPrivate *priv = gtkterm_serial_port_get_instance_private(self);	
 
 	if(priv->port_fd == -1)	{
-		msg = g_strdup(_("No open port"));
+		g_strlcpy (msg, _("No open port"), size);
 	} else {
 		// 0: none, 1: odd, 2: even
 		switch(priv->port_conf->parity)
@@ -561,7 +562,7 @@ char* gtkterm_serial_port_get_string (GtkTermSerialPort *self)
 		}
 
 		/* "GtkTerm: device  baud-bits-parity-stopbits"  */
-		msg = g_strdup_printf("%.15s  %ld-%d-%c-%d",
+		g_snprintf (msg, size, "%.15s  %ld-%d-%c-%d",
 		                      priv->port_conf->port,
 		                      priv->port_conf->baudrate,
 		                      priv->port_conf->bits,
@@ -569,8 +570,6 @@ char* gtkterm_serial_port_get_string (GtkTermSerialPort *self)
 		                      priv->port_conf->stopbits
 		                     );
 	}
-
-	return msg;
 }
 
 /**
