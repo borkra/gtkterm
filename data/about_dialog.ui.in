@@ -9,8 +9,8 @@ Copyright © Zach Davis
 Copyright © Florian Euchner
 Copyright © Willem van den Akker
 Copyright © Boris Krasnovskiy</property>
-    <property name="website">https://github.com/Jeija/gtkterm</property>
-    <property name="website-label">https://github.com/Jeija/gtkterm</property>
+    <property name="website">https://github.com/wvdakker/gtkterm</property>
+    <property name="website-label">https://github.com/wvdakker/gtkterm</property>
     <property name="license-type">gpl-3-0</property>
     <property name="version">@VERSION@ (@RELEASE_DATE@)</property>
     <property name="comments" translatable="yes">GTKTerm is a simple GTK terminal used to communicate with the serial port.</property>
