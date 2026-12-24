@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
 # GTKTerm build-test image for Ubuntu 24.04 LTS (Noble).
 #
 # Ubuntu 24.04 ships glibc 2.39, which does NOT provide the cfsetobaud()

@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
 gnome = import('gnome')
 i18n = import('i18n')
 

@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
 baudrates_h = custom_target(
 	'gtkterm_baudrates.h',
 	output : 'gtkterm_baudrates.h',

@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
 # Translation of gtkterm to German
 # Copyright (C) 2002 Sebastien Bacher.
 # This file is distributed under the same license as the gtkterm package.

@@ -1,3 +1,4 @@
+<!-- SPDX-License-Identifier: GPL-3.0-or-later -->
 # GTKTerm: The source code architecture
 
 This file describes the architecture of GTKTerm.

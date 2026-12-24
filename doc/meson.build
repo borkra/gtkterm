@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
 cdata = configuration_data()
 cdata.set('TOP_SRCDIR', meson.global_source_root())
 cdata.set('TOP_BUILDDIR', meson.global_build_root())

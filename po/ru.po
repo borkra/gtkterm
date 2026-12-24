@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
 # Russian translation for gtkterm package.
 #
 # Copyright (C) 2009 Julien Schmitt

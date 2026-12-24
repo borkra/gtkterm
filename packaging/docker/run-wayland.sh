@@ -1,4 +1,5 @@
 #!/bin/sh -e
+# SPDX-License-Identifier: GPL-3.0-or-later
 #
 # Run the containerised GTKTerm GUI on the host's Wayland session.
 #

@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
 gtkterm_conv_sources = [
 	'gtkterm_conv.c',
 	'resource_file_conv.c',
