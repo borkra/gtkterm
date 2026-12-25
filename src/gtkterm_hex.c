@@ -52,7 +52,7 @@ static inline char *put (char *out, const char *text) {
  *
  * The hexadecimal values are written on the left, the characters on the right.
  * A line which is not full is written again, as a whole, when more data comes.
- * Wrapping is turned off so each line stays on one row of the terminal.
+ * Each line is cut to the width of the window, so it stays on one row.
  *
  * @param hex The dump state.
  *
@@ -93,6 +93,9 @@ void gtkterm_hex_format (GtkTermHex *hex, const char *data, gsize size, char *ou
 
 		memcpy (hex->line + first, data + i, count);
 
+		/** Every character written from here takes one column */
+		char *line = o;
+
 		if (hex->show_index)
 			o += g_snprintf (o, GTKTERM_HEX_OUT_SIZE - (o - out), "%6u: ", hex->total_bytes);
 
@@ -132,6 +135,9 @@ void gtkterm_hex_format (GtkTermHex *hex, const char *data, gsize size, char *ou
 			}
 			*o++ = c > 0x1F && c < 0x7F ? c : '.';
 		}
+
+		if (hex->window_columns != 0 && o - line > (ptrdiff_t) hex->window_columns)
+			o = line + hex->window_columns;
 
 		i += count;
 		hex->column = end;

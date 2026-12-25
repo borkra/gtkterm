@@ -24,6 +24,7 @@ typedef struct {
 	unsigned int total_bytes;		/**< Offset of the current line				*/
 	unsigned int column;			/**< Number of bytes on the current line	*/
 	char line[32];					/**< Those bytes, to write the line again	*/
+	unsigned int window_columns;	/**< Cut lines to this width, 0 for no limit	*/
 
 } GtkTermHex;
 

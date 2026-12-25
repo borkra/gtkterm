@@ -85,6 +85,7 @@ typedef struct  {
     unsigned int   redraw_source;   /**< Set while the input is blocked for a redraw                        */
     unsigned int   resize_source;   /**< Set while a redraw waits for the resizing to stop                  */
     long           columns;         /**< Width of the terminal when it was last allocated                   */
+    gboolean       redraw_pending;  /**< A resize redraw waits for the selection to be cleared              */
     gboolean       sending_file;    /**< A file is being sent, do not accept keys                           */
  
     char *section;           		/**< Section used in this terminal for configuration from config file   */
@@ -381,6 +382,7 @@ void gtkterm_terminal_redraw (GtkTermTerminal *self) {
     /** VTE answers some sequences later, ignore input for a moment */
     g_clear_handle_id (&priv->redraw_source, g_source_remove);
     priv->redraw_source = g_timeout_add (50, gtkterm_terminal_redraw_done, self);
+    priv->redraw_pending = FALSE;
 
     vte_terminal_reset (VTE_TERMINAL (self), TRUE, TRUE);
     gtkterm_hex_reset (&priv->hex);
@@ -404,6 +406,8 @@ void gtkterm_terminal_redraw (GtkTermTerminal *self) {
 /**
  * @brief Draw the hexadecimal view again once the resizing has stopped.
  *
+ * Drawing again would drop the selection, so it waits while there is one.
+ *
  * @param user_data The terminal.
  *
  * @return G_SOURCE_REMOVE.
@@ -413,10 +417,33 @@ static gboolean gtkterm_terminal_resize_done (gpointer user_data) {
     GtkTermTerminalPrivate *priv = gtkterm_terminal_get_instance_private (self);
 
     priv->resize_source = 0;
-    if (priv->term_conf->view_mode == GTKTERM_TERMINAL_VIEW_HEX)
+    if (priv->term_conf->view_mode != GTKTERM_TERMINAL_VIEW_HEX)
+        return G_SOURCE_REMOVE;
+
+    if (vte_terminal_get_has_selection (VTE_TERMINAL (self)))
+        priv->redraw_pending = TRUE;
+    else
         gtkterm_terminal_redraw (self);
 
     return G_SOURCE_REMOVE;
+}
+
+/**
+ * @brief Draw again after a resize which came while text was selected.
+ *
+ * @param terminal The terminal.
+ *
+ * @param user_data Not used.
+ */
+static void gtkterm_terminal_selection_changed (VteTerminal *terminal, gpointer user_data G_GNUC_UNUSED) {
+    GtkTermTerminalPrivate *priv = gtkterm_terminal_get_instance_private (GTKTERM_TERMINAL (terminal));
+
+    if (!priv->redraw_pending || vte_terminal_get_has_selection (terminal))
+        return;
+
+    /** A click clears the selection before the next one is made, so wait */
+    g_clear_handle_id (&priv->resize_source, g_source_remove);
+    priv->resize_source = g_timeout_add (500, gtkterm_terminal_resize_done, terminal);
 }
 
 /**
@@ -441,6 +468,7 @@ static void gtkterm_terminal_size_allocate (GtkWidget *widget, int width, int he
     long before = priv->columns;
 
     priv->columns = columns;
+    priv->hex.window_columns = columns;
 
     /** Nothing is cut off when the line fits both before and after */
     if (before == 0 || before == columns || MIN (before, columns) >= (long) gtkterm_hex_columns (&priv->hex))
@@ -673,6 +701,7 @@ static void gtkterm_terminal_constructed (GObject *object) {
     priv->term_buffer = gtkterm_buffer_new (self, priv->term_conf);
     gtkterm_serial_port_set_buffer (priv->serial_port, priv->term_buffer);
 
+    g_signal_connect (self, "selection-changed", G_CALLBACK (gtkterm_terminal_selection_changed), NULL);
     g_signal_connect (G_OBJECT(priv->serial_port), "notify::port-status", G_CALLBACK(gtkterm_terminal_port_status_changed), self);
     g_signal_connect (G_OBJECT(priv->serial_port), "notify::port-signals", G_CALLBACK(gtkterm_terminal_port_signals_changed), self);
 
