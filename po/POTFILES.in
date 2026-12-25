@@ -27,6 +27,3 @@ data/about_dialog.ui.in
 data/macro_row.ui
 data/gtkterm.desktop.in
 src/gtkterm_tx_queue.c
-convert/gtkterm_conv.c
-convert/resource_file_conv.c
-convert/parsecfg.c

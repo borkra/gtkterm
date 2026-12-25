@@ -34,7 +34,6 @@ GTKTerm is a simple graphical serial port terminal emulator built with GTK.
 %license COPYING
 %doc README.md NEWS
 %{_bindir}/gtkterm
-%{_bindir}/gtkterm_conv
 %{_datadir}/applications/com.github.jeija.gtkterm.desktop
 %{_datadir}/icons/hicolor/*/apps/gtkterm.png
 %{_mandir}/man1/gtkterm.1*
