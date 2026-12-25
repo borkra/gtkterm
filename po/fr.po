@@ -1059,3 +1059,27 @@ msgstr "Un fichier est en cours d'envoi"
 #: data/menu.ui
 msgid "Backspace sends Ctrl+_H"
 msgstr "Retour arrière envoie Ctrl+_H"
+
+#. Translators: one entry per line, keep the order and the number of lines
+#: data/port_config_dialog.ui
+msgid ""
+"none\n"
+"odd\n"
+"even"
+msgstr ""
+"aucune\n"
+"impaire\n"
+"paire"
+
+#. Translators: one entry per line, keep the order and the number of lines
+#: data/port_config_dialog.ui
+msgid ""
+"none\n"
+"RTS/CTS\n"
+"Xon/Xoff\n"
+"RS485-HalfDuplex(RTS)"
+msgstr ""
+"aucune\n"
+"RTS/CTS\n"
+"Xon/Xoff\n"
+"RS485-HalfDuplex(RTS)"

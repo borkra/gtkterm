@@ -1022,3 +1022,27 @@ msgstr "正在发送文件"
 #: data/menu.ui
 msgid "Backspace sends Ctrl+_H"
 msgstr "退格键发送 Ctrl+_H"
+
+#. Translators: one entry per line, keep the order and the number of lines
+#: data/port_config_dialog.ui
+msgid ""
+"none\n"
+"odd\n"
+"even"
+msgstr ""
+"无\n"
+"奇\n"
+"偶"
+
+#. Translators: one entry per line, keep the order and the number of lines
+#: data/port_config_dialog.ui
+msgid ""
+"none\n"
+"RTS/CTS\n"
+"Xon/Xoff\n"
+"RS485-HalfDuplex(RTS)"
+msgstr ""
+"无\n"
+"RTS/CTS\n"
+"Xon/Xoff\n"
+"RS485-HalfDuplex(RTS)"

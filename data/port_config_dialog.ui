@@ -118,11 +118,8 @@
                     <property name="hexpand">True</property>
                     <property name="model">
                       <object class="GtkStringList">
-                        <items>
-                          <item translatable="yes">none</item>
-                          <item translatable="yes">odd</item>
-                          <item translatable="yes">even</item>
-                        </items>
+                        <!-- Translators: one entry per line, keep the order and the number of lines -->
+                        <property name="strings" translatable="yes">none&#10;odd&#10;even</property>
                       </object>
                     </property>
                   <layout>
@@ -193,12 +190,8 @@
                     <property name="hexpand">True</property>
                     <property name="model">
                       <object class="GtkStringList">
-                        <items>
-                          <item translatable="yes">none</item>
-                          <item translatable="no">RTS/CTS</item>
-                          <item translatable="no">Xon/Xoff</item>
-                          <item translatable="no">RS485-HalfDuplex(RTS)</item>
-                        </items>
+                        <!-- Translators: one entry per line, keep the order and the number of lines -->
+                        <property name="strings" translatable="yes">none&#10;RTS/CTS&#10;Xon/Xoff&#10;RS485-HalfDuplex(RTS)</property>
                       </object>
                     </property>
                   <layout>

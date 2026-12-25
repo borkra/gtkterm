@@ -915,3 +915,20 @@ msgstr ""
 #: data/menu.ui
 msgid "Backspace sends Ctrl+_H"
 msgstr ""
+
+#. Translators: one entry per line, keep the order and the number of lines
+#: data/port_config_dialog.ui
+msgid ""
+"none\n"
+"odd\n"
+"even"
+msgstr ""
+
+#. Translators: one entry per line, keep the order and the number of lines
+#: data/port_config_dialog.ui
+msgid ""
+"none\n"
+"RTS/CTS\n"
+"Xon/Xoff\n"
+"RS485-HalfDuplex(RTS)"
+msgstr ""

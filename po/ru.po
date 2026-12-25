@@ -1067,3 +1067,27 @@ msgstr "Идёт отправка файла"
 #: data/menu.ui
 msgid "Backspace sends Ctrl+_H"
 msgstr "Backspace отправляет Ctrl+_H"
+
+#. Translators: one entry per line, keep the order and the number of lines
+#: data/port_config_dialog.ui
+msgid ""
+"none\n"
+"odd\n"
+"even"
+msgstr ""
+"нет\n"
+"нечётная\n"
+"чётная"
+
+#. Translators: one entry per line, keep the order and the number of lines
+#: data/port_config_dialog.ui
+msgid ""
+"none\n"
+"RTS/CTS\n"
+"Xon/Xoff\n"
+"RS485-HalfDuplex(RTS)"
+msgstr ""
+"нет\n"
+"RTS/CTS\n"
+"Xon/Xoff\n"
+"RS485-HalfDuplex(RTS)"
