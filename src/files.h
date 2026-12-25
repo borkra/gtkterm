@@ -17,6 +17,8 @@
 
 void send_raw_file(GSimpleAction *action, GVariant *param, gpointer data);
 void send_text_file(GSimpleAction *action, GVariant *param, gpointer data);
+void cancel_send(GSimpleAction *action, GVariant *param, gpointer data);
+void files_cancel_send(void);
 void save_raw_file(GSimpleAction *action, GVariant *param, gpointer data);
 void save_ascii_file(GSimpleAction *action, GVariant *param, gpointer data);
 void files_cleanup(void);

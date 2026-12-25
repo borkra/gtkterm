@@ -363,6 +363,33 @@
           </object>
         </child>
 
+        <!-- Shown while a file is being sent -->
+        <child>
+          <object class="GtkBox" id="transfer_box">
+            <property name="orientation">horizontal</property>
+            <property name="visible">False</property>
+            <property name="spacing">6</property>
+            <property name="margin-start">5</property>
+            <property name="margin-end">5</property>
+            <property name="margin-top">5</property>
+            <child>
+              <object class="GtkProgressBar" id="transfer_progress">
+                <property name="hexpand">True</property>
+                <property name="valign">center</property>
+                <property name="show-text">True</property>
+                <property name="text" translatable="yes">Transfer in progress...</property>
+              </object>
+            </child>
+            <child>
+              <object class="GtkButton">
+                <property name="label" translatable="yes">_Cancel</property>
+                <property name="use-underline">True</property>
+                <property name="action-name">app.cancel-send</property>
+              </object>
+            </child>
+          </object>
+        </child>
+
         <!-- Separator -->
         <child>
           <object class="GtkSeparator">

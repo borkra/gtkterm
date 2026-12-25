@@ -25,17 +25,14 @@
 #include <glib/gi18n.h>
 
 /* Global variables */
-static GtkProgressBar *ProgressBar;
-static GtkWindow *Window;
 static FILE *Fic;
 static gint last_pct = -1;
+static gboolean cancelled = FALSE;
 gchar *fic_defaut = NULL;
 
 /* Local functions prototype */
 static void on_file_progress(goffset written, goffset total, gpointer user_data);
 static void on_file_done(gboolean success, gpointer user_data);
-static gint close_all(gboolean success);
-static gboolean on_file_transfer_close_request(GtkWindow *window, gpointer data);
 
 /* ---- Send RAW file ---- */
 
@@ -105,29 +102,17 @@ static void run_file_dialog(const gchar *title, gboolean is_save,
 	g_object_unref(dialog);
 }
 
-static void show_transfer_dialog(const gchar *title)
+static void start_transfer(const gchar *fileName, gboolean text_mode)
 {
-	GtkBuilderCScope *scope;
-	GtkBuilder *builder;
-
-	scope = GTK_BUILDER_CSCOPE(gtk_builder_cscope_new());
-	gtk_builder_cscope_add_callback_symbols(scope,
-	    "close_all",                        G_CALLBACK(close_all),
-	    "on_file_transfer_close_request",   G_CALLBACK(on_file_transfer_close_request),
-	    NULL);
-
-	builder = gtk_builder_new();
-	gtk_builder_set_scope(builder, GTK_BUILDER_SCOPE(scope));
-	gtk_builder_add_from_resource(builder, "/org/gtk/gtkterm/file_transfer_dialog.ui", NULL);
-	g_object_unref(scope);
-
-	Window      = GTK_WINDOW(gtk_builder_get_object(builder, "file_transfer_window"));
-	ProgressBar = GTK_PROGRESS_BAR(gtk_builder_get_object(builder, "file_transfer_progress"));
-
-	gtk_window_set_title(Window, title);
+	gtk_label_set_text(GTK_LABEL(StatusBar), _("Transfer in progress..."));
 	last_pct = -1;
-	g_object_unref(builder);
-	gtk_window_present(Window);
+	interface_show_transfer(TRUE);
+	if (!txqueue_send_file(fileName, text_mode, on_file_progress, on_file_done, NULL))
+	{
+		show_messagef(MSG_ERR, _("Cannot open file %s: %s\n"), fileName, g_strerror(errno));
+		gtk_label_set_text(GTK_LABEL(StatusBar), "");
+		interface_show_transfer(FALSE);
+	}
 }
 
 static void on_send_raw_response(GObject *source, GAsyncResult *result, gpointer data G_GNUC_UNUSED)
@@ -139,14 +124,7 @@ static void on_send_raw_response(GObject *source, GAsyncResult *result, gpointer
 	g_free(fic_defaut);
 	fic_defaut = fileName;
 
-	gtk_label_set_text(GTK_LABEL(StatusBar), _("Transfer in progress..."));
-	show_transfer_dialog(_("Transfer in progress..."));
-	if (!txqueue_send_file(fileName, FALSE, on_file_progress, on_file_done, NULL))
-	{
-		show_messagef(MSG_ERR, _("Cannot open file %s: %s\n"), fileName, g_strerror(errno));
-		gtk_label_set_text(GTK_LABEL(StatusBar), "");
-		gtk_window_destroy(Window);
-	}
+	start_transfer(fileName, FALSE);
 }
 
 void send_raw_file(GSimpleAction *action G_GNUC_UNUSED, GVariant *param G_GNUC_UNUSED, gpointer data G_GNUC_UNUSED)
@@ -163,14 +141,7 @@ static void on_send_text_response(GObject *source, GAsyncResult *result, gpointe
 	g_free(fic_defaut);
 	fic_defaut = fileName;
 
-	gtk_label_set_text(GTK_LABEL(StatusBar), _("Transfer in progress..."));
-	show_transfer_dialog(_("Transfer in progress..."));
-	if (!txqueue_send_file(fileName, TRUE, on_file_progress, on_file_done, NULL))
-	{
-		show_messagef(MSG_ERR, _("Cannot open file %s: %s\n"), fileName, g_strerror(errno));
-		gtk_label_set_text(GTK_LABEL(StatusBar), "");
-		gtk_window_destroy(Window);
-	}
+	start_transfer(fileName, TRUE);
 }
 
 void send_text_file(GSimpleAction *action G_GNUC_UNUSED, GVariant *param G_GNUC_UNUSED, gpointer data G_GNUC_UNUSED)
@@ -186,32 +157,33 @@ static void on_file_progress(goffset written, goffset total, gpointer data G_GNU
 	if (pct != last_pct)
 	{
 		last_pct = pct;
-		gtk_progress_bar_set_fraction(ProgressBar, pct / 100.0);
+		interface_set_transfer_progress(pct / 100.0);
 	}
 }
 
-static void on_file_done(gboolean success G_GNUC_UNUSED, gpointer data G_GNUC_UNUSED)
+static void on_file_done(gboolean success, gpointer data G_GNUC_UNUSED)
 {
-	close_all(success);
-}
-
-gint close_all(gboolean success)
-{
-	if (!success)
+	interface_show_transfer(FALSE);
+	if (!success && !cancelled)
 		show_message(MSG_ERR, _("Error sending file\n"));
-	gtk_label_set_text(GTK_LABEL(StatusBar), "");
-	gtk_window_destroy(Window);
-	return FALSE;
 }
 
-/* Used as close-request handler: abort the transfer and let GTK destroy
- * the window itself (close-request returns FALSE to allow destruction). */
-static gboolean on_file_transfer_close_request(GtkWindow *window G_GNUC_UNUSED,
-	gpointer data G_GNUC_UNUSED)
+/* Stop the file being sent, without reporting it as an error */
+static void abort_transfer(void)
 {
+	cancelled = TRUE;
 	txqueue_abort();
-	gtk_label_set_text(GTK_LABEL(StatusBar), "");
-	return FALSE;
+	cancelled = FALSE;
+}
+
+void cancel_send(GSimpleAction *action G_GNUC_UNUSED, GVariant *param G_GNUC_UNUSED, gpointer data G_GNUC_UNUSED)
+{
+	abort_transfer();
+}
+
+void files_cancel_send(void)
+{
+	abort_transfer();
 }
 
 void write_file(const char *data, gsize size)

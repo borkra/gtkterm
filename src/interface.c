@@ -41,6 +41,9 @@
 GtkWidget *StatusBar;
 GtkWidget *signals[6];
 static GtkWidget *Hex_Box;
+/* Weak pointers, a send can end while the window is being destroyed */
+static GtkWidget *transfer_box;
+static GtkWidget *transfer_progress;
 GtkWidget *searchBar;
 GtkWindow *Fenetre;
 static GtkApplication *main_app;
@@ -286,6 +289,7 @@ static const GActionEntry app_actions[] = {
 	{ .name = "clear-scrollback",   .activate = clear_scrollback_cb   },
 	{ .name = "send-raw-file",      .activate = send_raw_file         },
 	{ .name = "send-text-file",     .activate = send_text_file        },
+	{ .name = "cancel-send",        .activate = cancel_send           },
 	{ .name = "save-raw-file",      .activate = save_raw_file         },
 	{ .name = "save-ascii-file",    .activate = save_ascii_file       },
 	{ .name = "edit-copy",          .activate = edit_copy_cb          },
@@ -478,6 +482,34 @@ void interface_apply_term_config(void)
 	gtk_widget_queue_draw(GTK_WIDGET(display));
 }
 
+/* ---- File transfer progress ---- */
+
+/* While a file is sent the things which would disturb it are disabled */
+void interface_show_transfer(gboolean sending)
+{
+	static const char *const blocked[] = {
+		"send-raw-file", "send-text-file", "signals-send-break", "config-port", "select-config"
+	};
+
+	if (transfer_box == NULL)
+		return;
+
+	interface_set_transfer_progress(0);
+	gtk_widget_set_visible(transfer_box, sending);
+	gtk_widget_set_sensitive(Hex_Box, !sending);
+	for (guint i = 0; i < G_N_ELEMENTS(blocked); i++)
+		set_action_enabled(blocked[i], !sending);
+	set_action_enabled("cancel-send", sending);
+	if (!sending)
+		gtk_label_set_text(GTK_LABEL(StatusBar), "");
+}
+
+void interface_set_transfer_progress(double fraction)
+{
+	if (transfer_progress != NULL)
+		gtk_progress_bar_set_fraction(GTK_PROGRESS_BAR(transfer_progress), fraction);
+}
+
 /* ---- Main window creation ---- */
 
 static void tx_lock_console(void)
@@ -557,6 +589,12 @@ void create_main_window(GtkApplication *app)
 	signals[2]      = GTK_WIDGET(gtk_builder_get_object(builder, "signal_cd"));
 	signals[1]      = GTK_WIDGET(gtk_builder_get_object(builder, "signal_dsr"));
 	signals[0]      = GTK_WIDGET(gtk_builder_get_object(builder, "signal_ri"));
+
+	transfer_box = GTK_WIDGET(gtk_builder_get_object(builder, "transfer_box"));
+	g_object_add_weak_pointer(G_OBJECT(transfer_box), (gpointer *)&transfer_box);
+	transfer_progress = GTK_WIDGET(gtk_builder_get_object(builder, "transfer_progress"));
+	g_object_add_weak_pointer(G_OBJECT(transfer_progress), (gpointer *)&transfer_progress);
+	set_action_enabled("cancel-send", FALSE);
 
 	/* VTE terminal */
 	display = VTE_TERMINAL(gtk_builder_get_object(builder, "display"));
@@ -752,6 +790,9 @@ void interface_open_port(gboolean show_errors)
 
 void interface_close_port(void)
 {
+	/* Closing the port ends a file transfer */
+	if (txqueue_file_active())
+		txqueue_abort();
 	Close_port();
 	update_port_status();
 }
@@ -918,7 +959,7 @@ void set_saved_data(GtkWidget *widget, gboolean direction)
 
 void interface_cleanup(void)
 {
-	txqueue_abort();
+	files_cancel_send();
 	g_queue_clear_full(&hex_history, g_free);
 	g_queue_clear(&hex_history);
 	current_hex = NULL;

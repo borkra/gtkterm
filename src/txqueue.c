@@ -115,7 +115,8 @@ gssize send_serial(const gchar *string, gsize len)
 	gsize space;
 	guint to_queue, tail, chunk1;
 
-	if (len == 0)
+	/* Nothing else may get between the bytes of a file */
+	if (len == 0 || tx_file_fp != NULL)
 		return 0;
 
 	space    = TX_QUEUE_CAPACITY - tx_len;
@@ -171,6 +172,11 @@ gboolean txqueue_send_file(const gchar *filename,
     drain_tx_queue();
 
     return TRUE;
+}
+
+gboolean txqueue_file_active(void)
+{
+	return tx_file_fp != NULL;
 }
 
 void txqueue_file_got_char(gchar c)

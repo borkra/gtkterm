@@ -59,6 +59,8 @@ gssize send_serial(const gchar *string, gsize len);
  * Returns FALSE if the file cannot be opened or seeked.
  * progress_fn is called after each chunk; done_fn on completion or abort.
  * Console input is locked for the duration. */
+gboolean txqueue_file_active(void);
+
 gboolean txqueue_send_file(const gchar *filename,
                            gboolean text_mode,
                            void (*progress_fn)(goffset written, goffset total, gpointer user_data),
