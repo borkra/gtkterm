@@ -42,6 +42,8 @@ typedef struct {
 	guint8 *buffer;					/**< Ring buffer, too big for private data	*/
 	gsize head;						/**< Index of the next byte to send			*/
 	gsize length;					/**< Number of bytes pending				*/
+	GByteArray *overflow;			/**< Data which does not fit in the buffer yet		*/
+	gsize overflow_sent;			/**< Bytes of it already moved to the buffer		*/
 
 	int port_fd;					/**< Port to watch, -1 if detached			*/
 	GtkTermTxWriteFunc write;		/**< Writes to the port						*/
@@ -51,7 +53,6 @@ typedef struct {
 	unsigned int io_source;			/**< G_IO_OUT watch							*/
 	unsigned int stall_source;		/**< Stall watchdog							*/
 	unsigned int delay_source;		/**< Delay between lines					*/
-	unsigned int stall_timeout;		/**< Watchdog timeout in ms					*/
 	unsigned int generation;		/**< Incremented on abort					*/
 	gboolean draining;				/**< Guards against recursion from handlers	*/
 
@@ -73,12 +74,6 @@ struct _GtkTermTxQueue {
 G_DEFINE_TYPE_WITH_PRIVATE (GtkTermTxQueue, gtkterm_tx_queue, G_TYPE_OBJECT)
 
 /** @brief Properties of the queue */
-enum {
-	PROP_0,
-	PROP_BUSY,
-	N_PROPS
-};
-
 /** @brief Signals of the queue */
 enum {
 	SIGNAL_PROGRESS,
@@ -87,7 +82,6 @@ enum {
 	N_SIGNALS
 };
 
-static GParamSpec *gtkterm_tx_queue_properties[N_PROPS] = {NULL};
 static unsigned int gtkterm_tx_queue_signals[N_SIGNALS];
 
 static void gtkterm_tx_queue_drain (GtkTermTxQueue *);
@@ -135,7 +129,6 @@ static void gtkterm_tx_queue_file_complete (GtkTermTxQueue *self, gboolean succe
 	priv->paused = FALSE;
 	priv->pause_pending = FALSE;
 
-	g_object_notify_by_pspec (G_OBJECT (self), gtkterm_tx_queue_properties[PROP_BUSY]);
 	g_signal_emit (self, gtkterm_tx_queue_signals[SIGNAL_FILE_DONE], 0, success);
 }
 
@@ -152,6 +145,8 @@ void gtkterm_tx_queue_abort (GtkTermTxQueue *self) {
 	g_clear_handle_id (&priv->delay_source, g_source_remove);
 	priv->head = 0;
 	priv->length = 0;
+	g_byte_array_set_size (priv->overflow, 0);
+	priv->overflow_sent = 0;
 	priv->generation++;
 
 	gtkterm_tx_queue_file_complete (self, FALSE);
@@ -190,10 +185,60 @@ void gtkterm_tx_queue_detach (GtkTermTxQueue *self) {
 }
 
 /**
+ * @brief Copy data to the end of the ring buffer, as far as there is room.
+ *
+ * @param self The queue.
+ *
+ * @param data The data.
+ *
+ * @param length Number of bytes.
+ *
+ * @return The number of bytes stored.
+ */
+static gsize gtkterm_tx_queue_store (GtkTermTxQueue *self, const char *data, gsize length) {
+	GtkTermTxQueuePrivate *priv = gtkterm_tx_queue_get_instance_private (self);
+	gsize stored = MIN (length, GTKTERM_TX_QUEUE_CAPACITY - priv->length);
+	gsize tail = (priv->head + priv->length) % GTKTERM_TX_QUEUE_CAPACITY;
+	gsize first = MIN (stored, GTKTERM_TX_QUEUE_CAPACITY - tail);
+
+	memcpy (priv->buffer + tail, data, first);
+	memcpy (priv->buffer, data + first, stored - first);
+	priv->length += stored;
+
+	return stored;
+}
+
+/**
+ * @brief Refill the empty buffer with data which was held back.
+ *
+ * @param self The queue.
+ *
+ * @return FALSE when nothing is held back.
+ */
+static gboolean gtkterm_tx_queue_refill (GtkTermTxQueue *self) {
+	GtkTermTxQueuePrivate *priv = gtkterm_tx_queue_get_instance_private (self);
+
+	if (priv->overflow->len == 0)
+		return FALSE;
+
+	priv->overflow_sent += gtkterm_tx_queue_store (self,
+		(const char *) priv->overflow->data + priv->overflow_sent,
+		priv->overflow->len - priv->overflow_sent);
+
+	if (priv->overflow_sent == priv->overflow->len) {
+		g_byte_array_set_size (priv->overflow, 0);
+		priv->overflow_sent = 0;
+	}
+
+	return TRUE;
+}
+
+/**
  * @brief Queue data and try to send it immediately.
  *
  * Nothing is accepted while a file is being sent, so typed characters
- * cannot interleave with the file.
+ * cannot interleave with the file. What does not fit in the buffer, as in a
+ * large paste, is held back and follows as the port takes the data.
  *
  * @return The number of bytes accepted.
  *
@@ -205,22 +250,20 @@ void gtkterm_tx_queue_detach (GtkTermTxQueue *self) {
  */
 gsize gtkterm_tx_queue_send (GtkTermTxQueue *self, const char *data, gsize length) {
 	GtkTermTxQueuePrivate *priv = gtkterm_tx_queue_get_instance_private (self);
-	gsize accepted, tail, first;
+	gsize fits = 0;
 
 	if (length == 0 || priv->port_fd == -1 || priv->file != NULL)
 		return 0;
 
-	accepted = MIN (length, GTKTERM_TX_QUEUE_CAPACITY - priv->length);
-	tail = (priv->head + priv->length) % GTKTERM_TX_QUEUE_CAPACITY;
-	first = MIN (accepted, GTKTERM_TX_QUEUE_CAPACITY - tail);
-
-	memcpy (priv->buffer + tail, data, first);
-	memcpy (priv->buffer, data + first, accepted - first);
-	priv->length += accepted;
+	/** Data already held back goes first */
+	if (priv->overflow->len == 0)
+		fits = gtkterm_tx_queue_store (self, data, length);
+	if (fits < length)
+		g_byte_array_append (priv->overflow, (const guint8 *) data + fits, length - fits);
 
 	gtkterm_tx_queue_drain (self);
 
-	return accepted;
+	return length;
 }
 
 /**
@@ -269,9 +312,8 @@ gboolean gtkterm_tx_queue_send_file (GtkTermTxQueue *self, const char *filename,
 	priv->options = *options;
 	priv->file_total = total;
 	priv->file_written = 0;
-	priv->file_base = priv->length;
+	priv->file_base = priv->length + priv->overflow->len - priv->overflow_sent;
 
-	g_object_notify_by_pspec (G_OBJECT (self), gtkterm_tx_queue_properties[PROP_BUSY]);
 	gtkterm_tx_queue_drain (self);
 
 	return TRUE;
@@ -296,32 +338,6 @@ void gtkterm_tx_queue_data_received (GtkTermTxQueue *self, const char *data, gsi
 		priv->paused = FALSE;
 		gtkterm_tx_queue_drain (self);
 	}
-}
-
-/**
- * @brief TRUE while a file is being sent.
- *
- * @param self The queue.
- *
- * @return TRUE if busy.
- */
-gboolean gtkterm_tx_queue_is_busy (GtkTermTxQueue *self) {
-	GtkTermTxQueuePrivate *priv = gtkterm_tx_queue_get_instance_private (self);
-
-	return priv->file != NULL;
-}
-
-/**
- * @brief Set the stall watchdog timeout in milliseconds.
- *
- * @param self The queue.
- *
- * @param timeout Time in milliseconds.
- */
-void gtkterm_tx_queue_set_stall_timeout (GtkTermTxQueue *self, unsigned int timeout) {
-	GtkTermTxQueuePrivate *priv = gtkterm_tx_queue_get_instance_private (self);
-
-	priv->stall_timeout = timeout;
 }
 
 /**
@@ -471,7 +487,7 @@ static void gtkterm_tx_queue_drain (GtkTermTxQueue *self) {
 					g_io_channel_unref (channel);
 				}
 				if (priv->stall_source == 0)
-					priv->stall_source = g_timeout_add (priv->stall_timeout, gtkterm_tx_queue_stalled, self);
+					priv->stall_source = g_timeout_add (GTKTERM_TX_QUEUE_STALL_TIMEOUT, gtkterm_tx_queue_stalled, self);
 				break;
 			}
 
@@ -493,6 +509,9 @@ static void gtkterm_tx_queue_drain (GtkTermTxQueue *self) {
 			}
 			continue;
 		}
+
+		if (gtkterm_tx_queue_refill (self))
+			continue;
 
 		if (priv->paused || priv->delay_source != 0)
 			break;
@@ -525,29 +544,6 @@ static void gtkterm_tx_queue_drain (GtkTermTxQueue *self) {
 }
 
 /**
- * @brief Get a property of the queue
- *
- * @param object The queue.
- *
- * @param prop_id The property.
- *
- * @param value Return location.
- *
- * @param pspec Description of the property.
- */
-static void gtkterm_tx_queue_get_property (GObject *object, unsigned int prop_id, GValue *value, GParamSpec *pspec) {
-
-	switch (prop_id) {
-		case PROP_BUSY:
-			g_value_set_boolean (value, gtkterm_tx_queue_is_busy (GTKTERM_TX_QUEUE (object)));
-			break;
-
-		default:
-			G_OBJECT_WARN_INVALID_PROPERTY_ID (object, prop_id, pspec);
-	}
-}
-
-/**
  * @brief Cancel the sources before the object goes away
  *
  * @param object The queue.
@@ -567,6 +563,7 @@ static void gtkterm_tx_queue_finalize (GObject *object) {
 	GtkTermTxQueuePrivate *priv = gtkterm_tx_queue_get_instance_private (GTKTERM_TX_QUEUE (object));
 
 	g_free (priv->buffer);
+	g_byte_array_unref (priv->overflow);
 	G_OBJECT_CLASS (gtkterm_tx_queue_parent_class)->finalize (object);
 }
 
@@ -578,14 +575,8 @@ static void gtkterm_tx_queue_finalize (GObject *object) {
 static void gtkterm_tx_queue_class_init (GtkTermTxQueueClass *class) {
 	GObjectClass *object_class = G_OBJECT_CLASS (class);
 
-	object_class->get_property = gtkterm_tx_queue_get_property;
 	object_class->dispose = gtkterm_tx_queue_dispose;
 	object_class->finalize = gtkterm_tx_queue_finalize;
-
-	gtkterm_tx_queue_properties[PROP_BUSY] = g_param_spec_boolean (
-		"busy", "busy", _("A file is being sent"), FALSE,
-		G_PARAM_READABLE | G_PARAM_STATIC_STRINGS);
-	g_object_class_install_properties (object_class, N_PROPS, gtkterm_tx_queue_properties);
 
 	gtkterm_tx_queue_signals[SIGNAL_PROGRESS] = g_signal_new ("progress",
 		GTKTERM_TYPE_TX_QUEUE, G_SIGNAL_RUN_FIRST, 0, NULL, NULL, NULL,
@@ -607,6 +598,6 @@ static void gtkterm_tx_queue_init (GtkTermTxQueue *self) {
 	GtkTermTxQueuePrivate *priv = gtkterm_tx_queue_get_instance_private (self);
 
 	priv->buffer = g_malloc (GTKTERM_TX_QUEUE_CAPACITY);
+	priv->overflow = g_byte_array_new ();
 	priv->port_fd = -1;
-	priv->stall_timeout = GTKTERM_TX_QUEUE_STALL_TIMEOUT;
 }

@@ -56,8 +56,6 @@ gsize gtkterm_tx_queue_send (GtkTermTxQueue *, const char *, gsize);
 gboolean gtkterm_tx_queue_send_file (GtkTermTxQueue *, const char *, const GtkTermTxFileOptions *, GError **);
 void gtkterm_tx_queue_data_received (GtkTermTxQueue *, const char *, gsize);
 void gtkterm_tx_queue_abort (GtkTermTxQueue *);
-gboolean gtkterm_tx_queue_is_busy (GtkTermTxQueue *);
-void gtkterm_tx_queue_set_stall_timeout (GtkTermTxQueue *, unsigned int);
 
 G_END_DECLS
 

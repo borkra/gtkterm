@@ -84,7 +84,6 @@ typedef struct  {
     GtkTermHex     hex;             /**< State of the hexadecimal view                                      */
     unsigned int   redraw_source;   /**< Set while the input is blocked for a redraw                        */
     gboolean       sending_file;    /**< A file is being sent, do not accept keys                           */
-    GActionGroup *action_group;     /**< Terminal action group                                              */
  
     char *section;           		/**< Section used in this terminal for configuration from config file   */
 	GtkTerm *app;                   /**< Pointer to the app for getting [section] and keyfile               */
@@ -164,11 +163,8 @@ term_config_t *gtkterm_terminal_get_config (GtkTermTerminal *self) {
  */
 gsize gtkterm_terminal_send (GtkTermTerminal *self, const char *text, gsize length) {
     GtkTermTerminalPrivate *priv = gtkterm_terminal_get_instance_private (self);
-    int chars_transmitted = 0;
 
-    g_signal_emit(priv->serial_port, gtkterm_signals[SIGNAL_GTKTERM_SERIAL_DATA_TRANSMIT], 0, text, (unsigned int)length, &chars_transmitted);
-
-    return MAX (chars_transmitted, 0);
+    return gtkterm_tx_queue_send (gtkterm_serial_port_get_tx_queue (priv->serial_port), text, length);
 }
 
 /**
@@ -224,8 +220,7 @@ static void gtkterm_terminal_port_signals_changed (GObject *object, GParamSpec *
     GtkTermTerminal *self = GTKTERM_TERMINAL(user_data);
     GtkTermTerminalPrivate *priv = gtkterm_terminal_get_instance_private (self);
 
-    g_signal_emit (priv->main_window, gtkterm_signals[SIGNAL_GTKTERM_SERIAL_SIGNALS_CHANGED], 0, 
-                   gtkterm_serial_port_get_signals (GTKTERM_SERIAL_PORT (object)));  
+    gtkterm_window_set_signals (priv->main_window, gtkterm_serial_port_get_signals (GTKTERM_SERIAL_PORT (object)));
 }
 
 /**
@@ -239,7 +234,7 @@ static void gtkterm_terminal_port_signals_changed (GObject *object, GParamSpec *
  * 
  */
 static void gtkterm_terminal_port_status_changed (GObject *object, GParamSpec *pspec G_GNUC_UNUSED, gpointer user_data) {
-    char serial_string[64];
+    char serial_string[256];
     GError *error;
     GtkTermTerminal *self = GTKTERM_TERMINAL(user_data);
     GtkTermTerminalPrivate *priv = gtkterm_terminal_get_instance_private (self);
@@ -260,11 +255,8 @@ static void gtkterm_terminal_port_status_changed (GObject *object, GParamSpec *p
 
 	/** Update the statusbar and main window title */
     gtkterm_serial_port_get_string (priv->serial_port, serial_string, sizeof serial_string);
-    g_signal_emit (priv->main_window, gtkterm_signals[SIGNAL_GTKTERM_TERMINAL_CHANGED], 
-                                      0, 
-                                      priv->section, 
-                                      serial_string, 
-                                      _(GtkTermSerialPortStateString[status]));    
+    gtkterm_window_update_statusbar (priv->main_window, priv->section, serial_string,
+                                     _(GtkTermSerialPortStateString[status]));
 }
 
 /**
@@ -348,19 +340,16 @@ static void gtkterm_terminal_show (GtkTermTerminal *self, const char *data, gsiz
 }
 
 /**
- * @brief When the buffer is updated the terminal is notified data new data is available.
+ * @brief Show and log new data of the buffer.
  *
- * @param object Not used.
+ * @param self The terminal.
  *
- * @param data The new string of data in the buffer.
+ * @param data The data.
  *
- * @param length The length of the new string
- *
- * @param user_data The terminal.
- *
+ * @param length Number of bytes.
  */
-static void gtkterm_terminal_buffer_updated (GObject *object G_GNUC_UNUSED, gpointer data, unsigned int length, gpointer user_data) {
-    gtkterm_terminal_show (GTKTERM_TERMINAL (user_data), data, length, TRUE);
+void gtkterm_terminal_show_data (GtkTermTerminal *self, const char *data, gsize length) {
+    gtkterm_terminal_show (self, data, length, TRUE);
 }
 
 /**
@@ -614,11 +603,11 @@ static void gtkterm_terminal_constructed (GObject *object) {
     priv->serial_port = gtkterm_serial_port_new (priv->port_conf);
 
     /** Create a buffer for the terminal */
-    priv->term_buffer = gtkterm_buffer_new (priv->serial_port, priv->term_conf);
+    priv->term_buffer = gtkterm_buffer_new (self, priv->term_conf);
+    gtkterm_serial_port_set_buffer (priv->serial_port, priv->term_buffer);
 
     g_signal_connect (G_OBJECT(priv->serial_port), "notify::port-status", G_CALLBACK(gtkterm_terminal_port_status_changed), self);
     g_signal_connect (G_OBJECT(priv->serial_port), "notify::port-signals", G_CALLBACK(gtkterm_terminal_port_signals_changed), self);
-    g_signal_connect (G_OBJECT(priv->term_buffer), "buffer-updated", G_CALLBACK(gtkterm_terminal_buffer_updated), self);    
 
     /** Send initial notify to update the status bar */
 	g_object_notify(G_OBJECT(priv->serial_port), "port-status");		
@@ -633,7 +622,6 @@ static void gtkterm_terminal_constructed (GObject *object) {
     gtkterm_terminal_apply_config (self);
     gtkterm_configuration_load_macros (priv->app->config, priv->section);
 
-    gtkterm_tx_queue_set_echo (gtkterm_serial_port_get_tx_queue (priv->serial_port), priv->term_buffer);
     g_signal_connect (gtkterm_serial_port_get_tx_queue (priv->serial_port), "stalled",
                       G_CALLBACK (gtkterm_terminal_tx_stalled), self);
 
@@ -657,8 +645,7 @@ static void gtkterm_terminal_dispose (GObject *object) {
     if (priv->serial_port != NULL) {
         g_signal_handlers_disconnect_by_data (priv->serial_port, self);
         g_signal_handlers_disconnect_by_data (gtkterm_serial_port_get_tx_queue (priv->serial_port), self);
-        g_signal_handlers_disconnect_by_data (priv->serial_port, priv->term_buffer);
-        gtkterm_tx_queue_set_echo (gtkterm_serial_port_get_tx_queue (priv->serial_port), NULL);
+        gtkterm_serial_port_set_buffer (priv->serial_port, NULL);
     }
 
     g_clear_object (&priv->term_buffer);
@@ -745,32 +732,6 @@ static void gtkterm_terminal_class_init (GtkTermTerminalClass *class) {
     object_class->constructed = gtkterm_terminal_constructed;
   	object_class->dispose = gtkterm_terminal_dispose;
     object_class->finalize = gtkterm_terminal_finalize;	
-
-    /** Connect the serial port */
-  	gtkterm_signals[SIGNAL_GTKTERM_SERIAL_CONNECT] = g_signal_new ("serial-connect",
-                                                GTKTERM_TYPE_SERIAL_PORT,
-                                                G_SIGNAL_RUN_FIRST,
-                                                0,
-                                                NULL,
-                                                NULL,
-                                                NULL,
-                                                G_TYPE_NONE,
-                                                0,
-                                                NULL); 
-
-    /** We received data from the VTE widget and send it to the serial port */
-  	gtkterm_signals[SIGNAL_GTKTERM_SERIAL_DATA_TRANSMIT] = g_signal_new ("serial-data-transmit",
-                                                GTKTERM_TYPE_SERIAL_PORT,
-                                                G_SIGNAL_RUN_FIRST,
-                                                0,
-                                                NULL,
-                                                NULL,
-                                                NULL,
-                                                G_TYPE_INT,
-                                                2,
-                                                G_TYPE_POINTER,
-                                                G_TYPE_INT,
-                                                NULL);                                                 
 
 
 	/** 

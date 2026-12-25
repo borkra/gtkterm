@@ -180,7 +180,7 @@ static gboolean on_set_config_options (const char *name, const char *value, gpoi
  * @return  true on succes (continues startup). False if the configurationname is too long.
  * 
  */
-static bool on_use_config (const char *name G_GNUC_UNUSED, const char *value, gpointer data,  GError **error G_GNUC_UNUSED) {
+static gboolean on_use_config (const char *name G_GNUC_UNUSED, const char *value, gpointer data,  GError **error G_GNUC_UNUSED) {
 
     if (strlen (value) < MAX_SECTION_LENGTH)  {
 
@@ -195,10 +195,10 @@ static bool on_use_config (const char *name G_GNUC_UNUSED, const char *value, gp
     } else {
 
         g_printf (_("[CONFIGURATION]-name to long (max %d)\n\n"), MAX_SECTION_LENGTH);
-        return false;
+        return FALSE;
     }
 
-    return true;
+    return TRUE;
 }
 
 /**

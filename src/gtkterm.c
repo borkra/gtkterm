@@ -34,8 +34,6 @@
 #include "gtkterm_serial_port.h"
 
 /** The gtkterm signals available */
-unsigned int gtkterm_signals[LAST_GTKTERM_SIGNAL];
-
 G_DEFINE_TYPE (GtkTerm, gtkterm, GTK_TYPE_APPLICATION)
 
 /**
@@ -154,7 +152,6 @@ static void gtkterm_activate (GApplication *app) {
  */
 static void gtkterm_init (GtkTerm *app) {
   /** Set an action group for the app entries. */
-  app->action_group =  G_ACTION_GROUP (g_simple_action_group_new ()); 
 
   g_action_map_add_action_entries (G_ACTION_MAP (app),
                                    gtkterm_entries, 
@@ -178,7 +175,6 @@ static void gtkterm_finalize (GObject *object) {
   GtkTerm *app = GTKTERM_APP (object);
 
   g_clear_object (&app->config);
-  g_clear_object (&app->action_group);
   g_free (app->section);
 
   G_OBJECT_CLASS (gtkterm_parent_class)->finalize (object);

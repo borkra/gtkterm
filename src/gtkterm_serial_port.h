@@ -86,6 +86,7 @@ void gtkterm_serial_port_set_open (GtkTermSerialPort *, gboolean);
 void gtkterm_serial_port_set_signals (GtkTermSerialPort *, unsigned int);
 gboolean gtkterm_serial_port_send_break (GtkTermSerialPort *);
 GtkTermTxQueue *gtkterm_serial_port_get_tx_queue (GtkTermSerialPort *);
+void gtkterm_serial_port_set_buffer (GtkTermSerialPort *, GtkTermBuffer *);
 
 extern const char GtkTermSerialPortStateString [][DEFAULT_STRING_LEN];
 

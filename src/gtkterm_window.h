@@ -30,6 +30,8 @@ typedef struct _GtkTermWindow GtkTermWindow;
 void create_window (GApplication *, GtkTermWindow *);
 void gtkterm_show_infobar (GtkTermWindow *, const char *, int);
 void gtkterm_window_show_status (GtkTermWindow *, const char *);
+void gtkterm_window_update_statusbar (GtkTermWindow *, const char *, const char *, const char *);
+void gtkterm_window_set_signals (GtkTermWindow *, unsigned int);
 void gtkterm_window_show_about (GtkTermWindow *);
 void gtkterm_window_show_transfer (GtkTermWindow *, gboolean);
 void gtkterm_window_set_transfer_progress (GtkTermWindow *, double);

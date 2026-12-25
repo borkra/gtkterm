@@ -57,7 +57,6 @@ struct _GtkTermWindow {
   GtkProgressBar *transfer_progress;    /**< How much of the file is sent           */
   GtkWidget *hex_entry;                 /**< Hexadecimal send line                  */
   unsigned int status_source;           /**< Removes the temporary status message   */
-  GActionGroup *action_group;           /**< Window action group                    */
   GtkWidget *status_config_message[3];	/**< Status bar: section, port and state */
   GtkWidget *status_serial_signal[SERIAL_SIGNALS];	/**< Status bar: the signal lines */
   GtkWidget *status_message;	/**< Status bar: temporary message */
@@ -67,9 +66,7 @@ struct _GtkTermWindow {
 G_DEFINE_TYPE (GtkTermWindow, gtkterm_window, GTK_TYPE_APPLICATION_WINDOW)
 
 /** Internal functions            */
-static void gtkterm_window_update_statusbar (GtkTermWindow *, gpointer, gpointer, gpointer, gpointer);
-static void update_statusbar (GtkTermWindow *, gpointer, gpointer, gpointer);
-void set_window_title (GtkTermWindow *, gpointer);
+static void set_window_title (GtkTermWindow *, const char *);
 
 /** Menu callbacks                */
 
@@ -451,7 +448,7 @@ void gtkterm_window_show_about (GtkTermWindow *window) {
  * @param user_data Not used.
  * 
  */
-static void gtkterm_window_set_signals (GtkTermWindow *window, unsigned int port_signals, gpointer user_data G_GNUC_UNUSED) {
+void gtkterm_window_set_signals (GtkTermWindow *window, unsigned int port_signals) {
 
     for (int i = 0; i < SERIAL_SIGNALS; i++) {
 
@@ -464,66 +461,37 @@ static void gtkterm_window_set_signals (GtkTermWindow *window, unsigned int port
 }
 
 /**
- * @brief Updates the statusbar with the active terminal configuration.
- * 
- * @param window The GtkTermWindow with the statusbar.
- * 
- * @param section The active section of the terminal
- * 
- * @param serial_config_string The connectionstring of the serial port
- * 
- * @param serial_status The status of the serial port.
- * 
+ * @brief Show the port settings in the window title.
+ *
+ * @param window The window.
+ *
+ * @param serial_config_string The port and its settings.
  */
-static void update_statusbar (GtkTermWindow *window, gpointer section, gpointer serial_config_string, gpointer serial_status) {
-  char msg[256];
+static void set_window_title (GtkTermWindow *window, const char *serial_config_string) {
+    g_autofree char *title = g_strdup_printf ("GtkTerm - %s", serial_config_string);
 
-  g_snprintf (msg, sizeof msg, "[%s]", (char *)section);
-
-  gtk_label_set_text (GTK_LABEL(window->status_config_message[0]), msg);
-  gtk_label_set_label (GTK_LABEL(window->status_config_message[1]), serial_config_string);
-  gtk_label_set_label (GTK_LABEL(window->status_config_message[2]), serial_status); 
+    gtk_window_set_title (GTK_WINDOW (window), title);
 }
 
 /**
- * @brief Sets title of the window.
- * 
- * The title of the window is concatenated with the serial options
- * of the active terminal window.
- * 
- * @param window The GtkTermWindow for which we set the title
- * 
- * @param serial_config_string The connectionstring of the serial port.
- * 
+ * @brief Show section, port settings and port state in the status bar and title.
+ *
+ * @param window The window.
+ *
+ * @param section The configuration section in use.
+ *
+ * @param serial_config_string The port and its settings.
+ *
+ * @param serial_status The state of the port.
  */
-void set_window_title (GtkTermWindow *window, gpointer serial_config_string) {
+void gtkterm_window_update_statusbar (GtkTermWindow *window, const char *section,
+                                      const char *serial_config_string, const char *serial_status) {
+    g_autofree char *name = g_strdup_printf ("[%s]", section);
 
-  char msg[128];
-
-  g_snprintf (msg, sizeof msg, "GtkTerm - %s", (char *)serial_config_string);
-
-  gtk_window_set_title (GTK_WINDOW(window), msg);
-}
-
-/**
- * @brief Callbackfunction for updating window title and statusbus
- * 
- * @param window The GtkTermWindow which we update
- * 
- * @param section The active section of the terminal
- * 
- * @param serial_config_string The connectionstring of the serial port
- * 
- * @param serial_status The status of the serial port.
- * 
- * @param user_data Not used.
- * 
- */
-static void gtkterm_window_update_statusbar (GtkTermWindow *window, gpointer section, gpointer serial_config_string, 
-                                            gpointer serial_status, gpointer user_data G_GNUC_UNUSED) {
-
-  set_window_title (window, serial_config_string);
-  update_statusbar (window, section, serial_config_string, serial_status);
+    set_window_title (window, serial_config_string);
+    gtk_label_set_text (GTK_LABEL (window->status_config_message[0]), name);
+    gtk_label_set_label (GTK_LABEL (window->status_config_message[1]), serial_config_string);
+    gtk_label_set_label (GTK_LABEL (window->status_config_message[2]), serial_status);
 }
 
 /**
@@ -560,31 +528,6 @@ static void gtkterm_window_init (GtkTermWindow *window) {
 }
 
 /**
- * @brief Constructs the window.
- * 
- * @param object The window object we are constructing.
- * 
- */
-static void gtkterm_window_constructed (GObject *object) {
-  GtkTermWindow *window = (GtkTermWindow *)object;
-
-  /** 
-   * Create a new terminal window and send section and keyfile as parameter
-   * GTKTERM_TERMINAL then can load the right section.
-   */
-  //window->terminal_window = gtkterm_terminal_new (GTKTERM_APP(app)->section, GTKTERM_APP(app), window);
-
-  /** Make the VTE window scrollable */
-  //gtk_scrolled_window_set_child(window->scrolled_window, GTK_WIDGET(window->terminal_window));  
-
-  /** Connect to the terminal_changed so we can update the statusbar and window title */
-  g_signal_connect (window, "terminal-changed", G_CALLBACK(gtkterm_window_update_statusbar), NULL);	
-  g_signal_connect (window, "serial-signals-changed", G_CALLBACK(gtkterm_window_set_signals), NULL);	   
-
-  G_OBJECT_CLASS (gtkterm_window_parent_class)->constructed (object);
-}
-
-/**
  * @brief Called when distroying the window
  * 
  * This is used to clean up an freeing the variables in the window structure.
@@ -614,35 +557,9 @@ static void gtkterm_window_class_init (GtkTermWindowClass *class) {
   GObjectClass *object_class = G_OBJECT_CLASS (class);
   GtkWidgetClass *widget_class = GTK_WIDGET_CLASS (class);
 
-  object_class->constructed = gtkterm_window_constructed;
   object_class->dispose = gtkterm_window_dispose;
 
 
-  gtkterm_signals[SIGNAL_GTKTERM_TERMINAL_CHANGED] = g_signal_new ("terminal-changed",
-                                            GTKTERM_TYPE_GTKTERM_WINDOW,
-                                            G_SIGNAL_RUN_FIRST,
-                                            0,
-                                            NULL,
-                                            NULL,
-                                            NULL,
-                                            G_TYPE_NONE,
-                                            3,
-                                            G_TYPE_POINTER,
-                                            G_TYPE_POINTER,
-                                            G_TYPE_POINTER,
-                                            NULL);
-
-  gtkterm_signals[SIGNAL_GTKTERM_SERIAL_SIGNALS_CHANGED] = g_signal_new ("serial-signals-changed",
-                                            GTKTERM_TYPE_GTKTERM_WINDOW,
-                                            G_SIGNAL_RUN_FIRST,
-                                            0,
-                                            NULL,
-                                            NULL,
-                                            NULL,
-                                            G_TYPE_NONE,
-                                            1,
-                                            G_TYPE_INT,
-                                            NULL);                                            
 
   gtk_widget_class_set_template_from_resource (widget_class, "/com/github/jeija/gtkterm/gtkterm_main.ui");
   gtk_widget_class_bind_template_child (widget_class, GtkTermWindow, message);

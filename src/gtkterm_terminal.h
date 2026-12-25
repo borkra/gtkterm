@@ -79,6 +79,7 @@ GtkTermSerialPort *gtkterm_terminal_get_serial_port (GtkTermTerminal *);
 GtkTermLog *gtkterm_terminal_get_log (GtkTermTerminal *);
 const char *gtkterm_terminal_get_data (GtkTermTerminal *, gsize *);
 gsize gtkterm_terminal_send (GtkTermTerminal *, const char *, gsize);
+void gtkterm_terminal_show_data (GtkTermTerminal *, const char *, gsize);
 void gtkterm_terminal_set_sending_file (GtkTermTerminal *, gboolean);
 void gtkterm_terminal_redraw (GtkTermTerminal *);
 void gtkterm_terminal_update_backspace (GtkTermTerminal *);

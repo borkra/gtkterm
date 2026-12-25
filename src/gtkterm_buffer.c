@@ -45,16 +45,10 @@ typedef struct {
 	size_t tail;								/**< The tail of the buffer									*/
 	term_config_t *term_conf;	/**< Settings of the terminal */
 
-	bool lf_received;							/**< Reminder if we have a LF received						*/
 	bool cr_received;							/**< Reminder if we have a CR received						*/
 	bool need_to_write_timestamp;				/**< Reminder we need to write the timestamp (after a CR)	*/
 
-	GError *config_error;						/**< Error of the last file operation						*/
-	GtkTermBufferState config_status;			/**< Status when operating the buffer						*/
-
-	GtkTermSerialPort *serial_port;				/**< For connecting to the serial-data-received signals 	*/
-	GError *error;	/**< Last error */
-
+	GtkTermTerminal *terminal;			/**< Shows the processed data					*/
 } GtkTermBufferPrivate;
 
 /** @brief The buffer object */
@@ -74,16 +68,14 @@ G_DEFINE_TYPE_WITH_PRIVATE (GtkTermBuffer, gtkterm_buffer, G_TYPE_OBJECT)
 /** @brief Signals of the buffer */
 enum { 
 	PROP_0, 
-	PROP_SERIAL_PORT,
+	PROP_TERMINAL,
 	PROP_TERM_CONF,	
 	N_PROPS 
 };
 
 static GParamSpec *gtkterm_buffer_properties[N_PROPS] = {NULL};
 
-static void gtkterm_buffer_serial_data (GtkTermSerialPort *, const char *, unsigned int, GtkTermBuffer *);
-GtkTermBufferState gtkterm_buffer_set_status(GtkTermBuffer *, GtkTermBufferState, GError *);
-unsigned int insert_timestamp (char *);
+static unsigned int insert_timestamp (char *);
 static void gtkterm_buffer_append (GtkTermBuffer *, const char *, size_t);
 
 /**
@@ -91,15 +83,13 @@ static void gtkterm_buffer_append (GtkTermBuffer *, const char *, size_t);
  *
  * @return The buffer object.
  *
- * @param serial_port The port which delivers the data.
- *
  * @param terminal The terminal which shows the data.
  *
  * @param term_conf Settings of the terminal.
  */
-GtkTermBuffer *gtkterm_buffer_new (GtkTermSerialPort * serial_port, term_config_t *term_conf) {
+GtkTermBuffer *gtkterm_buffer_new (GtkTermTerminal *terminal, term_config_t *term_conf) {
 
-    return g_object_new (GTKTERM_TYPE_BUFFER, "serial_port", serial_port, "term_conf", term_conf, NULL);
+    return g_object_new (GTKTERM_TYPE_BUFFER, "terminal", terminal, "term_conf", term_conf, NULL);
 }
 
 /**
@@ -116,26 +106,8 @@ static void gtkterm_buffer_finalize (GObject *object) {
     GObjectClass *object_class = G_OBJECT_CLASS (gtkterm_buffer_parent_class);
 
     g_clear_pointer (&priv->buffer, g_free);
-	g_clear_error (&priv->config_error);
 
     object_class->finalize (object);    
-}
-
-/**
- * @brief Constructs the buffer.
- * 
- * Setup signals etc.
- * 
- * @param object The buffer object we are constructing.
- * 
- */
-static void gtkterm_buffer_constructed (GObject *object) {
-    GtkTermBuffer *self = GTKTERM_BUFFER(object);
-    GtkTermBufferPrivate *priv = gtkterm_buffer_get_instance_private (self);   
-
-	g_signal_connect (priv->serial_port, "serial-data-received", G_CALLBACK(gtkterm_buffer_serial_data), self);
-
-    G_OBJECT_CLASS (gtkterm_buffer_parent_class)->constructed (object);
 }
 
 /**
@@ -161,8 +133,8 @@ static void gtkterm_buffer_set_property (GObject *object,
     GtkTermBufferPrivate *priv = gtkterm_buffer_get_instance_private (self);
 
     switch (prop_id) {
-    	case PROP_SERIAL_PORT:
-        	priv->serial_port = g_value_get_object (value);
+    	case PROP_TERMINAL:
+        	priv->terminal = g_value_get_pointer (value);
         	break;
 
 
@@ -188,29 +160,15 @@ static void gtkterm_buffer_class_init (GtkTermBufferClass *class) {
 
     object_class->set_property = gtkterm_buffer_set_property;
     object_class->finalize = gtkterm_buffer_finalize;
-    object_class->constructed = gtkterm_buffer_constructed;
-
-    gtkterm_signals[SIGNAL_GTKTERM_BUFFER_UPDATED] = g_signal_new ("buffer-updated",
-                                               GTKTERM_TYPE_BUFFER,
-                                               G_SIGNAL_RUN_FIRST,
-                                               0,
-                                               NULL,
-                                               NULL,
-                                               NULL,
-                                               G_TYPE_NONE,
-                                               2,
-                                               G_TYPE_POINTER,
-                                               G_TYPE_UINT);
 
 	/** 
      * Parameters to hand over at creation of the object
 	 * We need the section to load the config from the keyfile.
      */
-  	gtkterm_buffer_properties[PROP_SERIAL_PORT] = g_param_spec_object (
-        "serial_port",
-        "serial_port",
-        "serial_port",
-        GTKTERM_TYPE_SERIAL_PORT,
+  	gtkterm_buffer_properties[PROP_TERMINAL] = g_param_spec_pointer (
+        "terminal",
+        "terminal",
+        "terminal",
         G_PARAM_WRITABLE | G_PARAM_CONSTRUCT_ONLY);
 	   
 
@@ -235,7 +193,6 @@ static void gtkterm_buffer_init (GtkTermBuffer *self) {
     priv->buffer = g_malloc0 (BUFFER_SIZE);
 	priv->tail = 0;
 
-	priv->lf_received = false;
 	priv->cr_received = false;
 	priv->need_to_write_timestamp = false;
 }
@@ -251,30 +208,15 @@ static void gtkterm_buffer_init (GtkTermBuffer *self) {
  */
 static void gtkterm_buffer_pass_on (GtkTermBuffer *self, const char *data, size_t length) {
 	gtkterm_buffer_append (self, data, length);
-	g_signal_emit (self, gtkterm_signals[SIGNAL_GTKTERM_BUFFER_UPDATED], 0, data, (unsigned int)length);
-}
-
-/**
- * @brief Data came in on the serial port.
- *
- * @param serial_port Not used.
- *
- * @param data The data.
- *
- * @param size Number of bytes.
- *
- * @param self The buffer.
- */
-static void gtkterm_buffer_serial_data (GtkTermSerialPort *serial_port G_GNUC_UNUSED, const char *data, unsigned int size,
-										GtkTermBuffer *self) {
-	gtkterm_buffer_add_data (self, data, size);
+	GtkTermBufferPrivate *priv = gtkterm_buffer_get_instance_private (self);
+	gtkterm_terminal_show_data (priv->terminal, data, length);
 }
 
 /**
  * @brief Add received or locally echoed data to the buffer.
  *
  * Line ends are completed and timestamps inserted as configured, the result is
- * stored and signalled to the terminal.
+ * stored and shown in the terminal.
  *
  * @param self The buffer.
  *
@@ -401,7 +343,7 @@ void gtkterm_buffer_clear (GtkTermBuffer *self) {
  * @return unsigned int Length of the timestamp added.
  *
  */
-unsigned int insert_timestamp (char *buffer) {
+static unsigned int insert_timestamp (char *buffer) {
 	struct timespec ts;
 	struct tm tm;
 
@@ -410,60 +352,6 @@ unsigned int insert_timestamp (char *buffer) {
 
 	return g_snprintf (buffer, TIMESTAMP_SIZE, "[%d.%02dh.%02dm.%02ds.%03ld] ",
 					   tm.tm_yday, tm.tm_hour, tm.tm_min, tm.tm_sec, ts.tv_nsec / 1000000L);
-}
-
-/**
- * @brief  Sets the status and error of the last operation.
- *
- * @param self The configuration for which the get the status for.
- *
- * @param status The status to be set.
- * 
- * @param error The error message (can be NULL)
- *
- * @return  The latest status.
- *
- */
-GtkTermBufferState gtkterm_buffer_set_status (GtkTermBuffer *self, GtkTermBufferState status, GError *error) {
-    GtkTermBufferPrivate *priv = gtkterm_buffer_get_instance_private (self);
-
-	priv->config_status = status;
-
-	/** If there is a previous error, clear it */
-	if (priv->config_error != NULL)
-		g_error_free (priv->config_error);
-	
-	priv->config_error = error;	
-
-	return status;
-}
-
-/**
- * @brief  Return the latest status condiation for the buffer operation.
- *
- * @param self The configuration for which the get the status for.
- *
- * @return  The latest status.
- *
- */
-GtkTermBufferState gtkterm_buffer_get_status (GtkTermBuffer*self) {
-    GtkTermBufferPrivate *priv = gtkterm_buffer_get_instance_private (self);
-
-	return (priv->config_status);
-}
-
-/**
- * @brief  Return the latest error for the buffer operation.
- *
- * @param self The configuration for which the get the status for.
- *
- * @return  The latest error.
- *
- */
-GError *gtkterm_buffer_get_error (GtkTermBuffer *self) {
-    GtkTermBufferPrivate *priv = gtkterm_buffer_get_instance_private (self);
-
-	return (priv->config_error);
 }
 
 /**

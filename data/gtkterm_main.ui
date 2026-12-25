@@ -16,6 +16,9 @@
             <child>
               <object class="GtkLabel" id="message">
                 <property name="hexpand">1</property>
+                <property name="wrap">1</property>
+                <property name="wrap-mode">word-char</property>
+                <property name="xalign">0</property>
               </object>
             </child>
             <child type="action">
@@ -127,7 +130,7 @@
               <child>
                 <object class="GtkLabel" id="status_config_1">
                   <property name="halign">start</property>
-                  <property name="ellipsize">end</property>
+                  <property name="ellipsize">middle</property>
                 </object>
               </child>
               <child>

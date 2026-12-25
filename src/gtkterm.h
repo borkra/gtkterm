@@ -25,19 +25,6 @@
 #include "gtkterm_defaults.h"
 #include "gtkterm_configuration.h"
 
-/** The signals which are defined */
-enum {
-    SIGNAL_GTKTERM_TERMINAL_CHANGED,
-    SIGNAL_GTKTERM_SERIAL_CONNECT,
-    SIGNAL_GTKTERM_SERIAL_DATA_RECEIVED,
-    SIGNAL_GTKTERM_SERIAL_DATA_TRANSMIT,
-    SIGNAL_GTKTERM_SERIAL_SIGNALS_CHANGED,
-    SIGNAL_GTKTERM_BUFFER_UPDATED,
-    LAST_GTKTERM_SIGNAL
-};
-
-extern unsigned int gtkterm_signals[];
-
 G_BEGIN_DECLS
 
 /**
@@ -52,8 +39,6 @@ struct _GtkTerm {
   GOptionGroup *g_term_group;	/**< Command line options of the terminal */
   GOptionGroup *g_port_group;	/**< Command line options of the port */
   GOptionGroup *g_config_group;	/**< Command line options of the configurations */
-
-  GActionGroup *action_group;           //!< App action group
 
   GtkTermConfiguration *config;         //!< The Key file with the configurations
   char *section;                        //!< The section provided from the cli. 
