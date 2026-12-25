@@ -6,31 +6,9 @@
     <property name="default-width">750</property>
     <property name="default-height">550</property>
     <property name="icon-name">gtkterm</property>
-    <child>
+    <property name="child">
       <object class="GtkBox" id="main_window">
         <property name="orientation">vertical</property>      
-        <child>
-          <object class="GtkInfoBar" id="infobar">
-            <property name="visible">0</property>
-            <property name="hexpand">1</property>
-            <child>
-              <object class="GtkLabel" id="message">
-                <property name="hexpand">1</property>
-                <property name="wrap">1</property>
-                <property name="wrap-mode">word-char</property>
-                <property name="xalign">0</property>
-              </object>
-            </child>
-            <child type="action">
-              <object class="GtkButton">
-                <property name="valign">center</property>
-                <property name="label" translatable="yes">_OK</property>
-                <property name="use-underline">1</property>
-                <signal name="clicked" handler="clicked_cb"/>
-              </object>
-            </child>
-          </object>
-        </child>
         <child>
           <object class="GtkBox" id="search_box">
             <property name="orientation">vertical</property>
@@ -211,7 +189,7 @@
           </object>
         </child>
       </object>
-    </child>
+    </property>
   </template>
   <menu id="context_menu_model">
     <section>

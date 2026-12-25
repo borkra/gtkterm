@@ -43,8 +43,6 @@
 struct _GtkTermWindow {
   GtkApplicationWindow parent_instance;
 
-  GtkWidget *message;                   /**< Message for the infobar                */
-  GtkWidget *infobar;                   /**< Infobar                                */
   GtkBox *statusbox;                    /**< Box for statusbar messages             */
   GtkBox *status_config;                /**< Displays the actual used configuration */
   GtkPopover *context_menu;             /**< Right click menu of the terminal       */
@@ -376,27 +374,40 @@ void gtkterm_window_save_section (GtkTermWindow *window, const char *section) {
   if (gtkterm_terminal_save_section (window->terminal_window, section))
     gtkterm_window_show_status (window, _("Configuration saved"));
   else
-    gtkterm_show_infobar (window, _("Failed to save configuration file"), GTK_MESSAGE_ERROR);
+    gtkterm_show_error (window, _("Failed to save configuration file"));
 }
 
 /**
- * @brief  Shows a message into the Infobar.
- * 
- * @param window The window with the infobar property.
- * 
- * @param message The message we want to show
- * 
- * @param message_type The type of message GTK_MESSAGE_*
- * 
+ * @brief Show the dialog of an error.
+ *
+ * @param user_data The dialog, which is freed here.
+ *
+ * @return G_SOURCE_REMOVE.
  */
-void gtkterm_show_infobar (GtkTermWindow *window, const char *message, int message_type) {
+static gboolean show_error_dialog (gpointer user_data) {
+  g_autoptr (GtkAlertDialog) dialog = user_data;
 
-  /** The info bar is what the gtk4 branch uses for its messages */
-  G_GNUC_BEGIN_IGNORE_DEPRECATIONS
-  gtk_info_bar_set_message_type (GTK_INFO_BAR(window->infobar), message_type);
-  G_GNUC_END_IGNORE_DEPRECATIONS
-  gtk_label_set_text (GTK_LABEL (window->message), message);
-  gtk_widget_set_visible (window->infobar, TRUE);
+  gtk_alert_dialog_show (dialog, GTK_WINDOW (g_object_get_data (G_OBJECT (dialog), "parent")));
+
+  return G_SOURCE_REMOVE;
+}
+
+/**
+ * @brief Report an error in a dialog.
+ *
+ * It is shown from the main loop: an error at startup comes before the window
+ * is on the screen, and the dialog would end up behind it.
+ *
+ * @param window The window the dialog belongs to.
+ *
+ * @param message The error.
+ */
+void gtkterm_show_error (GtkTermWindow *window, const char *message) {
+  GtkAlertDialog *dialog = gtk_alert_dialog_new ("%s", message);
+
+  gtk_alert_dialog_set_modal (dialog, TRUE);
+  g_object_set_data_full (G_OBJECT (dialog), "parent", g_object_ref (window), g_object_unref);
+  g_idle_add (show_error_dialog, dialog);
 }
 
 /**
@@ -498,18 +509,6 @@ void gtkterm_window_update_statusbar (GtkTermWindow *window, const char *section
 }
 
 /**
- * To be implemented
- *
- * @param widget The button.
- *
- * @param window The main window.
- */
-static void clicked_cb (GtkWidget *widget G_GNUC_UNUSED, GtkTermWindow *window) {
-
-  gtk_widget_set_visible (window->infobar, FALSE);
-}
-
-/**
  * @brief Initialize the window with the actions, tools etc.
  * 
  * @param window The window we are initializing.
@@ -565,7 +564,6 @@ static void gtkterm_window_class_init (GtkTermWindowClass *class) {
 
 
   gtk_widget_class_set_template_from_resource (widget_class, "/com/github/jeija/gtkterm/gtkterm_main.ui");
-  gtk_widget_class_bind_template_child (widget_class, GtkTermWindow, message);
   gtk_widget_class_bind_template_child (widget_class, GtkTermWindow, context_menu);
 
   /** The labels of the status bar, kept in arrays */
@@ -589,7 +587,6 @@ static void gtkterm_window_class_init (GtkTermWindowClass *class) {
   gtk_widget_class_bind_template_callback (widget_class, on_terminal_right_click);
   gtk_widget_class_bind_template_callback (widget_class, on_terminal_menu_key);
   gtk_widget_class_bind_template_callback (widget_class, on_macro_key_pressed);
-  gtk_widget_class_bind_template_child (widget_class, GtkTermWindow, infobar);
   gtk_widget_class_bind_template_child (widget_class, GtkTermWindow, scrolled_window);    
   gtk_widget_class_bind_template_child (widget_class, GtkTermWindow, statusbox); 
   gtk_widget_class_bind_template_child (widget_class, GtkTermWindow, status_config);
@@ -598,5 +595,4 @@ static void gtkterm_window_class_init (GtkTermWindowClass *class) {
   gtk_widget_class_bind_template_child (widget_class, GtkTermWindow, transfer_box);
   gtk_widget_class_bind_template_child (widget_class, GtkTermWindow, transfer_progress);
 
-  gtk_widget_class_bind_template_callback (widget_class, clicked_cb);
 }

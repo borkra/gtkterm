@@ -18,7 +18,7 @@
         </child>
       </object>
     </child>
-    <child>
+    <property name="child">
       <object class="GtkBox">
         <property name="orientation">vertical</property>
 
@@ -82,7 +82,7 @@
         </child>
 
       </object>
-    </child>
+    </property>
   </object>
 
 </interface>

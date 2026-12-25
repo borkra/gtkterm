@@ -23,7 +23,7 @@
         </child>
       </object>
     </child>
-    <child>
+    <property name="child">
       <object class="GtkBox" id="macros_vbox">
         <property name="orientation">vertical</property>
         <property name="spacing">8</property>
@@ -59,11 +59,11 @@
             <property name="vexpand">True</property>
             <property name="hscrollbar-policy">never</property>
             <property name="vscrollbar-policy">automatic</property>
-            <child>
+            <property name="child">
               <object class="GtkListBox" id="macros_listbox">
                 <property name="selection-mode">single</property>
               </object>
-            </child>
+            </property>
           </object>
         </child>
 
@@ -134,7 +134,7 @@
         </child>
 
       </object>
-    </child>
+    </property>
   </object>
 
 </interface>

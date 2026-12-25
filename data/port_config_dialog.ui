@@ -39,7 +39,7 @@
         </child>
       </object>
     </child>
-    <child>
+    <property name="child">
       <object class="GtkBox" id="port_config_vbox">
         <property name="orientation">vertical</property>
         <property name="margin-start">5</property>
@@ -52,7 +52,7 @@
           <object class="GtkFrame">
             <property name="label" translatable="yes">Serial port</property>
             <property name="margin-bottom">5</property>
-            <child>
+            <property name="child">
               <!-- Grid: port/baud dropdowns attached in C at (col=0,row=1) and (col=1,row=1) -->
               <object class="GtkGrid" id="port_serial_grid">
                 <property name="row-spacing">5</property>
@@ -165,12 +165,7 @@
                     <property name="hexpand">True</property>
                     <property name="model">
                       <object class="GtkStringList">
-                        <items>
-                          <item translatable="no">5</item>
-                          <item translatable="no">6</item>
-                          <item translatable="no">7</item>
-                          <item translatable="no">8</item>
-                        </items>
+                        <property name="strings">5&#10;6&#10;7&#10;8</property>
                       </object>
                     </property>
                   <layout>
@@ -184,10 +179,7 @@
                     <property name="hexpand">True</property>
                     <property name="model">
                       <object class="GtkStringList">
-                        <items>
-                          <item translatable="no">1</item>
-                          <item translatable="no">2</item>
-                        </items>
+                        <property name="strings">1&#10;2</property>
                       </object>
                     </property>
                   <layout>
@@ -217,7 +209,7 @@
                 </child>
 
               </object>
-            </child>
+            </property>
           </object>
         </child>
 
@@ -226,7 +218,7 @@
           <object class="GtkExpander" id="port_expander">
             <property name="label" translatable="yes">Advanced Configuration Options</property>
             <property name="use-underline">True</property>
-            <child>
+            <property name="child">
               <object class="GtkBox" id="port_expander_vbox">
                 <property name="orientation">vertical</property>
 
@@ -234,7 +226,7 @@
                 <child>
                   <object class="GtkFrame">
                     <property name="label" translatable="yes">Custom port / baud rate</property>
-                    <child>
+                    <property name="child">
                       <object class="GtkGrid">
                         <property name="row-spacing">5</property>
                         <property name="column-spacing">5</property>
@@ -285,7 +277,7 @@
                           </object>
                         </child>
                       </object>
-                    </child>
+                    </property>
                   </object>
                 </child>
 
@@ -293,7 +285,7 @@
                 <child>
                   <object class="GtkFrame">
                     <property name="label" translatable="yes">Script execution</property>
-                    <child>
+                    <property name="child">
                       <object class="GtkGrid">
                         <property name="row-spacing">5</property>
                         <property name="column-spacing">5</property>
@@ -344,7 +336,7 @@
                           </object>
                         </child>
                       </object>
-                    </child>
+                    </property>
                   </object>
                 </child>
 
@@ -352,7 +344,7 @@
                 <child>
                   <object class="GtkFrame">
                     <property name="label" translatable="yes">RS-485 half-duplex parameters (RTS signal used to send)</property>
-                    <child>
+                    <property name="child">
                       <object class="GtkGrid">
                         <property name="row-spacing">5</property>
                         <property name="column-spacing">5</property>
@@ -401,12 +393,12 @@
                           </object>
                         </child>
                       </object>
-                    </child>
+                    </property>
                   </object>
                 </child>
 
               </object>
-            </child>
+            </property>
           </object>
         </child>
 
@@ -443,7 +435,7 @@
         </child>
 
       </object>
-    </child>
+    </property>
   </object>
 
 </interface>

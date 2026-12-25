@@ -113,7 +113,7 @@ ACTION (log_clear) {
 	g_autoptr (GError) error = NULL;
 
 	if (!gtkterm_log_clear (gtkterm_terminal_get_log (TERMINAL (window)), &error))
-		gtkterm_show_infobar (window, error->message, GTK_MESSAGE_ERROR);
+		gtkterm_show_error (window, error->message);
 	gtkterm_actions_update (window);
 }
 
@@ -191,7 +191,17 @@ ACTION (send_hex) {
 }
 
 ACTION (dark) {
-	g_object_set (gtk_settings_get_default (), "gtk-application-prefer-dark-theme", g_variant_get_boolean (value), NULL);
+	GtkSettings *settings = gtk_settings_get_default ();
+
+#if GTK_CHECK_VERSION (4, 20, 0)
+	/** Switched off, the choice of the desktop applies again */
+	if (g_variant_get_boolean (value))
+		g_object_set (settings, "gtk-interface-color-scheme", GTK_INTERFACE_COLOR_SCHEME_DARK, NULL);
+	else
+		gtk_settings_reset_property (settings, "gtk-interface-color-scheme");
+#else
+	g_object_set (settings, "gtk-application-prefer-dark-theme", g_variant_get_boolean (value), NULL);
+#endif
 	g_simple_action_set_state (action, value);
 }
 

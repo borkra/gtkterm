@@ -401,8 +401,10 @@ char *gtkterm_configuration_open (GtkTermConfiguration *self) {
 		gboolean saved = gtkterm_configuration_save (self, DEFAULT_SECTION, port, term, &error);
 		gtkterm_configuration_clear (port, term);
 
-		self->message = g_strdup (saved ? _("Configuration file with [default] configuration has been created and saved")
-										: error->message);
+		if (saved)
+			g_message ("%s", _("Configuration file with [default] configuration has been created and saved"));
+		else
+			self->message = g_strdup (error->message);
 	} else {
 		if (g_file_get_contents (self->path, &contents, NULL, &error)) {
 			g_autofree char *joined = join_macro_lines (contents);

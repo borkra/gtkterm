@@ -69,7 +69,7 @@ static void on_delete_ok_clicked (GtkListBox *list) {
 	GtkTerm *app = GTKTERM_APP (gtk_window_get_application (GTK_WINDOW (window)));
 
 	if (name != NULL && !gtkterm_configuration_delete_section (app->config, name, NULL))
-		gtkterm_show_infobar (window, _("Cannot delete section!"), GTK_MESSAGE_ERROR);
+		gtkterm_show_error (window, _("Cannot delete section!"));
 }
 
 /**

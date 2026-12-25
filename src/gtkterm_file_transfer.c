@@ -131,7 +131,7 @@ static char *finish_dialog (GtkTermWindow *window, GObject *source, GAsyncResult
 
 	/** Closing the dialog is not an error */
 	if (error != NULL && !g_error_matches (error, GTK_DIALOG_ERROR, GTK_DIALOG_ERROR_DISMISSED))
-		gtkterm_show_infobar (window, error->message, GTK_MESSAGE_ERROR);
+		gtkterm_show_error (window, error->message);
 
 	return file != NULL ? g_file_get_path (file) : NULL;
 }
@@ -149,7 +149,7 @@ static void show_file_error (GtkTermWindow *window, const char *filename) {
 
 	g_snprintf (message, sizeof message, _("Cannot open file %s: %s"), filename, g_strerror (reason));
 
-	gtkterm_show_infobar (window, message, GTK_MESSAGE_ERROR);
+	gtkterm_show_error (window, message);
 }
 
 /* ---- Sending ---- */
@@ -194,7 +194,7 @@ static void transfer_end (GtkTermFileJob *job) {
  */
 static void on_file_done (GtkTermTxQueue *queue G_GNUC_UNUSED, gboolean success, GtkTermFileJob *job) {
 	if (!success)
-		gtkterm_show_infobar (job->window, _("Error sending file"), GTK_MESSAGE_ERROR);
+		gtkterm_show_error (job->window, _("Error sending file"));
 
 	transfer_end (job);
 }
@@ -261,7 +261,7 @@ static void on_send_response (GObject *source, GAsyncResult *result, gpointer da
 	gtkterm_window_show_transfer (job->window, TRUE);
 
 	if (!gtkterm_tx_queue_send_file (job->queue, filename, &options, &error)) {
-		gtkterm_show_infobar (job->window, error != NULL ? error->message : _("Error sending file"), GTK_MESSAGE_ERROR);
+		gtkterm_show_error (job->window, error != NULL ? error->message : _("Error sending file"));
 		transfer_end (job);
 	}
 }
@@ -347,7 +347,7 @@ static void on_log_response (GObject *source, GAsyncResult *result, gpointer dat
 
 	if (filename != NULL &&
 		!gtkterm_log_start (gtkterm_terminal_get_log (gtkterm_window_get_terminal (job->window)), filename, &error))
-		gtkterm_show_infobar (job->window, error->message, GTK_MESSAGE_ERROR);
+		gtkterm_show_error (job->window, error->message);
 
 	gtkterm_actions_update (job->window);
 	job_free (job);

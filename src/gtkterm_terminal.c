@@ -249,8 +249,7 @@ static void gtkterm_terminal_port_status_changed (GObject *object, GParamSpec *p
         else
             g_strlcpy (error_string, _("Serial port error : Unknown error"), sizeof error_string);
 
-        /** \todo convert to notify signal on message... */
-        gtkterm_show_infobar (priv->main_window, error_string, GTK_MESSAGE_ERROR); 
+        gtkterm_show_error (priv->main_window, error_string); 
     }
 
 	/** Update the statusbar and main window title */
@@ -274,7 +273,7 @@ static void gtkterm_terminal_log (GtkTermTerminal *self, const char *data, gsize
 
     if (!gtkterm_log_write (priv->log, data, length, &error) && error != NULL) {
         gtkterm_log_stop (priv->log);
-        gtkterm_show_infobar (priv->main_window, error->message, GTK_MESSAGE_ERROR);
+        gtkterm_show_error (priv->main_window, error->message);
         gtkterm_actions_update (priv->main_window);
     }
 }
@@ -588,9 +587,9 @@ static void gtkterm_terminal_constructed (GObject *object) {
 
     g_autofree char *message = gtkterm_configuration_open (priv->app->config);
 
-    /** \todo: convert to notify on message */
+    /** Only problems are returned */
     if (message != NULL)
-        gtkterm_show_infobar (priv->main_window, message, GTK_MESSAGE_INFO);
+        gtkterm_show_error (priv->main_window, message);
 
     priv->term_conf = g_new0 (term_config_t, 1);
     priv->port_conf = g_new0 (port_config_t, 1);
