@@ -27,7 +27,7 @@ typedef struct {
 } GtkTermHex;
 
 /** Bytes formatted by one call */
-#define GTKTERM_HEX_BLOCK 128
+#define GTKTERM_HEX_BLOCK 4096
 /** Room for the terminal output of one block, at most 40 characters per byte */
 #define GTKTERM_HEX_OUT_SIZE (GTKTERM_HEX_BLOCK * 40)
 /** Room for the values of one block, "XX " per byte */

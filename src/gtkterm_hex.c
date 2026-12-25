@@ -73,8 +73,8 @@ static inline char *put_jump (char *out, unsigned int columns) {
  * @brief Format data for the terminal.
  *
  * The hexadecimal values are written on the left, the characters on the right
- * using cursor movements, so a line can be completed by a later call. The
- * bytes of one line are written together, with two movements for all of them.
+ * so a line can be completed by a later call. A full line is written from left
+ * to right. A part of a line needs the cursor to move to the characters and back.
  *
  * @param hex The dump state.
  *
@@ -125,23 +125,40 @@ void gtkterm_hex_format (GtkTermHex *hex, const char *data, gsize size, char *ou
 			}
 		}
 
+		/** A full line is written from left to right, without moving the cursor */
+		gboolean full = first == 0 && end == width;
+
 		/** Where the cursor is, and the column of the first character */
 		unsigned int cursor = 3 * end + (half != 0 && end >= half ? 2 : 0);
 		unsigned int start = 3 * width + 5 + first + (half != 0 && first >= half ? 2 : 0);
 
-		/** Without wrapping, a narrow window cannot break the following lines */
-		o = put (o, "\0337\033[?7l");
-		o = put_jump (o, start - cursor);
+		if (full) {
+			/** Without wrapping, a narrow window cuts the characters off */
+			o = put (o, "\033[?7l");
+			memset (o, ' ', start - cursor);
+			o += start - cursor;
+		} else {
+			/** Without wrapping, a narrow window cannot break the following lines */
+			o = put (o, "\0337\033[?7l");
+			o = put_jump (o, start - cursor);
+		}
 
 		for (unsigned int column = first; column < end; column++) {
 			unsigned char c = data[i + column - first];
 
-			if (half != 0 && column == half && column != first)
-				o = put_jump (o, 2);
+			/** Skip the two columns under the dash */
+			if (half != 0 && column == half && column != first) {
+				if (full) {
+					*o++ = ' ';
+					*o++ = ' ';
+				} else {
+					o = put_jump (o, 2);
+				}
+			}
 			*o++ = c > 0x1F && c < 0x7F ? c : '.';
 		}
 
-		o = put (o, "\0338\033[?7h");
+		o = put (o, full ? "\033[?7h" : "\0338\033[?7h");
 
 		i += count;
 		hex->column = end;
