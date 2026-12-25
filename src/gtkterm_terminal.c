@@ -83,6 +83,8 @@ typedef struct  {
     GtkTermLog    *log;             /**< Log file of the received data                                      */
     GtkTermHex     hex;             /**< State of the hexadecimal view                                      */
     unsigned int   redraw_source;   /**< Set while the input is blocked for a redraw                        */
+    unsigned int   resize_source;   /**< Set while a redraw waits for the resizing to stop                  */
+    long           columns;         /**< Width of the terminal when it was last allocated                   */
     gboolean       sending_file;    /**< A file is being sent, do not accept keys                           */
  
     char *section;           		/**< Section used in this terminal for configuration from config file   */
@@ -385,7 +387,70 @@ void gtkterm_terminal_redraw (GtkTermTerminal *self) {
     priv->hex.bytes_per_line = priv->term_conf->hex_chars;
     priv->hex.show_index = priv->term_conf->show_index;
 
+    if (priv->term_conf->view_mode == GTKTERM_TERMINAL_VIEW_HEX && priv->hex.bytes_per_line != 0) {
+        /** Start on a line boundary, with the offset the lines had before */
+        size_t dropped = gtkterm_buffer_get_dropped (priv->term_buffer);
+        size_t skip = (priv->hex.bytes_per_line - dropped % priv->hex.bytes_per_line) % priv->hex.bytes_per_line;
+
+        skip = MIN (skip, length);
+        data += skip;
+        length -= skip;
+        priv->hex.total_bytes = dropped + skip;
+    }
+
     gtkterm_terminal_show (self, data, length, FALSE);
+}
+
+/**
+ * @brief Draw the hexadecimal view again once the resizing has stopped.
+ *
+ * @param user_data The terminal.
+ *
+ * @return G_SOURCE_REMOVE.
+ */
+static gboolean gtkterm_terminal_resize_done (gpointer user_data) {
+    GtkTermTerminal *self = GTKTERM_TERMINAL (user_data);
+    GtkTermTerminalPrivate *priv = gtkterm_terminal_get_instance_private (self);
+
+    priv->resize_source = 0;
+    if (priv->term_conf->view_mode == GTKTERM_TERMINAL_VIEW_HEX)
+        gtkterm_terminal_redraw (self);
+
+    return G_SOURCE_REMOVE;
+}
+
+/**
+ * @brief Notice when the width changes what is visible of the hexadecimal view.
+ *
+ * Its lines are not wrapped, so what did not fit has to be drawn again.
+ *
+ * @param widget The terminal.
+ *
+ * @param width New width.
+ *
+ * @param height New height.
+ *
+ * @param baseline New baseline.
+ */
+static void gtkterm_terminal_size_allocate (GtkWidget *widget, int width, int height, int baseline) {
+    GtkTermTerminalPrivate *priv = gtkterm_terminal_get_instance_private (GTKTERM_TERMINAL (widget));
+
+    GTK_WIDGET_CLASS (gtkterm_terminal_parent_class)->size_allocate (widget, width, height, baseline);
+
+    long columns = vte_terminal_get_column_count (VTE_TERMINAL (widget));
+    long before = priv->columns;
+
+    priv->columns = columns;
+
+    /** Nothing is cut off when the line fits both before and after */
+    if (before == 0 || before == columns || MIN (before, columns) >= (long) gtkterm_hex_columns (&priv->hex))
+        return;
+
+    if (priv->term_conf->view_mode != GTKTERM_TERMINAL_VIEW_HEX)
+        return;
+
+    g_clear_handle_id (&priv->resize_source, g_source_remove);
+    priv->resize_source = g_timeout_add (100, gtkterm_terminal_resize_done, widget);
 }
 
 /**
@@ -643,6 +708,7 @@ static void gtkterm_terminal_dispose (GObject *object) {
     GtkTermTerminalPrivate *priv = gtkterm_terminal_get_instance_private (self);
 
     g_clear_handle_id (&priv->redraw_source, g_source_remove);
+    g_clear_handle_id (&priv->resize_source, g_source_remove);
 
     if (priv->serial_port != NULL) {
         g_signal_handlers_disconnect_by_data (priv->serial_port, self);
@@ -730,6 +796,7 @@ static void gtkterm_terminal_class_init (GtkTermTerminalClass *class) {
     object_class->constructed = gtkterm_terminal_constructed;
   	object_class->dispose = gtkterm_terminal_dispose;
     object_class->finalize = gtkterm_terminal_finalize;	
+    GTK_WIDGET_CLASS (class)->size_allocate = gtkterm_terminal_size_allocate;
 
 
 	/** 

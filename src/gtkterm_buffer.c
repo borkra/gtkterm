@@ -44,6 +44,7 @@ struct _GtkTermBuffer {
 	GtkTermTerminal *terminal;			/**< Shows the processed data								*/
 	term_config_t *term_conf;			/**< Settings of the terminal								*/
 	size_t tail;						/**< Number of bytes stored									*/
+	size_t dropped;						/**< Number of older bytes no longer stored					*/
 	bool cr_received;					/**< Reminder if we have a CR received						*/
 	bool need_to_write_timestamp;		/**< Reminder we need to write the timestamp (after a CR)	*/
 	char data[BUFFER_SIZE];				/**< The actual buffer										*/
@@ -89,6 +90,7 @@ void gtkterm_buffer_free (GtkTermBuffer *self) {
  */
 static void gtkterm_buffer_append (GtkTermBuffer *self, const char *data, size_t length) {
 	if (length > BUFFER_SIZE) {
+		self->dropped += length - BUFFER_SIZE;
 		data += length - BUFFER_SIZE;
 		length = BUFFER_SIZE;
 	}
@@ -100,6 +102,7 @@ static void gtkterm_buffer_append (GtkTermBuffer *self, const char *data, size_t
 		drop = MIN (MAX (drop, BUFFER_SIZE / 8), self->tail);
 		memmove (self->data, self->data + drop, self->tail - drop);
 		self->tail -= drop;
+		self->dropped += drop;
 	}
 
 	memcpy (self->data + self->tail, data, length);
@@ -210,12 +213,24 @@ const char *gtkterm_buffer_get_data (GtkTermBuffer *self, size_t *length) {
 }
 
 /**
+ * @brief How much was received before the stored data.
+ *
+ * @param self The buffer.
+ *
+ * @return The number of bytes no longer stored.
+ */
+size_t gtkterm_buffer_get_dropped (GtkTermBuffer *self) {
+	return self->dropped;
+}
+
+/**
  * @brief Forget all stored data.
  *
  * @param self The buffer.
  */
 void gtkterm_buffer_clear (GtkTermBuffer *self) {
 	self->tail = 0;
+	self->dropped = 0;
 	self->cr_received = false;
 	self->need_to_write_timestamp = false;
 }
