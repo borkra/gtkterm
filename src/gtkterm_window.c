@@ -54,6 +54,8 @@ struct _GtkTermWindow {
   GtkWidget *transfer_box;              /**< Progress of a file being sent          */
   GtkProgressBar *transfer_progress;    /**< How much of the file is sent           */
   GtkWidget *hex_entry;                 /**< Hexadecimal send line                  */
+  GtkWidget *message;                   /**< Text of the message bar                */
+  GtkWidget *infobar;                   /**< Reveals the message bar                */
   unsigned int status_source;           /**< Removes the temporary status message   */
   GtkWidget *status_config_message[3];	/**< Status bar: section, port and state */
   GtkWidget *status_serial_signal[SERIAL_SIGNALS];	/**< Status bar: the signal lines */
@@ -378,36 +380,17 @@ void gtkterm_window_save_section (GtkTermWindow *window, const char *section) {
 }
 
 /**
- * @brief Show the dialog of an error.
+ * @brief Report an error in the message bar of the window.
  *
- * @param user_data The dialog, which is freed here.
+ * A newer error replaces the one shown.
  *
- * @return G_SOURCE_REMOVE.
- */
-static gboolean show_error_dialog (gpointer user_data) {
-  g_autoptr (GtkAlertDialog) dialog = user_data;
-
-  gtk_alert_dialog_show (dialog, GTK_WINDOW (g_object_get_data (G_OBJECT (dialog), "parent")));
-
-  return G_SOURCE_REMOVE;
-}
-
-/**
- * @brief Report an error in a dialog.
- *
- * It is shown from the main loop: an error at startup comes before the window
- * is on the screen, and the dialog would end up behind it.
- *
- * @param window The window the dialog belongs to.
+ * @param window The window.
  *
  * @param message The error.
  */
 void gtkterm_show_error (GtkTermWindow *window, const char *message) {
-  GtkAlertDialog *dialog = gtk_alert_dialog_new ("%s", message);
-
-  gtk_alert_dialog_set_modal (dialog, TRUE);
-  g_object_set_data_full (G_OBJECT (dialog), "parent", g_object_ref (window), g_object_unref);
-  g_idle_add (show_error_dialog, dialog);
+  gtk_label_set_text (GTK_LABEL (window->message), message);
+  gtk_revealer_set_reveal_child (GTK_REVEALER (window->infobar), TRUE);
 }
 
 /**
@@ -509,6 +492,18 @@ void gtkterm_window_update_statusbar (GtkTermWindow *window, const char *section
 }
 
 /**
+ * @brief Close the message bar, typing goes to the terminal again.
+ *
+ * @param widget The button.
+ *
+ * @param window The main window.
+ */
+static void on_message_closed (GtkWidget *widget G_GNUC_UNUSED, GtkTermWindow *window) {
+  gtk_revealer_set_reveal_child (GTK_REVEALER (window->infobar), FALSE);
+  gtk_widget_grab_focus (GTK_WIDGET (window->terminal_window));
+}
+
+/**
  * @brief Initialize the window with the actions, tools etc.
  * 
  * @param window The window we are initializing.
@@ -565,6 +560,9 @@ static void gtkterm_window_class_init (GtkTermWindowClass *class) {
 
   gtk_widget_class_set_template_from_resource (widget_class, "/com/github/jeija/gtkterm/gtkterm_main.ui");
   gtk_widget_class_bind_template_child (widget_class, GtkTermWindow, context_menu);
+  gtk_widget_class_bind_template_child (widget_class, GtkTermWindow, message);
+  gtk_widget_class_bind_template_child (widget_class, GtkTermWindow, infobar);
+  gtk_widget_class_bind_template_callback (widget_class, on_message_closed);
 
   /** The labels of the status bar, kept in arrays */
   for (int i = 0; i < 3; i++) {

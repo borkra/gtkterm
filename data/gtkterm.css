@@ -1,0 +1,7 @@
+/* SPDX-License-Identifier: GPL-3.0-or-later */
+
+/* The message bar of the main window */
+.gtkterm-infobar {
+	background-color: rgba(224, 27, 36, 0.15);
+	padding: 6px 8px;
+}

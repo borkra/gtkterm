@@ -115,6 +115,12 @@ static void gtkterm_startup (GApplication *app) {
   g_object_unref (builder);
 
   gtkterm_actions_set_accels (GTK_APPLICATION (app), TRUE);
+
+  g_autoptr (GtkCssProvider) css = gtk_css_provider_new ();
+
+  gtk_css_provider_load_from_resource (css, "/com/github/jeija/gtkterm/gtkterm.css");
+  gtk_style_context_add_provider_for_display (gdk_display_get_default (), GTK_STYLE_PROVIDER (css),
+                                              GTK_STYLE_PROVIDER_PRIORITY_APPLICATION);
 }
 
 /**

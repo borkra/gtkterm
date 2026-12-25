@@ -4,6 +4,7 @@
 	<gresource prefix="/com/github/jeija/gtkterm">
 		<file compressed="true">gtkterm_main.ui</file>
 		<file compressed="true">menu.ui</file>
+		<file compressed="true">gtkterm.css</file>
 		<!-- From gtk4-port --><file compressed="true">about_dialog.ui</file>
 		<file compressed="true">config_terminal_dialog.ui</file>
 		<file compressed="true">macros_dialog.ui</file>

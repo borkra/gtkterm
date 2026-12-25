@@ -10,6 +10,35 @@
       <object class="GtkBox" id="main_window">
         <property name="orientation">vertical</property>      
         <child>
+          <object class="GtkRevealer" id="infobar">
+            <property name="child">
+              <object class="GtkBox">
+                <property name="spacing">8</property>
+                <style>
+                  <class name="gtkterm-infobar"/>
+                </style>
+                <child>
+                  <object class="GtkLabel" id="message">
+                    <property name="hexpand">1</property>
+                    <property name="wrap">1</property>
+                    <property name="wrap-mode">word-char</property>
+                    <property name="xalign">0</property>
+                    <property name="selectable">1</property>
+                  </object>
+                </child>
+                <child>
+                  <object class="GtkButton">
+                    <property name="valign">center</property>
+                    <property name="label" translatable="yes">_OK</property>
+                    <property name="use-underline">1</property>
+                    <signal name="clicked" handler="on_message_closed"/>
+                  </object>
+                </child>
+              </object>
+            </property>
+          </object>
+        </child>
+        <child>
           <object class="GtkBox" id="search_box">
             <property name="orientation">vertical</property>
           </object>
