@@ -60,8 +60,7 @@
 <section><item><attribute name="label" translatable="yes">_Send hexadecimal data</attribute><attribute name="action">win.send-hex</attribute></item></section>
 </submenu>
 <submenu><attribute name="label" translatable="yes">_Help</attribute>
-<section><item><attribute name="label" translatable="yes">_Keyboard Shortcuts</attribute><attribute name="action">win.shortcuts</attribute></item>
-<item><attribute name="label" translatable="yes">_About</attribute><attribute name="action">win.about</attribute></item></section>
+<section><item><attribute name="label" translatable="yes">_About</attribute><attribute name="action">win.about</attribute></item></section>
 </submenu>
 </menu>
 </interface>

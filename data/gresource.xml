@@ -14,7 +14,6 @@
 		<file compressed="true">search_bar.ui</file>
 		<file compressed="true">config_row.ui</file>
 		<file compressed="true">hex_entry.ui</file>
-		<file compressed="true">shortcuts_window.ui</file>
 		<file compressed="true">gtkterm_64x64.png</file>
 		<file compressed="true">gtkterm_48x48.png</file>		
 	</gresource>

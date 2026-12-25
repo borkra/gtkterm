@@ -21,7 +21,6 @@ data/menu.ui
 data/port_config_dialog.ui
 data/save_config_dialog.ui
 data/select_config_dialog.ui
-data/shortcuts_window.ui
 data/hex_entry.ui
 data/about_dialog.ui.in
 data/macro_row.ui

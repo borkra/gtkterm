@@ -41,7 +41,6 @@ static const struct {
 	{ "win.close-port",         "F6" },
 	{ "win.toggle-dtr",         "F7" },
 	{ "win.toggle-rts",         "F8" },
-	{ "win.shortcuts",          "<Control>question" },
 };
 
 /**
@@ -115,14 +114,6 @@ ACTION (log_clear) {
 	if (!gtkterm_log_clear (gtkterm_terminal_get_log (TERMINAL (window)), &error))
 		gtkterm_show_error (window, error->message);
 	gtkterm_actions_update (window);
-}
-
-ACTION (shortcuts) {
-	g_autoptr (GtkBuilder) builder = gtk_builder_new_from_resource ("/com/github/jeija/gtkterm/shortcuts_window.ui");
-	GtkWindow *dialog = GTK_WINDOW (gtk_builder_get_object (builder, "shortcuts_window"));
-
-	gtk_window_set_transient_for (dialog, window);
-	gtk_window_present (dialog);
 }
 
 /** The state of the following actions changed, value is the new state */
@@ -232,7 +223,6 @@ static const GActionEntry entries[] = {
 	{ "close-port", close_port },
 	{ "toggle-dtr", toggle_dtr },
 	{ "toggle-rts", toggle_rts },
-	{ "shortcuts", shortcuts },
 	{ "about", about },
 	{ "local-echo", NULL, NULL, "false", local_echo },
 	{ "autoreconnect", NULL, NULL, "false", autoreconnect },
@@ -332,7 +322,6 @@ void gtkterm_actions_update (GtkTermWindow *window) {
 	g_simple_action_set_state (lookup (window, "hex-chars"), g_variant_new_string (chars));
 
 	g_simple_action_set_enabled (lookup (window, "macros"), !conf->disable_shortcuts);
-	g_simple_action_set_enabled (lookup (window, "shortcuts"), !conf->disable_shortcuts);
 	g_simple_action_set_enabled (lookup (window, "hex-chars"), hex);
 	g_simple_action_set_enabled (lookup (window, "show-index"), hex);
 	g_simple_action_set_enabled (lookup (window, "copy"), vte_terminal_get_has_selection (VTE_TERMINAL (terminal)));
