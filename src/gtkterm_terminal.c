@@ -85,7 +85,9 @@ typedef struct  {
     unsigned int   redraw_source;   /**< Set while the input is blocked for a redraw                        */
     unsigned int   resize_source;   /**< Set while a redraw waits for the resizing to stop                  */
     long           columns;         /**< Width of the terminal when it was last allocated                   */
-    gboolean       redraw_pending;  /**< A resize redraw waits for the selection to be cleared              */
+    gboolean       held;            /**< New data waits for the selection to be cleared                     */
+    gsize          shown;           /**< Position in all received data up to which the screen is complete    */
+    unsigned int   release_source;  /**< Set while the waiting data is about to be shown                    */
     gboolean       sending_file;    /**< A file is being sent, do not accept keys                           */
  
     char *section;           		/**< Section used in this terminal for configuration from config file   */
@@ -192,8 +194,11 @@ static void gtkterm_terminal_vte_data_received (VteTerminal *widget G_GNUC_UNUSE
 
     if (priv->term_conf->esc_clear_screen && length >= 1 && text[0] == 0x1b)
         gtkterm_terminal_clear_screen (self);
-    else
+    else {
+        /** Typing ends the selection, so what is typed can be seen */
+        vte_terminal_unselect_all (VTE_TERMINAL (self));
         gtkterm_terminal_send (self, text, length);
+    }
 }
 
 /**
@@ -342,6 +347,37 @@ static void gtkterm_terminal_show (GtkTermTerminal *self, const char *data, gsiz
 }
 
 /**
+ * @brief Write data to the log in the form of the view, without showing it.
+ *
+ * @param self The terminal.
+ *
+ * @param data The data.
+ *
+ * @param length Number of bytes.
+ */
+static void gtkterm_terminal_log_data (GtkTermTerminal *self, const char *data, gsize length) {
+    GtkTermTerminalPrivate *priv = gtkterm_terminal_get_instance_private (self);
+
+    if (priv->term_conf->view_mode != GTKTERM_TERMINAL_VIEW_HEX) {
+        gtkterm_terminal_log (self, data, length);
+        return;
+    }
+
+    for (gsize done = 0; done < length; done += GTKTERM_HEX_BLOCK) {
+        static char out[GTKTERM_HEX_OUT_SIZE];
+        static char plain[GTKTERM_HEX_PLAIN_SIZE];
+        /** The values do not depend on the place on the line */
+        GtkTermHex values = { 0 };
+        gsize out_length;
+        gsize plain_length;
+
+        gtkterm_hex_format (&values, data + done, MIN (length - done, GTKTERM_HEX_BLOCK),
+                            out, &out_length, plain, &plain_length);
+        gtkterm_terminal_log (self, plain, plain_length);
+    }
+}
+
+/**
  * @brief Show and log new data of the buffer.
  *
  * @param self The terminal.
@@ -351,7 +387,24 @@ static void gtkterm_terminal_show (GtkTermTerminal *self, const char *data, gsiz
  * @param length Number of bytes.
  */
 void gtkterm_terminal_show_data (GtkTermTerminal *self, const char *data, gsize length) {
-    gtkterm_terminal_show (self, data, length, TRUE);
+    GtkTermTerminalPrivate *priv = gtkterm_terminal_get_instance_private (self);
+
+    /**
+     * The terminal drops a selection when the text in it changes, so the screen
+     * waits while there is one. The data is in the history already.
+     */
+    if (!priv->held && vte_terminal_get_has_selection (VTE_TERMINAL (self))) {
+        size_t stored;
+
+        gtkterm_buffer_get_data (priv->term_buffer, &stored);
+        priv->held = TRUE;
+        priv->shown = gtkterm_buffer_get_dropped (priv->term_buffer) + stored - length;
+    }
+
+    if (!priv->held)
+        gtkterm_terminal_show (self, data, length, TRUE);
+    else
+        gtkterm_terminal_log_data (self, data, length);
 }
 
 /**
@@ -382,7 +435,7 @@ void gtkterm_terminal_redraw (GtkTermTerminal *self) {
     /** VTE answers some sequences later, ignore input for a moment */
     g_clear_handle_id (&priv->redraw_source, g_source_remove);
     priv->redraw_source = g_timeout_add (50, gtkterm_terminal_redraw_done, self);
-    priv->redraw_pending = FALSE;
+    priv->held = FALSE;
 
     vte_terminal_reset (VTE_TERMINAL (self), TRUE, TRUE);
     gtkterm_hex_reset (&priv->hex);
@@ -405,8 +458,7 @@ void gtkterm_terminal_redraw (GtkTermTerminal *self) {
 
 /**
  * @brief Draw the hexadecimal view again once the resizing has stopped.
- *
- * Drawing again would drop the selection, so it waits while there is one.
+
  *
  * @param user_data The terminal.
  *
@@ -417,19 +469,44 @@ static gboolean gtkterm_terminal_resize_done (gpointer user_data) {
     GtkTermTerminalPrivate *priv = gtkterm_terminal_get_instance_private (self);
 
     priv->resize_source = 0;
-    if (priv->term_conf->view_mode != GTKTERM_TERMINAL_VIEW_HEX)
-        return G_SOURCE_REMOVE;
-
-    if (vte_terminal_get_has_selection (VTE_TERMINAL (self)))
-        priv->redraw_pending = TRUE;
-    else
+    if (priv->term_conf->view_mode == GTKTERM_TERMINAL_VIEW_HEX)
         gtkterm_terminal_redraw (self);
 
     return G_SOURCE_REMOVE;
 }
 
 /**
- * @brief Draw again after a resize which came while text was selected.
+ * @brief Show the data which arrived while text was selected.
+ *
+ * @param user_data The terminal.
+ *
+ * @return G_SOURCE_REMOVE.
+ */
+static gboolean gtkterm_terminal_release (gpointer user_data) {
+    GtkTermTerminal *self = GTKTERM_TERMINAL (user_data);
+    GtkTermTerminalPrivate *priv = gtkterm_terminal_get_instance_private (self);
+
+    priv->release_source = 0;
+    if (!priv->held || vte_terminal_get_has_selection (VTE_TERMINAL (self)))
+        return G_SOURCE_REMOVE;
+
+    size_t length;
+    const char *data = gtkterm_buffer_get_data (priv->term_buffer, &length);
+    size_t dropped = gtkterm_buffer_get_dropped (priv->term_buffer);
+
+    /** More arrived than the history holds: draw what there is */
+    if (priv->shown < dropped) {
+        gtkterm_terminal_redraw (self);
+    } else {
+        priv->held = FALSE;
+        gtkterm_terminal_show (self, data + (priv->shown - dropped), length - (priv->shown - dropped), FALSE);
+    }
+
+    return G_SOURCE_REMOVE;
+}
+
+/**
+ * @brief Continue the display once the selection is cleared.
  *
  * @param terminal The terminal.
  *
@@ -438,14 +515,12 @@ static gboolean gtkterm_terminal_resize_done (gpointer user_data) {
 static void gtkterm_terminal_selection_changed (VteTerminal *terminal, gpointer user_data G_GNUC_UNUSED) {
     GtkTermTerminalPrivate *priv = gtkterm_terminal_get_instance_private (GTKTERM_TERMINAL (terminal));
 
-    if (!priv->redraw_pending || vte_terminal_get_has_selection (terminal))
+    if (!priv->held || vte_terminal_get_has_selection (terminal) || priv->release_source != 0)
         return;
 
     /** A click clears the selection before the next one is made, so wait */
-    g_clear_handle_id (&priv->resize_source, g_source_remove);
-    priv->resize_source = g_timeout_add (500, gtkterm_terminal_resize_done, terminal);
+    priv->release_source = g_timeout_add (200, gtkterm_terminal_release, terminal);
 }
-
 /**
  * @brief Notice when the width changes what is visible of the hexadecimal view.
  *
@@ -490,6 +565,7 @@ void gtkterm_terminal_clear_screen (GtkTermTerminal *self) {
     GtkTermTerminalPrivate *priv = gtkterm_terminal_get_instance_private (self);
 
     gtkterm_buffer_clear (priv->term_buffer);
+    priv->held = FALSE;
     gtkterm_hex_reset (&priv->hex);
     vte_terminal_reset (VTE_TERMINAL (self), TRUE, TRUE);
 }
@@ -738,6 +814,7 @@ static void gtkterm_terminal_dispose (GObject *object) {
 
     g_clear_handle_id (&priv->redraw_source, g_source_remove);
     g_clear_handle_id (&priv->resize_source, g_source_remove);
+    g_clear_handle_id (&priv->release_source, g_source_remove);
 
     if (priv->serial_port != NULL) {
         g_signal_handlers_disconnect_by_data (priv->serial_port, self);
