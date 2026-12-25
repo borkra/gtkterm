@@ -28,6 +28,7 @@ typedef struct _GtkTermConfiguration GtkTermConfiguration;
 GtkTermConfiguration *gtkterm_configuration_new (void);
 void gtkterm_configuration_clear (port_config_t *, term_config_t *);
 char *gtkterm_configuration_open (GtkTermConfiguration *);
+gboolean gtkterm_configuration_has_failed (GtkTermConfiguration *);
 void gtkterm_configuration_load (GtkTermConfiguration *, const char *, port_config_t *, term_config_t *);
 gboolean gtkterm_configuration_save (GtkTermConfiguration *, const char *, const port_config_t *, const term_config_t *, GError **);
 void gtkterm_configuration_set (GtkTermConfiguration *, const char *, const char *, const char *);

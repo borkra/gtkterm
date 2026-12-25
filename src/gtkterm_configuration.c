@@ -110,6 +110,7 @@ struct _GtkTermConfiguration {
 	char *path;				/**< The configuration file								*/
 	gboolean unreadable;	/**< The file could not be read, do not overwrite it	*/
 	char *message;			/**< What happened when the file was opened, or NULL	*/
+	gboolean failed;		/**< The message is an error							*/
 };
 
 G_DEFINE_TYPE (GtkTermConfiguration, gtkterm_configuration, G_TYPE_OBJECT)
@@ -401,10 +402,9 @@ char *gtkterm_configuration_open (GtkTermConfiguration *self) {
 		gboolean saved = gtkterm_configuration_save (self, DEFAULT_SECTION, port, term, &error);
 		gtkterm_configuration_clear (port, term);
 
-		if (saved)
-			g_message ("%s", _("Configuration file with [default] configuration has been created and saved"));
-		else
-			self->message = g_strdup (error->message);
+		self->message = g_strdup (saved ? _("Configuration file with [default] configuration has been created and saved")
+									: error->message);
+		self->failed = !saved;
 	} else {
 		if (g_file_get_contents (self->path, &contents, NULL, &error)) {
 			g_autofree char *joined = join_macro_lines (contents);
@@ -414,12 +414,24 @@ char *gtkterm_configuration_open (GtkTermConfiguration *self) {
 
 		if (error != NULL) {
 			self->unreadable = TRUE;
+			self->failed = TRUE;
 			self->message = g_strdup_printf (_("Failed to load configuration file: %s\n%s"), self->path, error->message);
 			g_warning ("%s", self->message);
 		}
 	}
 
 	return g_strdup (self->message);
+}
+
+/**
+ * @brief Tell what kind of message gtkterm_configuration_open() returned.
+ *
+ * @param self The configuration.
+ *
+ * @return TRUE if it is an error.
+ */
+gboolean gtkterm_configuration_has_failed (GtkTermConfiguration *self) {
+	return self->failed;
 }
 
 /**

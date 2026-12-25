@@ -587,9 +587,12 @@ static void gtkterm_terminal_constructed (GObject *object) {
 
     g_autofree char *message = gtkterm_configuration_open (priv->app->config);
 
-    /** Only problems are returned */
-    if (message != NULL)
-        gtkterm_show_error (priv->main_window, message);
+    if (message != NULL) {
+        if (gtkterm_configuration_has_failed (priv->app->config))
+            gtkterm_show_error (priv->main_window, message);
+        else
+            gtkterm_show_info (priv->main_window, message);
+    }
 
     priv->term_conf = g_new0 (term_config_t, 1);
     priv->port_conf = g_new0 (port_config_t, 1);

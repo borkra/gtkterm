@@ -2,6 +2,10 @@
 
 /* The message bar of the main window */
 .gtkterm-infobar {
-	background-color: rgba(224, 27, 36, 0.15);
+	background-color: rgba(127, 127, 127, 0.15);
 	padding: 6px 8px;
+}
+
+.gtkterm-infobar.error {
+	background-color: rgba(224, 27, 36, 0.15);
 }

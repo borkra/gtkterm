@@ -56,6 +56,7 @@ struct _GtkTermWindow {
   GtkWidget *hex_entry;                 /**< Hexadecimal send line                  */
   GtkWidget *message;                   /**< Text of the message bar                */
   GtkWidget *infobar;                   /**< Reveals the message bar                */
+  GtkWidget *message_box;               /**< The message bar, tinted for errors     */
   unsigned int status_source;           /**< Removes the temporary status message   */
   GtkWidget *status_config_message[3];	/**< Status bar: section, port and state */
   GtkWidget *status_serial_signal[SERIAL_SIGNALS];	/**< Status bar: the signal lines */
@@ -380,17 +381,44 @@ void gtkterm_window_save_section (GtkTermWindow *window, const char *section) {
 }
 
 /**
- * @brief Report an error in the message bar of the window.
+ * @brief Show a text in the message bar, replacing the one shown.
  *
- * A newer error replaces the one shown.
+ * @param window The window.
+ *
+ * @param message The text.
+ *
+ * @param error Tint the bar as an error.
+ */
+static void show_message (GtkTermWindow *window, const char *message, gboolean error) {
+  if (error)
+    gtk_widget_add_css_class (window->message_box, "error");
+  else
+    gtk_widget_remove_css_class (window->message_box, "error");
+
+  gtk_label_set_text (GTK_LABEL (window->message), message);
+  gtk_revealer_set_reveal_child (GTK_REVEALER (window->infobar), TRUE);
+}
+
+/**
+ * @brief Report an error in the message bar of the window.
  *
  * @param window The window.
  *
  * @param message The error.
  */
 void gtkterm_show_error (GtkTermWindow *window, const char *message) {
-  gtk_label_set_text (GTK_LABEL (window->message), message);
-  gtk_revealer_set_reveal_child (GTK_REVEALER (window->infobar), TRUE);
+  show_message (window, message, TRUE);
+}
+
+/**
+ * @brief Tell something in the message bar of the window.
+ *
+ * @param window The window.
+ *
+ * @param message The text.
+ */
+void gtkterm_show_info (GtkTermWindow *window, const char *message) {
+  show_message (window, message, FALSE);
 }
 
 /**
@@ -562,6 +590,7 @@ static void gtkterm_window_class_init (GtkTermWindowClass *class) {
   gtk_widget_class_bind_template_child (widget_class, GtkTermWindow, context_menu);
   gtk_widget_class_bind_template_child (widget_class, GtkTermWindow, message);
   gtk_widget_class_bind_template_child (widget_class, GtkTermWindow, infobar);
+  gtk_widget_class_bind_template_child (widget_class, GtkTermWindow, message_box);
   gtk_widget_class_bind_template_callback (widget_class, on_message_closed);
 
   /** The labels of the status bar, kept in arrays */
