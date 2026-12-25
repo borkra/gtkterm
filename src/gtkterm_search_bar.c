@@ -19,6 +19,7 @@
 #include <pcre2.h>
 
 #include "gtkterm_search_bar.h"
+#include "gtkterm_window.h"
 
 /**
  * @brief State of one search bar, attached to its widget.
@@ -77,10 +78,7 @@ static void search_find (GtkTermSearch *search, gboolean backwards) {
 
 		search->regex = vte_regex_new_for_search (pattern, -1, PCRE2_MULTILINE | PCRE2_CASELESS, &error);
 		if (search->regex == NULL) {
-			GtkAlertDialog *dialog = gtk_alert_dialog_new ("%s", error->message);
-
-			gtk_alert_dialog_show (dialog, search->parent);
-			g_object_unref (dialog);
+			gtkterm_show_error (GTKTERM_WINDOW (search->parent), error->message);
 			return;
 		}
 
