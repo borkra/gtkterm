@@ -247,6 +247,12 @@ static void on_send_response (GObject *source, GAsyncResult *result, gpointer da
 		.wait_char = conf->char_queue > 0 ? conf->char_queue : -1,
 	};
 
+	/** A file which fits into the queue is simply sent like typed data */
+	if (gtkterm_tx_queue_put_file (job->queue, filename, &options)) {
+		job_free (job);
+		return;
+	}
+
 	g_signal_connect (job->queue, "progress", G_CALLBACK (on_progress), job);
 	g_signal_connect (job->queue, "file-done", G_CALLBACK (on_file_done), job);
 	gtkterm_terminal_set_sending_file (terminal, TRUE);

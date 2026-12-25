@@ -12,6 +12,7 @@ gtkterm_sources = [
 	'gtkterm_tx_queue.c',
 	'gtkterm_sleep_monitor.c',
 	'gtkterm_modem_monitor.c',
+	'gtkterm_rs485.c',
 	'gtkterm_log.c',
 	'gtkterm_cmdline.c',
 	'gtkterm.c',

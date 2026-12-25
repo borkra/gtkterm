@@ -648,7 +648,7 @@ static void gtkterm_terminal_dispose (GObject *object) {
         gtkterm_serial_port_set_buffer (priv->serial_port, NULL);
     }
 
-    g_clear_object (&priv->term_buffer);
+    g_clear_pointer (&priv->term_buffer, gtkterm_buffer_free);
     g_clear_object (&priv->serial_port);
     g_clear_object (&priv->log);
 
@@ -664,13 +664,9 @@ static void gtkterm_terminal_finalize (GObject *object) {
     GtkTermTerminalPrivate *priv = gtkterm_terminal_get_instance_private (GTKTERM_TERMINAL (object));
 
     g_free (priv->section);
-    if (priv->term_conf != NULL)
-        g_clear_pointer (&priv->term_conf->font, pango_font_description_free);
-    if (priv->term_conf != NULL)
-        g_free (priv->term_conf->default_file);
+    if (priv->term_conf != NULL && priv->port_conf != NULL)
+        gtkterm_configuration_clear (priv->port_conf, priv->term_conf);
     g_free (priv->term_conf);
-    if (priv->port_conf != NULL)
-        g_free (priv->port_conf->port);
     g_free (priv->port_conf);
 
     G_OBJECT_CLASS (gtkterm_terminal_parent_class)->finalize (object);

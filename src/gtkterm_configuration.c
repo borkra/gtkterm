@@ -353,6 +353,19 @@ static gboolean write_file (GtkTermConfiguration *self, GError **error) {
 }
 
 /**
+ * @brief Free what loading a configuration allocated.
+ *
+ * @param port The port settings.
+ *
+ * @param term The terminal settings.
+ */
+void gtkterm_configuration_clear (port_config_t *port, term_config_t *term) {
+	g_clear_pointer (&port->port, g_free);
+	g_clear_pointer (&term->default_file, g_free);
+	g_clear_pointer (&term->font, pango_font_description_free);
+}
+
+/**
  * @brief Read the configuration file, creating it if there is none.
  *
  * Does nothing if the file is open already.
@@ -386,8 +399,7 @@ char *gtkterm_configuration_open (GtkTermConfiguration *self) {
 
 		gtkterm_configuration_load (self, DEFAULT_SECTION, port, term);
 		gboolean saved = gtkterm_configuration_save (self, DEFAULT_SECTION, port, term, &error);
-		g_free (port->port);
-		pango_font_description_free (term->font);
+		gtkterm_configuration_clear (port, term);
 
 		self->message = g_strdup (saved ? _("Configuration file with [default] configuration has been created and saved")
 										: error->message);
@@ -559,9 +571,7 @@ void gtkterm_configuration_print (GtkTermConfiguration *self, const char *sectio
 	for (int i = 0; i < macro_count (); i++)
 		g_printf ("[%2d] %-8s  %s\n", i, macros[i].shortcut, macros[i].action);
 
-	g_free (port->port);
-	g_free (term->default_file);
-	pango_font_description_free (term->font);
+	gtkterm_configuration_clear (port, term);
 }
 
 /**

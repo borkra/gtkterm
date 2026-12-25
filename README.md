@@ -36,7 +36,7 @@ F8 | Toggle RTS
 See `man gtkterm` or `gtkterm --help` for more information on available command line interface options.
 
 ### Notes on RS485:
-The RS485 flow control is a software user-space emulation and therefore may not work for all configurations (won't respond quickly enough). If this is the case for your setup, you will need to either use a dedicated RS232 to RS485 converter, or look for a kernel level driver. This is an inherent limitation to user space programs.
+With RS485 flow control the serial driver switches RTS (`TIOCSRS485`) when it supports that with the configured delays; most drivers limit them to 100 ms. Otherwise GtkTerm switches RTS itself, which may not be quick enough for every setup. If that is the case for yours, use a shorter delay, a serial port whose driver supports RS485, or a dedicated RS232 to RS485 converter.
 
 ### Scriptability with Signals
 Some microcontrollers and other embedded devices are flashed using the same serial interface that is also used for outputting debug information. To facilitate rapid development on these platforms, GTKTerm supports the following UNIX signals:

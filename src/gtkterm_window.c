@@ -292,6 +292,9 @@ void gtkterm_window_show_transfer (GtkTermWindow *window, gboolean sending) {
   gtk_widget_set_visible (window->transfer_box, sending);
   gtk_widget_set_sensitive (window->hex_entry, !sending);
   gtkterm_actions_set_sending (window, sending);
+  /* The keyboard focus was on the hidden row or a disabled widget */
+  if (!sending)
+    gtk_widget_grab_focus (GTK_WIDGET (window->terminal_window));
 }
 
 /**

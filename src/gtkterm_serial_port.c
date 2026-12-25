@@ -54,6 +54,7 @@
 #include "gtkterm_tx_queue.h"
 #include "gtkterm_terminal.h"
 #include "gtkterm_buffer.h"
+#include "gtkterm_rs485.h"
 
 const char GtkTermSerialPortStateString [][DEFAULT_STRING_LEN] = {
 	N_("Connected"),
@@ -71,6 +72,7 @@ typedef struct {
     port_config_t *port_conf;			/**< The configuration for the serial port				*/
     struct termios port_termios;		/**< Saved port termios configuration for this port		*/
 	GtkTermTxQueue *tx_queue;			/**< Queue for the data to the device					*/
+	GtkTermRs485Driver rs485_driver;	/**< Half duplex done by the driver		*/
 	GtkTermBuffer *buffer;				/**< Gets the received data, not owned	*/
     GInputStream *input_stream;			/**< The incomming stream from the device				*/
     GCancellable *cancellable;			/**< Allowing canceling async operation (reading port)	*/
@@ -113,17 +115,18 @@ static int gtkterm_serial_port_open (GtkTermSerialPort *, gboolean);
 static void gtkterm_serial_port_open_failed (GtkTermSerialPort *, GError *, gboolean);
 static int gtkterm_serial_port_close (GtkTermSerialPort *);
 static int gtkterm_serial_port_lock (GtkTermSerialPort *, GError **);
-int gtkterm_serial_port_unlock (GtkTermSerialPort *);
-void gtkterm_serial_port_set_status (GtkTermSerialPort *, GtkTermSerialPortState, GError *);
+static int gtkterm_serial_port_unlock (GtkTermSerialPort *);
+static void gtkterm_serial_port_set_status (GtkTermSerialPort *, GtkTermSerialPortState, GError *);
 static void gtkterm_serial_port_serial_data_received (GObject *, GAsyncResult *, gpointer);
 
 /** Data read from the port, filled again only after it has been handled */
 static char receive_buffer[GTKTERM_SERIAL_PORT_RECEIVE_BUFFER_SIZE];
-static gssize gtkterm_serial_port_write (const char *, gsize, gpointer);
+static void gtkterm_serial_port_write_failed (int, gpointer);
 static void gtkterm_serial_port_fail (GtkTermSerialPort *, GError *);
 static void gtkterm_serial_port_prepare_for_sleep (GtkTermSleepMonitor *, gboolean, gpointer);
+static void gtkterm_serial_port_event_udev (GUdevClient *, const char *, GUdevDevice *, gpointer);
+static void gtkterm_serial_port_device_monitor (GtkTermSerialPort *);
 static void gtkterm_serial_port_control_signals_read (gpointer);
-static void gtkterm_serial_port_set_rts (GtkTermSerialPort *, gboolean);
 void gtkterm_serial_port_set_signals (GtkTermSerialPort *, unsigned int);
 
 
@@ -215,7 +218,7 @@ static void gtkterm_serial_port_prepare_for_sleep (GtkTermSleepMonitor *monitor 
  * 
  * @param user_data The GtkTermSerialPort structure.
  */
-void gtkterm_serial_port_event_udev(GUdevClient *client G_GNUC_UNUSED, const char *action, GUdevDevice *device, gpointer user_data) {
+static void gtkterm_serial_port_event_udev(GUdevClient *client G_GNUC_UNUSED, const char *action, GUdevDevice *device, gpointer user_data) {
 	GtkTermSerialPort *self = GTKTERM_SERIAL_PORT(user_data);
     GtkTermSerialPortPrivate *priv = gtkterm_serial_port_get_instance_private (self);	
 
@@ -247,7 +250,7 @@ void gtkterm_serial_port_event_udev(GUdevClient *client G_GNUC_UNUSED, const cha
  *
  * @param self The serial port.
  */
-extern void gtkterm_serial_port_device_monitor (GtkTermSerialPort *self) {
+static void gtkterm_serial_port_device_monitor (GtkTermSerialPort *self) {
     GtkTermSerialPortPrivate *priv = gtkterm_serial_port_get_instance_private (self);	
 	const char *const subsystems[] = { "tty", NULL };
 
@@ -445,10 +448,26 @@ static int gtkterm_serial_port_open (GtkTermSerialPort *self, gboolean show_erro
 
     tcflush (priv->port_fd, TCIOFLUSH);
 
+    gtkterm_tx_queue_attach (priv->tx_queue, priv->port_fd, gtkterm_serial_port_write_failed, self);
+
+	if (priv->port_conf->flow_control == GTKTERM_SERIAL_PORT_FLOWCONTROL_RS485_HD) {
+		gboolean driver = gtkterm_rs485_driver_enable (&priv->rs485_driver, priv->port_fd,
+													   priv->port_conf->rs485_rts_time_before_transmit,
+													   priv->port_conf->rs485_rts_time_after_transmit);
+
+		g_debug ("RS485 half duplex done by %s", driver ? "the driver" : "GtkTerm");
+
+		if (!driver)
+			gtkterm_tx_queue_set_half_duplex (priv->tx_queue,
+											  priv->port_conf->rs485_rts_time_before_transmit,
+											  priv->port_conf->rs485_rts_time_after_transmit,
+											  /* start, data, parity and stop bits */
+											  (2 + priv->port_conf->bits + priv->port_conf->stopbits) * 1000000U / actual);
+	}
+
 	/** Set the streams for communicating with the device */
     priv->input_stream = g_unix_input_stream_new (priv->port_fd, FALSE);
     priv->cancellable = g_cancellable_new ();
-    gtkterm_tx_queue_attach (priv->tx_queue, priv->port_fd, gtkterm_serial_port_write, self);
 
     g_input_stream_read_async (priv->input_stream,
                                      receive_buffer,
@@ -495,6 +514,8 @@ static int gtkterm_serial_port_close (GtkTermSerialPort *self) {
 
 		/** Drop pending data while the port is still open */
 		gtkterm_tx_queue_detach (priv->tx_queue);
+
+		gtkterm_rs485_driver_restore (&priv->rs485_driver, priv->port_fd);
 
 		/** Set the saved termios back to the port */
 		tcsetattr(priv->port_fd , TCSANOW, &priv->port_termios);
@@ -583,6 +604,7 @@ static void gtkterm_serial_port_class_constructed(GObject *object) {
 	GtkTermSerialPort *self = GTKTERM_SERIAL_PORT(object);
 
 	gtkterm_serial_port_device_monitor (self);
+
 
 
 	/** Install the user signals */
@@ -759,7 +781,7 @@ static void gtkterm_serial_port_init (GtkTermSerialPort *self) {
  * 
  * @return int The result of the lock operation.
  */
-int gtkterm_serial_port_unlock (GtkTermSerialPort *self) {
+static int gtkterm_serial_port_unlock (GtkTermSerialPort *self) {
     GtkTermSerialPortPrivate *priv = gtkterm_serial_port_get_instance_private (self);
 	int rc = 0;
 
@@ -803,7 +825,7 @@ static int gtkterm_serial_port_lock (GtkTermSerialPort *self, GError **error) {
  * 
  * @param error The port error to set.
  */
-void gtkterm_serial_port_set_status (GtkTermSerialPort *self, GtkTermSerialPortState new_status, GError *error) {
+static void gtkterm_serial_port_set_status (GtkTermSerialPort *self, GtkTermSerialPortState new_status, GError *error) {
     GtkTermSerialPortPrivate *priv = gtkterm_serial_port_get_instance_private (self);
 
 	priv->port_status = new_status;
@@ -859,65 +881,15 @@ static void gtkterm_serial_port_fail (GtkTermSerialPort *self, GError *error) {
 }
 
 /**
- * @brief Write function of the transmit queue.
+ * @brief The transmit queue could not write to the port.
  *
- * If necessary the RS485 signals are set.
+ * @param reason The errno of the write.
  *
- * @param data The data to write.
- *
- * @param length The length of the data.
- *
- * @param user_data The serial port struct.
- *
- * @return The bytes written, 0 if the port would block, -1 on error.
+ * @param user_data The serial port.
  */
-static gssize gtkterm_serial_port_write (const char *data, gsize length, gpointer user_data) {
-    GtkTermSerialPort *self = GTKTERM_SERIAL_PORT (user_data);
-    GtkTermSerialPortPrivate *priv = gtkterm_serial_port_get_instance_private (self);
-	gboolean half_duplex = priv->port_conf->flow_control == GTKTERM_SERIAL_PORT_FLOWCONTROL_RS485_HD;
-	gssize written;
-
-	if (priv->port_fd == -1)
-		return -1;
-
-	if (half_duplex) {
-		/* set RTS (start to send) */
-		gtkterm_serial_port_set_rts (self, TRUE);
-
-		if (priv->port_conf->rs485_rts_time_before_transmit > 0)
-			usleep (priv->port_conf->rs485_rts_time_before_transmit * 1000);
-
-		/** Setting RTS closes the port on failure */
-		if (priv->port_fd == -1)
-			return -1;
-	}
-
-	written = write (priv->port_fd, data, length);
-
-	/** The port is non-blocking: a full kernel buffer is not an error */
-	if (written == -1 && (errno == EAGAIN || errno == EWOULDBLOCK || errno == EINTR))
-		written = 0;
-
-	if (written == -1) {
-		GError *error = g_error_new (G_IO_ERROR, g_io_error_from_errno (errno),
-									 _ ("Write failed: %s"), g_strerror (errno));
-
-		gtkterm_serial_port_fail (self, error);
-		return -1;
-	}
-
-	if (half_duplex) {
-		/** Wait till all chars are send */
-		tcdrain (priv->port_fd);
-
-		if (priv->port_conf->rs485_rts_time_after_transmit > 0)
-			usleep (priv->port_conf->rs485_rts_time_after_transmit * 1000);
-
-		/** Reset RTS (end of send, now receiving back) */
-		gtkterm_serial_port_set_rts (self, FALSE);
-	}
-
-	return written;
+static void gtkterm_serial_port_write_failed (int reason, gpointer user_data) {
+	gtkterm_serial_port_fail (user_data, g_error_new (G_IO_ERROR, g_io_error_from_errno (reason),
+													  _("Write failed: %s"), g_strerror (reason)));
 }
 
 /**
@@ -1039,30 +1011,15 @@ void gtkterm_serial_port_set_signals (GtkTermSerialPort *self, unsigned int para
         return;
     }
 
-    /** Set the DTR signal */
-    if (param == 0) {
-        if (stat_ & TIOCM_DTR)
-            stat_ &= ~TIOCM_DTR;
-        else
-            stat_ |= TIOCM_DTR;
+    /** Toggle DTR (0) or RTS (1) */
+    if (param <= 1) {
+        stat_ ^= param == 0 ? TIOCM_DTR : TIOCM_RTS;
 
 		/** Failure during setting the signal */
         if (ioctl (priv->port_fd, TIOCMSET, &stat_) == -1) {
 			gtkterm_serial_port_fail (self, g_error_new (G_IO_ERROR, g_io_error_from_errno (errno),
-					_ ("DTR write failed: %s"), g_strerror (errno)));
+					param == 0 ? _ ("DTR write failed: %s") : _ ("RTS write failed: %s"), g_strerror (errno)));
         }
-    }
-    /** Set the RTS signal */
-    else if (param == 1) {
-        if (stat_ & TIOCM_RTS)
-            stat_ &= ~TIOCM_RTS;
-        else
-            stat_ |= TIOCM_RTS;
-			
-        if (ioctl (priv->port_fd, TIOCMSET, &stat_) == -1) {
-   			gtkterm_serial_port_fail (self, g_error_new (G_IO_ERROR, g_io_error_from_errno (errno),
-   					_ ("RTS write failed: %s"), g_strerror (errno)));		
-		}
     }
 
 	/** The driver does not report changes of DTR and RTS, so show them now */
@@ -1149,21 +1106,6 @@ static void gtkterm_serial_port_control_signals_read (gpointer data) {
 
         g_object_notify (G_OBJECT (self), "port-signals");
     }
-}
-
-/**
- * @brief Set or clear RTS, used to key a half duplex transceiver.
- *
- * @param self The serial port.
- *
- * @param on The new level.
- */
-static void gtkterm_serial_port_set_rts (GtkTermSerialPort *self, gboolean on) {
-	GtkTermSerialPortPrivate *priv = gtkterm_serial_port_get_instance_private (self);
-	int bit = TIOCM_RTS;
-
-	if (priv->port_fd != -1)
-		ioctl (priv->port_fd, on ? TIOCMBIS : TIOCMBIC, &bit);
 }
 
 /**

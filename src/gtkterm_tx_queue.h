@@ -22,12 +22,13 @@
 #define GTKTERM_TX_QUEUE_STALL_TIMEOUT	5000
 
 /**
- * @brief Writes data to the port.
+ * @brief Writing to the port failed.
  *
- * @return The number of bytes written, 0 if the port would block,
- *         or -1 on a fatal error.
+ * @param reason The errno of the write.
+ *
+ * @param user_data The user data.
  */
-typedef gssize (*GtkTermTxWriteFunc) (const char *data, gsize length, gpointer user_data);
+typedef void (*GtkTermTxFailedFunc) (int reason, gpointer user_data);
 
 /**
  * @brief Options for sending a file.
@@ -50,9 +51,11 @@ typedef struct _GtkTermBuffer GtkTermBuffer;
 GtkTermTxQueue *gtkterm_tx_queue_new (void);
 void gtkterm_tx_queue_set_echo (GtkTermTxQueue *, GtkTermBuffer *);
 
-void gtkterm_tx_queue_attach (GtkTermTxQueue *, int, GtkTermTxWriteFunc, gpointer);
+void gtkterm_tx_queue_attach (GtkTermTxQueue *, int, GtkTermTxFailedFunc, gpointer);
+void gtkterm_tx_queue_set_half_duplex (GtkTermTxQueue *, int, int, unsigned int);
 void gtkterm_tx_queue_detach (GtkTermTxQueue *);
 gsize gtkterm_tx_queue_send (GtkTermTxQueue *, const char *, gsize);
+gboolean gtkterm_tx_queue_put_file (GtkTermTxQueue *, const char *, const GtkTermTxFileOptions *);
 gboolean gtkterm_tx_queue_send_file (GtkTermTxQueue *, const char *, const GtkTermTxFileOptions *, GError **);
 void gtkterm_tx_queue_data_received (GtkTermTxQueue *, const char *, gsize);
 void gtkterm_tx_queue_abort (GtkTermTxQueue *);

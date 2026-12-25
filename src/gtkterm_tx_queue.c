@@ -24,6 +24,9 @@
 /*      "file-done"     (gboolean success)                              */
 /*      "stalled"       Nothing could be written, the queue was dropped */
 
+#include <termios.h>
+#include <unistd.h>
+#include <sys/ioctl.h>
 #include <errno.h>
 #include <stdio.h>
 #include <string.h>
@@ -46,8 +49,14 @@ typedef struct {
 	gsize overflow_sent;			/**< Bytes of it already moved to the buffer		*/
 
 	int port_fd;					/**< Port to watch, -1 if detached			*/
-	GtkTermTxWriteFunc write;		/**< Writes to the port						*/
-	gpointer write_data;			/**< User data for write					*/
+	GtkTermTxFailedFunc failed;		/**< Told when writing to the port fails		*/
+	gpointer failed_data;			/**< User data for failed					*/
+	gboolean half_duplex;			/**< RTS is switched here around the data		*/
+	gboolean rts_on;				/**< RTS is on for sending						*/
+	unsigned int rts_source;		/**< Waiting before the data or after it		*/
+	int rts_before;					/**< Time between RTS on and the data (ms)		*/
+	int rts_after;					/**< Time between the data and RTS off (ms)		*/
+	unsigned int char_time;			/**< Time to send one character (us)			*/
 	GtkTermBuffer *echo;			/**< Gets what was written, or NULL			*/
 
 	unsigned int io_source;			/**< G_IO_OUT watch							*/
@@ -63,6 +72,7 @@ typedef struct {
 	goffset file_base;				/**< Bytes queued before the file			*/
 	gboolean paused;				/**< Waiting for wait_char					*/
 	gboolean pause_pending;			/**< Pause once the line has drained		*/
+	gboolean wait_seen;				/**< The wait character came before the pause		*/
 
 } GtkTermTxQueuePrivate;
 
@@ -133,6 +143,37 @@ static void gtkterm_tx_queue_file_complete (GtkTermTxQueue *self, gboolean succe
 }
 
 /**
+ * @brief Switch RTS of the port.
+ *
+ * @param self The queue.
+ *
+ * @param on The new state.
+ */
+static void gtkterm_tx_queue_set_rts (GtkTermTxQueue *self, gboolean on) {
+	GtkTermTxQueuePrivate *priv = gtkterm_tx_queue_get_instance_private (self);
+	int bit = TIOCM_RTS;
+
+	ioctl (priv->port_fd, on ? TIOCMBIS : TIOCMBIC, &bit);
+	priv->rts_on = on;
+}
+
+/**
+ * @brief End half duplex sending at once, dropping what has not left yet.
+ *
+ * @param self The queue.
+ */
+static void gtkterm_tx_queue_stop_rts (GtkTermTxQueue *self) {
+	GtkTermTxQueuePrivate *priv = gtkterm_tx_queue_get_instance_private (self);
+
+	g_clear_handle_id (&priv->rts_source, g_source_remove);
+
+	if (priv->rts_on && priv->port_fd != -1) {
+		tcflush (priv->port_fd, TCOFLUSH);
+		gtkterm_tx_queue_set_rts (self, FALSE);
+	}
+}
+
+/**
  * @brief Drop all pending data and cancel a running file transfer.
  *
  * @param self The queue.
@@ -143,33 +184,36 @@ void gtkterm_tx_queue_abort (GtkTermTxQueue *self) {
 	g_clear_handle_id (&priv->io_source, g_source_remove);
 	g_clear_handle_id (&priv->stall_source, g_source_remove);
 	g_clear_handle_id (&priv->delay_source, g_source_remove);
+	gtkterm_tx_queue_stop_rts (self);
 	priv->head = 0;
 	priv->length = 0;
 	g_byte_array_set_size (priv->overflow, 0);
 	priv->overflow_sent = 0;
 	priv->generation++;
+	priv->wait_seen = FALSE;
 
 	gtkterm_tx_queue_file_complete (self, FALSE);
 }
 
 /**
- * @brief Connect the queue to an open port.
+ * @brief Attach the queue to an open port.
  *
  * @param self The queue.
  *
- * @param port_fd Non-blocking file descriptor of the port.
+ * @param port_fd File descriptor of the non-blocking port.
  *
- * @param write Function which writes to the port.
+ * @param failed Called when writing fails. It is expected to close the port.
  *
- * @param user_data User data for the write function.
+ * @param user_data User data for failed.
  */
-void gtkterm_tx_queue_attach (GtkTermTxQueue *self, int port_fd, GtkTermTxWriteFunc write, gpointer user_data) {
+void gtkterm_tx_queue_attach (GtkTermTxQueue *self, int port_fd, GtkTermTxFailedFunc failed, gpointer user_data) {
 	GtkTermTxQueuePrivate *priv = gtkterm_tx_queue_get_instance_private (self);
 
-	gtkterm_tx_queue_abort (self);
+	gtkterm_tx_queue_detach (self);
+
 	priv->port_fd = port_fd;
-	priv->write = write;
-	priv->write_data = user_data;
+	priv->failed = failed;
+	priv->failed_data = user_data;
 }
 
 /**
@@ -180,6 +224,9 @@ void gtkterm_tx_queue_attach (GtkTermTxQueue *self, int port_fd, GtkTermTxWriteF
 void gtkterm_tx_queue_detach (GtkTermTxQueue *self) {
 	GtkTermTxQueuePrivate *priv = gtkterm_tx_queue_get_instance_private (self);
 
+	/** RTS goes off while there is still a port */
+	gtkterm_tx_queue_stop_rts (self);
+	priv->half_duplex = FALSE;
 	priv->port_fd = -1;
 	gtkterm_tx_queue_abort (self);
 }
@@ -267,6 +314,62 @@ gsize gtkterm_tx_queue_send (GtkTermTxQueue *self, const char *data, gsize lengt
 }
 
 /**
+ * @brief Put a whole file into the queue, if it fits and needs no pacing.
+ *
+ * It is then sent like typed data, without progress or a locked window.
+ *
+ * @param self The queue.
+ *
+ * @param filename The file.
+ *
+ * @param options How to send it.
+ *
+ * @return FALSE if nothing was queued, send it with gtkterm_tx_queue_send_file().
+ */
+gboolean gtkterm_tx_queue_put_file (GtkTermTxQueue *self, const char *filename,
+									const GtkTermTxFileOptions *options) {
+	GtkTermTxQueuePrivate *priv = gtkterm_tx_queue_get_instance_private (self);
+	g_autofree char *contents = NULL;
+	g_autoptr (GString) text = NULL;
+	gsize length = 0;
+	GStatBuf info;
+
+	if (priv->port_fd == -1 || priv->file != NULL || priv->overflow->len > 0)
+		return FALSE;
+
+	if (options->text_mode && (options->line_delay > 0 || options->wait_char != -1))
+		return FALSE;
+
+	gsize space = GTKTERM_TX_QUEUE_CAPACITY - priv->length;
+
+	/** Anything else, like a pipe, cannot be checked before reading it */
+	if (g_stat (filename, &info) != 0 || !S_ISREG (info.st_mode) || (guint64) info.st_size > space ||
+		!g_file_get_contents (filename, &contents, &length, NULL))
+		return FALSE;
+
+	const char *data = contents;
+
+	if (options->text_mode && options->crlf_auto) {
+		text = g_string_sized_new (length);
+
+		for (gsize i = 0; i < length; i++) {
+			if (contents[i] == '\n' && (i == 0 || contents[i - 1] != '\r'))
+				g_string_append_c (text, '\r');
+			g_string_append_c (text, contents[i]);
+		}
+		data = text->str;
+		length = text->len;
+	}
+
+	if (length > space)
+		return FALSE;
+
+	gtkterm_tx_queue_send (self, data, length);
+
+	return TRUE;
+}
+
+/**
  * @brief Send a file over the port.
  *
  * Data already queued is sent first.
@@ -331,12 +434,18 @@ gboolean gtkterm_tx_queue_send_file (GtkTermTxQueue *self, const char *filename,
 void gtkterm_tx_queue_data_received (GtkTermTxQueue *self, const char *data, gsize length) {
 	GtkTermTxQueuePrivate *priv = gtkterm_tx_queue_get_instance_private (self);
 
-	if (priv->file == NULL || !priv->paused || priv->options.wait_char == -1)
+	if (priv->file == NULL || priv->options.wait_char == -1)
 		return;
 
-	if (memchr (data, priv->options.wait_char, length) != NULL) {
+	if (memchr (data, priv->options.wait_char, length) == NULL)
+		return;
+
+	if (priv->paused) {
 		priv->paused = FALSE;
 		gtkterm_tx_queue_drain (self);
+	} else if (priv->rts_on) {
+		/** The answer is here before the line counts as sent */
+		priv->wait_seen = TRUE;
 	}
 }
 
@@ -393,9 +502,9 @@ static gboolean gtkterm_tx_queue_delay_done (gpointer user_data) {
 
 	priv->delay_source = 0;
 
-	if (priv->options.wait_char != -1)
-		priv->paused = TRUE;
-	else
+	priv->paused = priv->options.wait_char != -1 && !priv->wait_seen;
+	priv->wait_seen = FALSE;
+	if (!priv->paused)
 		gtkterm_tx_queue_drain (self);
 
 	return G_SOURCE_REMOVE;
@@ -451,6 +560,128 @@ static gboolean gtkterm_tx_queue_stalled (gpointer user_data) {
 }
 
 /**
+ * @brief Send all data with RTS on, for a driver which cannot do that itself.
+ *
+ * Call this after attaching, detaching ends it.
+ *
+ * @param self The queue.
+ *
+ * @param before Time between RTS on and the data (ms).
+ *
+ * @param after Time between the data and RTS off (ms).
+ *
+ * @param char_time Time to send one character (us).
+ */
+void gtkterm_tx_queue_set_half_duplex (GtkTermTxQueue *self, int before, int after, unsigned int char_time) {
+	GtkTermTxQueuePrivate *priv = gtkterm_tx_queue_get_instance_private (self);
+
+	priv->half_duplex = TRUE;
+	priv->rts_before = before;
+	priv->rts_after = after;
+	priv->char_time = char_time;
+}
+
+/**
+ * @brief The delay before the data is over.
+ *
+ * @param user_data The queue.
+ *
+ * @return G_SOURCE_REMOVE.
+ */
+static gboolean gtkterm_tx_queue_rts_ready (gpointer user_data) {
+	GtkTermTxQueuePrivate *priv = gtkterm_tx_queue_get_instance_private (user_data);
+
+	priv->rts_source = 0;
+	gtkterm_tx_queue_drain (user_data);
+
+	return G_SOURCE_REMOVE;
+}
+
+/**
+ * @brief The delay after the data is over, listen again.
+ *
+ * @param user_data The queue.
+ *
+ * @return G_SOURCE_REMOVE.
+ */
+static gboolean gtkterm_tx_queue_rts_release (gpointer user_data) {
+	GtkTermTxQueuePrivate *priv = gtkterm_tx_queue_get_instance_private (user_data);
+
+	priv->rts_source = 0;
+	gtkterm_tx_queue_set_rts (user_data, FALSE);
+	gtkterm_tx_queue_drain (user_data);
+
+	return G_SOURCE_REMOVE;
+}
+
+/**
+ * @brief Time the kernel needs to send what it still holds.
+ *
+ * @param self The queue.
+ *
+ * @return The time in ms, 0 when its buffer is empty.
+ */
+static unsigned int gtkterm_tx_queue_unsent_time (GtkTermTxQueue *self) {
+	GtkTermTxQueuePrivate *priv = gtkterm_tx_queue_get_instance_private (self);
+	int unsent = 0;
+
+	if (ioctl (priv->port_fd, TIOCOUTQ, &unsent) != 0 || unsent <= 0)
+		return 0;
+
+	return (guint64) unsent * priv->char_time / 1000 + 1;
+}
+
+/**
+ * @brief Check on a timer whether the data has left.
+ *
+ * @param user_data The queue.
+ *
+ * @return G_SOURCE_REMOVE.
+ */
+static gboolean gtkterm_tx_queue_check_sent (gpointer user_data) {
+	GtkTermTxQueuePrivate *priv = gtkterm_tx_queue_get_instance_private (user_data);
+	unsigned int wait = gtkterm_tx_queue_unsent_time (user_data);
+
+	if (wait > 0) {
+		priv->rts_source = g_timeout_add_full (G_PRIORITY_HIGH, wait, gtkterm_tx_queue_check_sent, user_data, NULL);
+		return G_SOURCE_REMOVE;
+	}
+
+	/** Only the last bytes in the UART are left, which this waits for */
+	tcdrain (priv->port_fd);
+
+	if (priv->rts_after > 0)
+		priv->rts_source = g_timeout_add_full (G_PRIORITY_HIGH, priv->rts_after, gtkterm_tx_queue_rts_release, user_data, NULL);
+	else
+		gtkterm_tx_queue_rts_release (user_data);
+
+	return G_SOURCE_REMOVE;
+}
+
+/**
+ * @brief Write to the port.
+ *
+ * @param self The queue.
+ *
+ * @param data The data.
+ *
+ * @param length Number of bytes.
+ *
+ * @return The number of bytes written, 0 if the port would block, or -1 with
+ *         errno set.
+ */
+static gssize gtkterm_tx_queue_write (GtkTermTxQueue *self, const char *data, gsize length) {
+	GtkTermTxQueuePrivate *priv = gtkterm_tx_queue_get_instance_private (self);
+	gssize written = write (priv->port_fd, data, length);
+
+	/** The port is non-blocking: a full kernel buffer is not an error */
+	if (written == -1 && (errno == EAGAIN || errno == EWOULDBLOCK || errno == EINTR))
+		written = 0;
+
+	return written;
+}
+
+/**
  * @brief Write as much as the port accepts, refilling from the file.
  *
  * Signal handlers may call abort or send, hence the checks on generation.
@@ -467,14 +698,26 @@ static void gtkterm_tx_queue_drain (GtkTermTxQueue *self) {
 	g_object_ref (self);
 	priv->draining = TRUE;
 
-	while (generation == priv->generation) {
+	/** While RTS is switching, its timer continues from here */
+	while (generation == priv->generation && priv->rts_source == 0) {
 		if (priv->length > 0) {
+			if (priv->half_duplex && !priv->rts_on) {
+				gtkterm_tx_queue_set_rts (self, TRUE);
+				if (priv->rts_before > 0) {
+					priv->rts_source = g_timeout_add (priv->rts_before, gtkterm_tx_queue_rts_ready, self);
+					break;
+				}
+			}
+
 			gsize chunk = MIN (priv->length, GTKTERM_TX_QUEUE_CAPACITY - priv->head);
 			const char *data = (const char *) priv->buffer + priv->head;
-			gssize n = priv->write (data, chunk, priv->write_data);
+			gssize n = gtkterm_tx_queue_write (self, data, chunk);
 
 			if (n < 0) {
+				int reason = errno;
+
 				gtkterm_tx_queue_abort (self);
+				priv->failed (reason, priv->failed_data);
 				break;
 			}
 
@@ -513,6 +756,13 @@ static void gtkterm_tx_queue_drain (GtkTermTxQueue *self) {
 		if (gtkterm_tx_queue_refill (self))
 			continue;
 
+		/** Release RTS before any pause, the answer has to get through */
+		if (priv->rts_on) {
+			priv->rts_source = g_timeout_add_full (G_PRIORITY_HIGH, gtkterm_tx_queue_unsent_time (self),
+												   gtkterm_tx_queue_check_sent, self, NULL);
+			break;
+		}
+
 		if (priv->paused || priv->delay_source != 0)
 			break;
 
@@ -523,10 +773,11 @@ static void gtkterm_tx_queue_drain (GtkTermTxQueue *self) {
 				priv->delay_source = g_timeout_add (priv->options.line_delay, gtkterm_tx_queue_delay_done, self);
 				break;
 			}
-			if (priv->options.wait_char != -1) {
+			if (priv->options.wait_char != -1 && !priv->wait_seen) {
 				priv->paused = TRUE;
 				break;
 			}
+			priv->wait_seen = FALSE;
 		}
 
 		if (priv->file == NULL)

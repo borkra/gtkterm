@@ -83,6 +83,8 @@ void gtkterm_macros_set (const macro_t *list, int count) {
 		copy[i].action = g_strdup (list[i].action);
 		/** Expand once here, not on every key press */
 		copy[i].data = expand_action (copy[i].action, &copy[i].length);
+		if (!gtk_accelerator_parse (copy[i].shortcut, &copy[i].key, &copy[i].mods))
+			copy[i].key = 0;
 	}
 
 	for (int i = 0; i < nr_of_macros; i++) {
@@ -167,12 +169,10 @@ void gtkterm_macros_store (GKeyFile *key_file, const char *section) {
  */
 const macro_t *gtkterm_macros_find (guint keyval, GdkModifierType state) {
 	state &= gtk_accelerator_get_default_mod_mask ();
+	keyval = gdk_keyval_to_lower (keyval);
 
 	for (int i = 0; i < nr_of_macros; i++) {
-		guint key = 0;
-		GdkModifierType mods = 0;
-
-		if (gtk_accelerator_parse (macros[i].shortcut, &key, &mods) && key == gdk_keyval_to_lower (keyval) && mods == state)
+		if (macros[i].key != 0 && macros[i].key == keyval && macros[i].mods == state)
 			return &macros[i];
 	}
 

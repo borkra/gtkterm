@@ -26,6 +26,7 @@ G_DECLARE_FINAL_TYPE (GtkTermConfiguration, gtkterm_configuration, GTKTERM, CONF
 typedef struct _GtkTermConfiguration GtkTermConfiguration;
 
 GtkTermConfiguration *gtkterm_configuration_new (void);
+void gtkterm_configuration_clear (port_config_t *, term_config_t *);
 char *gtkterm_configuration_open (GtkTermConfiguration *);
 void gtkterm_configuration_load (GtkTermConfiguration *, const char *, port_config_t *, term_config_t *);
 gboolean gtkterm_configuration_save (GtkTermConfiguration *, const char *, const port_config_t *, const term_config_t *, GError **);

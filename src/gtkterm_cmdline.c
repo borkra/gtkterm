@@ -82,9 +82,7 @@ static gboolean on_save_section (const char *name G_GNUC_UNUSED, const char *val
 
     gboolean saved = gtkterm_configuration_save (app->config, app->section, &port, &term, error);
 
-    g_free (port.port);
-    g_free (term.default_file);
-    pango_font_description_free (term.font);
+    gtkterm_configuration_clear (&port, &term);
 
     if (!saved)
         return FALSE;

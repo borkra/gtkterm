@@ -11,19 +11,15 @@
 /*      Include file for GtkTermBuffer                                	*/
 /************************************************************************/
 
-#ifndef GTMTERM_BUFFER_H
+#ifndef GTKTERM_BUFFER_H
 #define GTKTERM_BUFFER_H
 
-G_BEGIN_DECLS
+#include "gtkterm_terminal.h"
 
-#define GTKTERM_TYPE_BUFFER gtkterm_buffer_get_type ()
-G_DECLARE_FINAL_TYPE (GtkTermBuffer, gtkterm_buffer, GTKTERM, BUFFER, GObject)
 typedef struct _GtkTermBuffer GtkTermBuffer;
 
 GtkTermBuffer *gtkterm_buffer_new (GtkTermTerminal *, term_config_t *);
-
-G_END_DECLS
-
+void gtkterm_buffer_free (GtkTermBuffer *);
 void gtkterm_buffer_add_data (GtkTermBuffer *, const char *, gsize);
 void gtkterm_buffer_echo (GtkTermBuffer *, const char *, gsize);
 const char *gtkterm_buffer_get_data (GtkTermBuffer *, size_t *);
