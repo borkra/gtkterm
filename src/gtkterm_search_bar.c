@@ -130,6 +130,15 @@ static void search_hide (GtkTermSearch *search) {
 }
 
 /**
+ * @brief Search on Enter, which the entry does not pass on as a key press.
+ *
+ * @param entry The entry.
+ */
+static void entry_activate_cb (GtkSearchEntry *entry) {
+	search_find (search_of (entry), FALSE);
+}
+
+/**
  * @brief Handle Escape and Enter in the search entry.
  *
  * @param controller The key controller.
@@ -179,6 +188,7 @@ GtkWidget *gtkterm_search_bar_new (GtkWindow *parent, VteTerminal *terminal) {
 		"entry_changed_callback", G_CALLBACK (entry_changed_callback),
 		"search_direction_cb", G_CALLBACK (search_direction_cb),
 		"entry_key_press_cb", G_CALLBACK (entry_key_press_cb),
+		"entry_activate_cb", G_CALLBACK (entry_activate_cb),
 		NULL);
 	gtk_builder_set_scope (builder, scope);
 	gtk_builder_add_from_resource (builder, "/com/github/jeija/gtkterm/search_bar.ui", NULL);
