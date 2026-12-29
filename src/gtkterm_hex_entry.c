@@ -151,7 +151,7 @@ GtkWidget *gtkterm_hex_entry_new (GtkTermWindow *window) {
 		"on_hex_key_pressed", G_CALLBACK (on_hex_key_pressed),
 		NULL);
 	gtk_builder_set_scope (builder, scope);
-	gtk_builder_add_from_resource (builder, "/com/github/jeija/gtkterm/hex_entry.ui", NULL);
+	gtk_builder_add_from_resource (builder, "/com/github/wvdakker/gtkterm/hex_entry.ui", NULL);
 
 	GtkWidget *box = GTK_WIDGET (gtk_builder_get_object (builder, "hex_entry_box"));
 

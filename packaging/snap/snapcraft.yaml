@@ -36,7 +36,7 @@ parts:
 apps:
   gtkterm:
     command: usr/bin/gtkterm
-    desktop: usr/share/applications/com.github.jeija.gtkterm.desktop
+    desktop: usr/share/applications/com.github.wvdakker.gtkterm.desktop
     plugs:
       - home
       - network

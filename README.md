@@ -121,7 +121,7 @@ To pass additional arguments to `flatpak-builder`, run the helper directly:
     bash packaging/scripts/build-flatpak.sh --disable-rofiles-fuse
 
 The resulting bundle is written to `gtkterm.flatpak` in the repository root.
-The Flatpak manifest is stored in `packaging/flatpak/com.github.jeija.gtkterm.json`.
+The Flatpak manifest is stored in `packaging/flatpak/com.github.wvdakker.gtkterm.json`.
 
 ### Building An AppImage
 If you have `linuxdeploy` and `appimagetool` installed, build an AppImage via the Meson packaging target:

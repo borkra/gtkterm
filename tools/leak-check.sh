@@ -107,7 +107,7 @@ quit_app() {
 	name=$(app_bus_name) || return 1
 	gdbus call --session \
 		--dest "$name" \
-		--object-path /com/github/jeija/gtkterm \
+		--object-path /com/github/wvdakker/gtkterm \
 		--method org.gtk.Actions.Activate \
 		"quit" [] {} >/dev/null 2>&1
 }

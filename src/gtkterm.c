@@ -107,7 +107,7 @@ static void gtkterm_startup (GApplication *app) {
   G_APPLICATION_CLASS (gtkterm_parent_class)->startup (app);
 
   builder = gtk_builder_new ();
-  gtk_builder_add_from_resource (builder, "/com/github/jeija/gtkterm/menu.ui", NULL);
+  gtk_builder_add_from_resource (builder, "/com/github/wvdakker/gtkterm/menu.ui", NULL);
 
   gtk_application_set_menubar (GTK_APPLICATION (app),
                                G_MENU_MODEL (gtk_builder_get_object (builder, "gtkterm_menubar")));
@@ -118,7 +118,7 @@ static void gtkterm_startup (GApplication *app) {
 
   g_autoptr (GtkCssProvider) css = gtk_css_provider_new ();
 
-  gtk_css_provider_load_from_resource (css, "/com/github/jeija/gtkterm/gtkterm.css");
+  gtk_css_provider_load_from_resource (css, "/com/github/wvdakker/gtkterm/gtkterm.css");
   gtk_style_context_add_provider_for_display (gdk_display_get_default (), GTK_STYLE_PROVIDER (css),
                                               GTK_STYLE_PROVIDER_PRIORITY_APPLICATION);
 }
@@ -224,7 +224,7 @@ int main (int argc, char *argv[]) {
 
 	app = GTK_APPLICATION (g_object_new (GTKTERM_TYPE_APP,
                                        "application-id", 
-                                       "com.github.jeija.gtkterm",
+                                       "com.github.wvdakker.gtkterm",
                                        "flags", 
                                        G_APPLICATION_NON_UNIQUE,
                                        NULL));                                    

@@ -93,13 +93,13 @@ static void select_config (GtkTermWindow *window, const char *title, GCallback o
 		"gtk_widget_activate_default", G_CALLBACK (gtk_widget_activate_default),
 		NULL);
 	gtk_builder_set_scope (builder, scope);
-	gtk_builder_add_from_resource (builder, "/com/github/jeija/gtkterm/select_config_dialog.ui", NULL);
+	gtk_builder_add_from_resource (builder, "/com/github/wvdakker/gtkterm/select_config_dialog.ui", NULL);
 
 	GtkWindow *dialog = GTK_WINDOW (gtk_builder_get_object (builder, "select_config_window"));
 	GtkListBox *list = GTK_LIST_BOX (gtk_builder_get_object (builder, "select_config_list"));
 
 	for (char **section = sections; *section != NULL; section++) {
-		g_autoptr (GtkBuilder) row_builder = gtk_builder_new_from_resource ("/com/github/jeija/gtkterm/config_row.ui");
+		g_autoptr (GtkBuilder) row_builder = gtk_builder_new_from_resource ("/com/github/wvdakker/gtkterm/config_row.ui");
 		GtkLabel *row = GTK_LABEL (gtk_builder_get_object (row_builder, "config_row"));
 
 		gtk_label_set_text (row, *section);
@@ -215,7 +215,7 @@ void gtkterm_config_dialog_save (GtkTermWindow *window) {
 		"gtk_window_destroy", G_CALLBACK (gtk_window_destroy),
 		NULL);
 	gtk_builder_set_scope (builder, scope);
-	gtk_builder_add_from_resource (builder, "/com/github/jeija/gtkterm/save_config_dialog.ui", NULL);
+	gtk_builder_add_from_resource (builder, "/com/github/wvdakker/gtkterm/save_config_dialog.ui", NULL);
 
 	GtkWindow *dialog = GTK_WINDOW (gtk_builder_get_object (builder, "save_config_window"));
 

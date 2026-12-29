@@ -31,7 +31,7 @@ desktop_file_in = configure_file(
 desktop_file_configured = i18n.merge_file(
 	type: 'desktop',
 	input: desktop_file_in,
-	output: 'com.github.jeija.gtkterm.desktop',
+	output: 'com.github.wvdakker.gtkterm.desktop',
 	po_dir: '../po',
 	install: true,
 	install_dir: datadir / 'applications',

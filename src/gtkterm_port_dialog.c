@@ -284,7 +284,7 @@ void gtkterm_port_dialog_show (GtkWindow *parent, GtkTermTerminal *terminal) {
 		"on_baud_dd_changed", G_CALLBACK (on_dd_changed),
 		NULL);
 	gtk_builder_set_scope (builder, scope);
-	gtk_builder_add_from_resource (builder, "/com/github/jeija/gtkterm/port_config_dialog.ui", NULL);
+	gtk_builder_add_from_resource (builder, "/com/github/wvdakker/gtkterm/port_config_dialog.ui", NULL);
 
 #define WIDGET(name) ((gpointer)gtk_builder_get_object (builder, name))
 	window = WIDGET ("port_config_window");

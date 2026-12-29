@@ -30,7 +30,7 @@
             <property name="margin-end">18</property>
             <child>
               <object class="GtkImage">
-                <property name="resource">/com/github/jeija/gtkterm/gtkterm_128x128.png</property>
+                <property name="resource">/com/github/wvdakker/gtkterm/gtkterm_128x128.png</property>
                 <property name="pixel-size">64</property>
               </object>
             </child>

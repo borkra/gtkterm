@@ -453,7 +453,7 @@ void gtkterm_window_show_about (GtkTermWindow *window) {
   g_string_append_printf (s, "\tGTK \t%d.%d.%d\n", gtk_get_major_version (),
                           gtk_get_minor_version (), gtk_get_micro_version ());
 
-  g_autoptr (GtkBuilder) builder = gtk_builder_new_from_resource ("/com/github/jeija/gtkterm/about_dialog.ui");
+  g_autoptr (GtkBuilder) builder = gtk_builder_new_from_resource ("/com/github/wvdakker/gtkterm/about_dialog.ui");
   GtkWindow *dialog = GTK_WINDOW (gtk_builder_get_object (builder, "about_dialog"));
   GtkLabel *info = GTK_LABEL (gtk_builder_get_object (builder, "system_information"));
 
@@ -589,7 +589,7 @@ static void gtkterm_window_class_init (GtkTermWindowClass *class) {
 
 
 
-  gtk_widget_class_set_template_from_resource (widget_class, "/com/github/jeija/gtkterm/gtkterm_main.ui");
+  gtk_widget_class_set_template_from_resource (widget_class, "/com/github/wvdakker/gtkterm/gtkterm_main.ui");
   gtk_widget_class_bind_template_child (widget_class, GtkTermWindow, context_menu);
   gtk_widget_class_bind_template_child (widget_class, GtkTermWindow, message);
   gtk_widget_class_bind_template_child (widget_class, GtkTermWindow, infobar);

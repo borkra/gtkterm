@@ -49,7 +49,7 @@ static GtkTermMacrosDialog *dialog_of (gpointer widget) {
  * @param action Text to send.
  */
 static void append_row (GtkTermMacrosDialog *d, const char *shortcut, const char *action) {
-	g_autoptr (GtkBuilder) builder = gtk_builder_new_from_resource ("/com/github/jeija/gtkterm/macro_row.ui");
+	g_autoptr (GtkBuilder) builder = gtk_builder_new_from_resource ("/com/github/wvdakker/gtkterm/macro_row.ui");
 	GtkWidget *row = GTK_WIDGET (gtk_builder_get_object (builder, "macro_row"));
 
 	gtk_label_set_text (GTK_LABEL (gtk_builder_get_object (builder, "macro_shortcut_label")), shortcut);
@@ -244,7 +244,7 @@ void gtkterm_macros_dialog_show (GtkWindow *parent) {
 		"on_cancel_clicked", G_CALLBACK (on_cancel_clicked),
 		NULL);
 	gtk_builder_set_scope (builder, scope);
-	gtk_builder_add_from_resource (builder, "/com/github/jeija/gtkterm/macros_dialog.ui", NULL);
+	gtk_builder_add_from_resource (builder, "/com/github/wvdakker/gtkterm/macros_dialog.ui", NULL);
 
 	d->window = GTK_WINDOW (gtk_builder_get_object (builder, "macros_window"));
 	d->list = GTK_LIST_BOX (gtk_builder_get_object (builder, "macros_listbox"));

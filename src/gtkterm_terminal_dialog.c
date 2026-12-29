@@ -20,7 +20,7 @@
 
 #include "gtkterm_terminal_dialog.h"
 
-#define DIALOG_RESOURCE "/com/github/jeija/gtkterm/config_terminal_dialog.ui"
+#define DIALOG_RESOURCE "/com/github/wvdakker/gtkterm/config_terminal_dialog.ui"
 
 /**
  * @brief Applies a newly selected font.

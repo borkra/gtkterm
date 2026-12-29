@@ -18,7 +18,7 @@ EOF
 }
 
 ROOT_DIR=$(cd "$(dirname "$0")/../.." && pwd)
-MANIFEST="$ROOT_DIR/packaging/flatpak/com.github.jeija.gtkterm.json"
+MANIFEST="$ROOT_DIR/packaging/flatpak/com.github.wvdakker.gtkterm.json"
 BUILD_DIR="$ROOT_DIR/.flatpak-builder/build"
 REPO_DIR="$ROOT_DIR/.flatpak-repo"
 BUNDLE_PATH="$ROOT_DIR/gtkterm.flatpak"
@@ -61,6 +61,6 @@ flatpak-builder \
 	"$BUILD_DIR" \
 	"$MANIFEST"
 
-flatpak build-bundle "$REPO_DIR" "$BUNDLE_PATH" com.github.jeija.gtkterm stable
+flatpak build-bundle "$REPO_DIR" "$BUNDLE_PATH" com.github.wvdakker.gtkterm stable
 
 echo "Flatpak build complete. Bundle written to: $BUNDLE_PATH"

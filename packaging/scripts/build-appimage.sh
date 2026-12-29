@@ -67,7 +67,7 @@ mkdir -p "$APPDIR"
 DESTDIR="$APPDIR" ninja -C "$BUILD_DIR" install
 
 BINARY="$APPDIR/usr/bin/gtkterm"
-DESKTOP_FILE="$APPDIR/usr/share/applications/com.github.jeija.gtkterm.desktop"
+DESKTOP_FILE="$APPDIR/usr/share/applications/com.github.wvdakker.gtkterm.desktop"
 
 if [[ ! -x "$BINARY" ]]; then
 	echo "Installed binary not found in AppDir: $BINARY" >&2
@@ -79,7 +79,7 @@ if [[ ! -f "$DESKTOP_FILE" ]]; then
 	exit 1
 fi
 
-ICON_FILE=$(find "$APPDIR/usr/share/icons" -type f \( -name 'com.github.jeija.gtkterm.png' -o -name 'gtkterm.png' \) | head -n 1 || true)
+ICON_FILE=$(find "$APPDIR/usr/share/icons" -type f \( -name 'com.github.wvdakker.gtkterm.png' -o -name 'gtkterm.png' \) | head -n 1 || true)
 
 LINUXDEPLOY_CMD=(
 	linuxdeploy

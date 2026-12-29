@@ -191,7 +191,7 @@ GtkWidget *gtkterm_search_bar_new (GtkWindow *parent, VteTerminal *terminal) {
 		"entry_activate_cb", G_CALLBACK (entry_activate_cb),
 		NULL);
 	gtk_builder_set_scope (builder, scope);
-	gtk_builder_add_from_resource (builder, "/com/github/jeija/gtkterm/search_bar.ui", NULL);
+	gtk_builder_add_from_resource (builder, "/com/github/wvdakker/gtkterm/search_bar.ui", NULL);
 
 	search->parent = parent;
 	search->terminal = terminal;
