@@ -11,6 +11,8 @@ doxyfile = configure_file(input: 'Doxyfile.in',
                           configuration: cdata,
                           install: false)
 
-doxygen = find_program('doxygen')
-
-doc_target = run_target('doc',command: [doxygen, doxyfile])
+if doxygen.found()
+	doc_target = run_target('doc', command: [doxygen, doxyfile])
+else
+	message('Documentation target disabled without doxygen')
+endif

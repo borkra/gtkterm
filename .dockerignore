@@ -1,0 +1,9 @@
+# Keep the Docker build context small and reproducible: never ship local
+# build trees or VCS/editor state into the image.
+build/
+builddir/
+.vscode/
+.vscode-ctags
+.git/
+*.o
+*.so
