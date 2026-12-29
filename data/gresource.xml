@@ -1,22 +1,22 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!-- SPDX-License-Identifier: GPL-3.0-or-later -->
 <gresources>
-	<gresource prefix="/com/github/wvdakker/gtkterm">
-		<file compressed="true">gtkterm_main.ui</file>
-		<file compressed="true">menu.ui</file>
-		<file compressed="true">gtkterm.css</file>
-		<!-- From gtk4-port --><file compressed="true">about_dialog.ui</file>
-		<file compressed="true">config_terminal_dialog.ui</file>
-		<file compressed="true">macros_dialog.ui</file>
-		<file compressed="true">macro_row.ui</file>
-		<file compressed="true">save_config_dialog.ui</file>
-		<file compressed="true">select_config_dialog.ui</file>
-		<file compressed="true">port_config_dialog.ui</file>
-		<file compressed="true">search_bar.ui</file>
-		<file compressed="true">config_row.ui</file>
-		<file compressed="true">hex_entry.ui</file>
-		<file compressed="true">gtkterm_64x64.png</file>
-		<file compressed="true">gtkterm_128x128.png</file>
-		<file compressed="true">gtkterm_48x48.png</file>		
-	</gresource>
+  <gresource prefix="/com/github/wvdakker/gtkterm">
+    <file compressed="true">gtkterm_main.ui</file>
+    <file compressed="true">menu.ui</file>
+    <file compressed="true">gtkterm.css</file>
+    <!-- From gtk4-port --><file compressed="true">about_dialog.ui</file>
+    <file compressed="true">config_terminal_dialog.ui</file>
+    <file compressed="true">macros_dialog.ui</file>
+    <file compressed="true">macro_row.ui</file>
+    <file compressed="true">save_config_dialog.ui</file>
+    <file compressed="true">select_config_dialog.ui</file>
+    <file compressed="true">port_config_dialog.ui</file>
+    <file compressed="true">search_bar.ui</file>
+    <file compressed="true">config_row.ui</file>
+    <file compressed="true">hex_entry.ui</file>
+    <file compressed="true">gtkterm_64x64.png</file>
+    <file compressed="true">gtkterm_128x128.png</file>
+    <file compressed="true">gtkterm_48x48.png</file>
+  </gresource>
 </gresources>

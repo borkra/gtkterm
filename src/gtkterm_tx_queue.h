@@ -17,9 +17,9 @@
 #include <gio/gio.h>
 
 /** Number of bytes which can be waiting for transmission */
-#define GTKTERM_TX_QUEUE_CAPACITY		65536
+#define GTKTERM_TX_QUEUE_CAPACITY 65536
 /** Abort if nothing can be written for this long (ms) */
-#define GTKTERM_TX_QUEUE_STALL_TIMEOUT	5000
+#define GTKTERM_TX_QUEUE_STALL_TIMEOUT 5000
 
 /**
  * @brief Writing to the port failed.
@@ -34,10 +34,10 @@ typedef void (*GtkTermTxFailedFunc) (int reason, gpointer user_data);
  * @brief Options for sending a file.
  */
 typedef struct {
-	gboolean text_mode;		/**< Line by line with pacing, else raw binary		*/
-	gboolean crlf_auto;		/**< Send CR LF for a bare LF (text mode)				*/
-	unsigned int line_delay;/**< Pause after each line in ms (text mode)		*/
-	int wait_char;			/**< Wait for this character after a line, -1 = off	*/
+	gboolean text_mode;      /**< Line by line with pacing, else raw binary		*/
+	gboolean crlf_auto;      /**< Send CR LF for a bare LF (text mode)				*/
+	unsigned int line_delay; /**< Pause after each line in ms (text mode)		*/
+	int wait_char;           /**< Wait for this character after a line, -1 = off	*/
 
 } GtkTermTxFileOptions;
 

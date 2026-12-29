@@ -19,16 +19,14 @@
 /**
  * @brief A key combination and the text it sends.
  */
-typedef struct
-{
-	char *shortcut;		//!< Shortcut of the macro, in accelerator notation
-	char *action;		//!< Text to send, with C style escapes
-	guint key;			//!< Key of the shortcut, cached by gtkterm_macros_set()
-	GdkModifierType mods;	//!< Modifiers of the shortcut, cached likewise
-	char *data;			//!< Bytes to send, cached by gtkterm_macros_set()
-	gsize length;		//!< Number of bytes, which may include zeros
-}
-macro_t;
+typedef struct {
+	char *shortcut;       //!< Shortcut of the macro, in accelerator notation
+	char *action;         //!< Text to send, with C style escapes
+	guint key;            //!< Key of the shortcut, cached by gtkterm_macros_set()
+	GdkModifierType mods; //!< Modifiers of the shortcut, cached likewise
+	char *data;           //!< Bytes to send, cached by gtkterm_macros_set()
+	gsize length;         //!< Number of bytes, which may include zeros
+} macro_t;
 
 int macro_count (void);
 void gtkterm_macros_set (const macro_t *, int);

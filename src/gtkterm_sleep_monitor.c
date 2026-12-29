@@ -23,17 +23,14 @@
 struct _GtkTermSleepMonitor {
 	GObject parent_instance;
 
-	GDBusConnection *bus;			/**< The system bus, NULL if not available	*/
-	unsigned int subscription;		/**< PrepareForSleep subscription			*/
+	GDBusConnection *bus;      /**< The system bus, NULL if not available	*/
+	unsigned int subscription; /**< PrepareForSleep subscription			*/
 };
 
 G_DEFINE_TYPE (GtkTermSleepMonitor, gtkterm_sleep_monitor, G_TYPE_OBJECT)
 
 /** @brief Signals of the sleep monitor */
-enum {
-	SIGNAL_PREPARE_FOR_SLEEP,
-	N_SIGNALS
-};
+enum { SIGNAL_PREPARE_FOR_SLEEP, N_SIGNALS };
 
 static unsigned int gtkterm_sleep_monitor_signals[N_SIGNALS];
 
@@ -64,13 +61,9 @@ GtkTermSleepMonitor *gtkterm_sleep_monitor_new (void) {
  *
  * @param user_data Data given when the callback was connected.
  */
-static void gtkterm_sleep_monitor_on_signal (GDBusConnection *bus G_GNUC_UNUSED,
-											 const char *sender G_GNUC_UNUSED,
-											 const char *path G_GNUC_UNUSED,
-											 const char *interface G_GNUC_UNUSED,
-											 const char *name G_GNUC_UNUSED,
-											 GVariant *parameters,
-											 gpointer user_data) {
+static void gtkterm_sleep_monitor_on_signal (GDBusConnection *bus G_GNUC_UNUSED, const char *sender G_GNUC_UNUSED,
+											 const char *path G_GNUC_UNUSED, const char *interface G_GNUC_UNUSED,
+											 const char *name G_GNUC_UNUSED, GVariant *parameters, gpointer user_data) {
 	gboolean going_to_sleep = FALSE;
 
 	if (!g_variant_is_of_type (parameters, G_VARIANT_TYPE ("(b)")))
@@ -107,9 +100,9 @@ static void gtkterm_sleep_monitor_class_init (GtkTermSleepMonitorClass *class) {
 
 	object_class->dispose = gtkterm_sleep_monitor_dispose;
 
-	gtkterm_sleep_monitor_signals[SIGNAL_PREPARE_FOR_SLEEP] = g_signal_new ("prepare-for-sleep",
-		GTKTERM_TYPE_SLEEP_MONITOR, G_SIGNAL_RUN_FIRST, 0, NULL, NULL, NULL,
-		G_TYPE_NONE, 1, G_TYPE_BOOLEAN);
+	gtkterm_sleep_monitor_signals[SIGNAL_PREPARE_FOR_SLEEP] =
+		g_signal_new ("prepare-for-sleep", GTKTERM_TYPE_SLEEP_MONITOR, G_SIGNAL_RUN_FIRST, 0, NULL, NULL, NULL,
+					  G_TYPE_NONE, 1, G_TYPE_BOOLEAN);
 }
 
 /**
@@ -123,8 +116,7 @@ static void gtkterm_sleep_monitor_init (GtkTermSleepMonitor *self) {
 	if (self->bus == NULL)
 		return;
 
-	self->subscription = g_dbus_connection_signal_subscribe (self->bus,
-		"org.freedesktop.login1", "org.freedesktop.login1.Manager",
-		"PrepareForSleep", "/org/freedesktop/login1", NULL,
-		G_DBUS_SIGNAL_FLAGS_NONE, gtkterm_sleep_monitor_on_signal, self, NULL);
+	self->subscription = g_dbus_connection_signal_subscribe (
+		self->bus, "org.freedesktop.login1", "org.freedesktop.login1.Manager", "PrepareForSleep",
+		"/org/freedesktop/login1", NULL, G_DBUS_SIGNAL_FLAGS_NONE, gtkterm_sleep_monitor_on_signal, self, NULL);
 }

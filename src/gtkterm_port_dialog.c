@@ -24,27 +24,27 @@
  * @brief Widgets of one dialog, attached to its window.
  */
 typedef struct {
-	GtkTermTerminal *terminal;		/**< The terminal we configure				*/
-	GtkEditable *port_entry,	/**< Free text for the device */
-		*baud_entry,	/**< Free text for the rate */
-		*wait_entry;	/**< Character to wait for */
-	GtkDropDown *port,	/**< Device of the port */
-		*baud,	/**< Baud rate list */
-		*parity,	/**< Parity list */
-		*bits,	/**< Data bits list */
-		*stopbits,	/**< Stop bits list */
-		*flow;	/**< Flow control list */
-	GtkSpinButton *delay,	/**< Delay at the end of a line */
-		*rts_before,	/**< RS485 time before sending */
-		*rts_after;	/**< RS485 time after sending */
-	GtkCheckButton *wait_check;	/**< Wait for a character instead of a delay */
-	GtkExpander *expander;	/**< Advanced settings */
-	gboolean no_ports;				/**< The port list only has a placeholder	*/
+	GtkTermTerminal *terminal;  /**< The terminal we configure				*/
+	GtkEditable *port_entry,    /**< Free text for the device */
+		*baud_entry,            /**< Free text for the rate */
+		*wait_entry;            /**< Character to wait for */
+	GtkDropDown *port,          /**< Device of the port */
+		*baud,                  /**< Baud rate list */
+		*parity,                /**< Parity list */
+		*bits,                  /**< Data bits list */
+		*stopbits,              /**< Stop bits list */
+		*flow;                  /**< Flow control list */
+	GtkSpinButton *delay,       /**< Delay at the end of a line */
+		*rts_before,            /**< RS485 time before sending */
+		*rts_after;             /**< RS485 time after sending */
+	GtkCheckButton *wait_check; /**< Wait for a character instead of a delay */
+	GtkExpander *expander;      /**< Advanced settings */
+	gboolean no_ports;          /**< The port list only has a placeholder	*/
 
 } GtkTermPortDialog;
 
 /** The flow control list of the dialog has RTS/CTS before Xon/Xoff */
-static const unsigned int flow_order[] = { 0, 2, 1, 3 };
+static const unsigned int flow_order[] = {0, 2, 1, 3};
 
 /**
  * @brief Find the state of the dialog a widget is in.
@@ -113,7 +113,8 @@ static void on_dd_changed (GtkDropDown *list, GParamSpec *pspec G_GNUC_UNUSED, g
  *
  * @param user_data Not used.
  */
-static void check_baud_input (GtkEditable *editable, const char *text, int length, int *position G_GNUC_UNUSED, gpointer user_data G_GNUC_UNUSED) {
+static void check_baud_input (GtkEditable *editable, const char *text, int length, int *position G_GNUC_UNUSED,
+							  gpointer user_data G_GNUC_UNUSED) {
 	for (int i = 0; i < length; i++) {
 		if (!g_ascii_isdigit (text[i])) {
 			g_signal_stop_emission_by_name (editable, "insert-text");
@@ -163,9 +164,9 @@ static void on_port_ok_clicked (GtkButton *button, gpointer user_data G_GNUC_UNU
 		port->baudrate = baud;
 	port->bits = gtk_drop_down_get_selected (d->bits) + 5;
 	port->stopbits = gtk_drop_down_get_selected (d->stopbits) + 1;
-	port->parity = gtk_drop_down_get_selected (d->parity) == 1 ? GTKTERM_SERIAL_PORT_PARITY_ODD :
-				   gtk_drop_down_get_selected (d->parity) == 2 ? GTKTERM_SERIAL_PORT_PARITY_EVEN :
-				   GTKTERM_SERIAL_PORT_PARITY_NONE;
+	port->parity = gtk_drop_down_get_selected (d->parity) == 1   ? GTKTERM_SERIAL_PORT_PARITY_ODD
+				   : gtk_drop_down_get_selected (d->parity) == 2 ? GTKTERM_SERIAL_PORT_PARITY_EVEN
+																 : GTKTERM_SERIAL_PORT_PARITY_NONE;
 	port->flow_control = flow_order[MIN (gtk_drop_down_get_selected (d->flow), 3)];
 	port->rs485_rts_time_before_transmit = gtk_spin_button_get_value_as_int (d->rts_before);
 	port->rs485_rts_time_after_transmit = gtk_spin_button_get_value_as_int (d->rts_after);
@@ -183,11 +184,9 @@ static void on_port_ok_clicked (GtkButton *button, gpointer user_data G_GNUC_UNU
 	 */
 	GtkTermSerialPort *serial = gtkterm_terminal_get_serial_port (d->terminal);
 
-	if (gtkterm_serial_port_get_status (serial) != GTKTERM_SERIAL_PORT_CONNECTED ||
-		port_changed ||
-		previous.baudrate != port->baudrate || previous.bits != port->bits ||
-		previous.stopbits != port->stopbits || previous.parity != port->parity ||
-		previous.flow_control != port->flow_control ||
+	if (gtkterm_serial_port_get_status (serial) != GTKTERM_SERIAL_PORT_CONNECTED || port_changed ||
+		previous.baudrate != port->baudrate || previous.bits != port->bits || previous.stopbits != port->stopbits ||
+		previous.parity != port->parity || previous.flow_control != port->flow_control ||
 		previous.rs485_rts_time_before_transmit != port->rs485_rts_time_before_transmit ||
 		previous.rs485_rts_time_after_transmit != port->rs485_rts_time_after_transmit ||
 		previous_delay != term->delay || previous_char != term->char_queue)
@@ -254,7 +253,7 @@ static void setup_baudrates (GtkTermPortDialog *d, unsigned int current) {
 
 	gtk_drop_down_set_model (d->baud, G_LIST_MODEL (model));
 	g_object_unref (model);
-	gtk_drop_down_set_selected (d->baud, index >= 0 ? (guint)index : gtkterm_baudrate_count);
+	gtk_drop_down_set_selected (d->baud, index >= 0 ? (guint) index : gtkterm_baudrate_count);
 	g_snprintf (text, sizeof text, "%u", current);
 	gtk_editable_set_text (d->baud_entry, text);
 	apply_custom_state (d, d->baud);
@@ -275,18 +274,15 @@ void gtkterm_port_dialog_show (GtkWindow *parent, GtkTermTerminal *terminal) {
 	GtkTermPortDialog *d = g_new0 (GtkTermPortDialog, 1);
 	GtkWindow *window;
 
-	gtk_builder_cscope_add_callback_symbols (GTK_BUILDER_CSCOPE (scope),
-		"on_port_ok_clicked", G_CALLBACK (on_port_ok_clicked),
-		"gtk_window_destroy", G_CALLBACK (gtk_window_destroy),
-		"check_baud_input", G_CALLBACK (check_baud_input),
-		"Grise_Degrise", G_CALLBACK (wait_char_toggled),
-		"on_port_dd_changed", G_CALLBACK (on_dd_changed),
-		"on_baud_dd_changed", G_CALLBACK (on_dd_changed),
-		NULL);
+	gtk_builder_cscope_add_callback_symbols (
+		GTK_BUILDER_CSCOPE (scope), "on_port_ok_clicked", G_CALLBACK (on_port_ok_clicked), "gtk_window_destroy",
+		G_CALLBACK (gtk_window_destroy), "check_baud_input", G_CALLBACK (check_baud_input), "Grise_Degrise",
+		G_CALLBACK (wait_char_toggled), "on_port_dd_changed", G_CALLBACK (on_dd_changed), "on_baud_dd_changed",
+		G_CALLBACK (on_dd_changed), NULL);
 	gtk_builder_set_scope (builder, scope);
 	gtk_builder_add_from_resource (builder, "/com/github/wvdakker/gtkterm/port_config_dialog.ui", NULL);
 
-#define WIDGET(name) ((gpointer)gtk_builder_get_object (builder, name))
+#define WIDGET(name) ((gpointer) gtk_builder_get_object (builder, name))
 	window = WIDGET ("port_config_window");
 	d->terminal = terminal;
 	d->expander = WIDGET ("port_expander");
@@ -306,8 +302,9 @@ void gtkterm_port_dialog_show (GtkWindow *parent, GtkTermTerminal *terminal) {
 #undef WIDGET
 	g_object_set_data_full (G_OBJECT (window), "gtkterm-dialog", d, g_free);
 
-	gtk_drop_down_set_selected (d->parity, port->parity == GTKTERM_SERIAL_PORT_PARITY_ODD ? 1 :
-										   port->parity == GTKTERM_SERIAL_PORT_PARITY_EVEN ? 2 : 0);
+	gtk_drop_down_set_selected (d->parity, port->parity == GTKTERM_SERIAL_PORT_PARITY_ODD    ? 1
+										   : port->parity == GTKTERM_SERIAL_PORT_PARITY_EVEN ? 2
+																							 : 0);
 	gtk_drop_down_set_selected (d->bits, CLAMP (port->bits, 5, 8) - 5);
 	gtk_drop_down_set_selected (d->stopbits, port->stopbits == 2 ? 1 : 0);
 	for (guint i = 0; i < G_N_ELEMENTS (flow_order); i++)
@@ -318,7 +315,7 @@ void gtkterm_port_dialog_show (GtkWindow *parent, GtkTermTerminal *terminal) {
 	gtk_spin_button_set_value (d->rts_after, port->rs485_rts_time_after_transmit);
 
 	if (term->char_queue != -1 && term->char_queue != 0) {
-		char text[2] = { term->char_queue, '\0' };
+		char text[2] = {term->char_queue, '\0'};
 
 		gtk_editable_set_text (d->wait_entry, text);
 		gtk_check_button_set_active (d->wait_check, TRUE);

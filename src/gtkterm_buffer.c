@@ -41,13 +41,13 @@
 
 /** @brief The buffer and the state needed to complete lines and add timestamps */
 struct _GtkTermBuffer {
-	GtkTermTerminal *terminal;			/**< Shows the processed data								*/
-	term_config_t *term_conf;			/**< Settings of the terminal								*/
-	size_t tail;						/**< Number of bytes stored									*/
-	size_t dropped;						/**< Number of older bytes no longer stored					*/
-	bool cr_received;					/**< Reminder if we have a CR received						*/
-	bool need_to_write_timestamp;		/**< Reminder we need to write the timestamp (after a CR)	*/
-	char data[BUFFER_SIZE];				/**< The actual buffer										*/
+	GtkTermTerminal *terminal;    /**< Shows the processed data								*/
+	term_config_t *term_conf;     /**< Settings of the terminal								*/
+	size_t tail;                  /**< Number of bytes stored									*/
+	size_t dropped;               /**< Number of older bytes no longer stored					*/
+	bool cr_received;             /**< Reminder if we have a CR received						*/
+	bool need_to_write_timestamp; /**< Reminder we need to write the timestamp (after a CR)	*/
+	char data[BUFFER_SIZE];       /**< The actual buffer										*/
 };
 
 static unsigned int insert_timestamp (char *);
@@ -245,8 +245,8 @@ void gtkterm_buffer_clear (GtkTermBuffer *self) {
  * @param size Number of bytes.
  */
 void gtkterm_buffer_echo (GtkTermBuffer *self, const char *data, gsize size) {
-    if (self->term_conf->echo)
-        gtkterm_buffer_add_data (self, data, size);
+	if (self->term_conf->echo)
+		gtkterm_buffer_add_data (self, data, size);
 }
 
 /**
@@ -264,6 +264,6 @@ static unsigned int insert_timestamp (char *buffer) {
 	timespec_get (&ts, TIME_UTC);
 	localtime_r (&ts.tv_sec, &tm);
 
-	return g_snprintf (buffer, TIMESTAMP_SIZE, "[%d.%02dh.%02dm.%02ds.%03ld] ",
-					   tm.tm_yday, tm.tm_hour, tm.tm_min, tm.tm_sec, ts.tv_nsec / 1000000L);
+	return g_snprintf (buffer, TIMESTAMP_SIZE, "[%d.%02dh.%02dm.%02ds.%03ld] ", tm.tm_yday, tm.tm_hour, tm.tm_min,
+					   tm.tm_sec, ts.tv_nsec / 1000000L);
 }

@@ -1,65 +1,235 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!-- SPDX-License-Identifier: GPL-3.0-or-later -->
 <interface>
-<menu id="gtkterm_menubar">
-<submenu><attribute name="label" translatable="yes">_File</attribute>
-<section><item><attribute name="label" translatable="yes">_Clear screen</attribute><attribute name="action">win.clear-screen</attribute></item>
-<item><attribute name="label" translatable="yes">Clear scroll_back</attribute><attribute name="action">win.clear-scrollback</attribute></item>
-<item><attribute name="label" translatable="yes">Send _Binary file</attribute><attribute name="action">win.send-binary</attribute></item>
-<item><attribute name="label" translatable="yes">Execute _Script file</attribute><attribute name="action">win.send-script</attribute></item>
-<item><attribute name="label" translatable="yes">_Save RAW file</attribute><attribute name="action">win.save-raw</attribute></item>
-<item><attribute name="label" translatable="yes">Save _ASCII file</attribute><attribute name="action">win.save-ascii</attribute></item></section>
-<section><item><attribute name="label" translatable="yes">_Quit</attribute><attribute name="action">app.quit</attribute></item></section>
-</submenu>
-<submenu><attribute name="label" translatable="yes">_Edit</attribute>
-<section><item><attribute name="label" translatable="yes">_Copy</attribute><attribute name="action">win.copy</attribute></item>
-<item><attribute name="label" translatable="yes">_Paste</attribute><attribute name="action">win.paste</attribute></item>
-<item><attribute name="label" translatable="yes">_Find</attribute><attribute name="action">win.find</attribute></item></section>
-<section><item><attribute name="label" translatable="yes">Select _All</attribute><attribute name="action">win.select-all</attribute></item></section>
-</submenu>
-<submenu><attribute name="label" translatable="yes">_Log</attribute>
-<section><item><attribute name="label" translatable="yes">To _file...</attribute><attribute name="action">win.log-to-file</attribute></item>
-<item><attribute name="label" translatable="yes">_Pause/Resume</attribute><attribute name="action">win.log-pause</attribute></item>
-<item><attribute name="label" translatable="yes">_Stop</attribute><attribute name="action">win.log-stop</attribute></item>
-<item><attribute name="label" translatable="yes">_Clear</attribute><attribute name="action">win.log-clear</attribute></item></section>
-</submenu>
-<submenu><attribute name="label" translatable="yes">_Configuration</attribute>
-<section><item><attribute name="label" translatable="yes">_Port</attribute><attribute name="action">win.config-port</attribute></item>
-<item><attribute name="label" translatable="yes">_Main window</attribute><attribute name="action">win.config-terminal</attribute></item>
-<item><attribute name="label" translatable="yes">Local _echo</attribute><attribute name="action">win.local-echo</attribute></item>
-<item><attribute name="label" translatable="yes">Auto_reconnect</attribute><attribute name="action">win.autoreconnect</attribute></item>
-<item><attribute name="label" translatable="yes">CR _LF auto</attribute><attribute name="action">win.crlf-auto</attribute></item>
-<item><attribute name="label" translatable="yes">ESC clear scree_n</attribute><attribute name="action">win.esc-clear-screen</attribute></item>
-<item><attribute name="label" translatable="yes">Backspace sends Ctrl+_H</attribute><attribute name="action">win.backspace-ctrl-h</attribute></item>
-<item><attribute name="label" translatable="yes">_Timestamp</attribute><attribute name="action">win.timestamp</attribute></item>
-<item><attribute name="label" translatable="yes">_Macros</attribute><attribute name="action">win.macros</attribute></item>
-<item><attribute name="label" translatable="yes">Disable _shortcuts</attribute><attribute name="action">win.disable-shortcuts</attribute></item></section>
-<section><item><attribute name="label" translatable="yes">Loa_d configuration</attribute><attribute name="action">win.load-config</attribute></item>
-<item><attribute name="label" translatable="yes">Sa_ve configuration</attribute><attribute name="action">win.save-config</attribute></item>
-<item><attribute name="label" translatable="yes">Dele_te configuration</attribute><attribute name="action">win.delete-config</attribute></item></section>
-</submenu>
-<submenu><attribute name="label" translatable="yes">Control _signals</attribute>
-<section><item><attribute name="label" translatable="yes">Send break</attribute><attribute name="action">win.send-break</attribute></item>
-<item><attribute name="label" translatable="yes">_Open Port</attribute><attribute name="action">win.open-port</attribute></item>
-<item><attribute name="label" translatable="yes">_Close Port</attribute><attribute name="action">win.close-port</attribute></item>
-<item><attribute name="label" translatable="yes">Toggle DTR</attribute><attribute name="action">win.toggle-dtr</attribute></item>
-<item><attribute name="label" translatable="yes">Toggle RTS</attribute><attribute name="action">win.toggle-rts</attribute></item></section>
-</submenu>
-<submenu><attribute name="label" translatable="yes">_View</attribute>
-<section><item><attribute name="label" translatable="yes">_ASCII</attribute><attribute name="action">win.view-mode</attribute><attribute name="target">ascii</attribute></item>
-<item><attribute name="label" translatable="yes">_Hexadecimal</attribute><attribute name="action">win.view-mode</attribute><attribute name="target">hex</attribute></item></section>
-<section><submenu><attribute name="label" translatable="yes">Hexadecimal _chars</attribute>
-<section><item><attribute name="label" translatable="yes">8</attribute><attribute name="action">win.hex-chars</attribute><attribute name="target">8</attribute></item>
-<item><attribute name="label" translatable="yes">10</attribute><attribute name="action">win.hex-chars</attribute><attribute name="target">10</attribute></item>
-<item><attribute name="label" translatable="yes">16</attribute><attribute name="action">win.hex-chars</attribute><attribute name="target">16</attribute></item>
-<item><attribute name="label" translatable="yes">24</attribute><attribute name="action">win.hex-chars</attribute><attribute name="target">24</attribute></item>
-<item><attribute name="label" translatable="yes">32</attribute><attribute name="action">win.hex-chars</attribute><attribute name="target">32</attribute></item></section>
-</submenu>
-<item><attribute name="label" translatable="yes">Show _index</attribute><attribute name="action">win.show-index</attribute></item></section>
-<section><item><attribute name="label" translatable="yes">_Send hexadecimal data</attribute><attribute name="action">win.send-hex</attribute></item></section>
-</submenu>
-<submenu><attribute name="label" translatable="yes">_Help</attribute>
-<section><item><attribute name="label" translatable="yes">_About</attribute><attribute name="action">win.about</attribute></item></section>
-</submenu>
-</menu>
+  <menu id="gtkterm_menubar">
+    <submenu>
+      <attribute name="label" translatable="yes">_File</attribute>
+      <section>
+        <item>
+          <attribute name="label" translatable="yes">_Clear screen</attribute>
+          <attribute name="action">win.clear-screen</attribute>
+        </item>
+        <item>
+          <attribute name="label" translatable="yes">Clear scroll_back</attribute>
+          <attribute name="action">win.clear-scrollback</attribute>
+        </item>
+        <item>
+          <attribute name="label" translatable="yes">Send _Binary file</attribute>
+          <attribute name="action">win.send-binary</attribute>
+        </item>
+        <item>
+          <attribute name="label" translatable="yes">Execute _Script file</attribute>
+          <attribute name="action">win.send-script</attribute>
+        </item>
+        <item>
+          <attribute name="label" translatable="yes">_Save RAW file</attribute>
+          <attribute name="action">win.save-raw</attribute>
+        </item>
+        <item>
+          <attribute name="label" translatable="yes">Save _ASCII file</attribute>
+          <attribute name="action">win.save-ascii</attribute>
+        </item>
+      </section>
+      <section>
+        <item>
+          <attribute name="label" translatable="yes">_Quit</attribute>
+          <attribute name="action">app.quit</attribute>
+        </item>
+      </section>
+    </submenu>
+    <submenu>
+      <attribute name="label" translatable="yes">_Edit</attribute>
+      <section>
+        <item>
+          <attribute name="label" translatable="yes">_Copy</attribute>
+          <attribute name="action">win.copy</attribute>
+        </item>
+        <item>
+          <attribute name="label" translatable="yes">_Paste</attribute>
+          <attribute name="action">win.paste</attribute>
+        </item>
+        <item>
+          <attribute name="label" translatable="yes">_Find</attribute>
+          <attribute name="action">win.find</attribute>
+        </item>
+      </section>
+      <section>
+        <item>
+          <attribute name="label" translatable="yes">Select _All</attribute>
+          <attribute name="action">win.select-all</attribute>
+        </item>
+      </section>
+    </submenu>
+    <submenu>
+      <attribute name="label" translatable="yes">_Log</attribute>
+      <section>
+        <item>
+          <attribute name="label" translatable="yes">To _file...</attribute>
+          <attribute name="action">win.log-to-file</attribute>
+        </item>
+        <item>
+          <attribute name="label" translatable="yes">_Pause/Resume</attribute>
+          <attribute name="action">win.log-pause</attribute>
+        </item>
+        <item>
+          <attribute name="label" translatable="yes">_Stop</attribute>
+          <attribute name="action">win.log-stop</attribute>
+        </item>
+        <item>
+          <attribute name="label" translatable="yes">_Clear</attribute>
+          <attribute name="action">win.log-clear</attribute>
+        </item>
+      </section>
+    </submenu>
+    <submenu>
+      <attribute name="label" translatable="yes">_Configuration</attribute>
+      <section>
+        <item>
+          <attribute name="label" translatable="yes">_Port</attribute>
+          <attribute name="action">win.config-port</attribute>
+        </item>
+        <item>
+          <attribute name="label" translatable="yes">_Main window</attribute>
+          <attribute name="action">win.config-terminal</attribute>
+        </item>
+        <item>
+          <attribute name="label" translatable="yes">Local _echo</attribute>
+          <attribute name="action">win.local-echo</attribute>
+        </item>
+        <item>
+          <attribute name="label" translatable="yes">Auto_reconnect</attribute>
+          <attribute name="action">win.autoreconnect</attribute>
+        </item>
+        <item>
+          <attribute name="label" translatable="yes">CR _LF auto</attribute>
+          <attribute name="action">win.crlf-auto</attribute>
+        </item>
+        <item>
+          <attribute name="label" translatable="yes">ESC clear scree_n</attribute>
+          <attribute name="action">win.esc-clear-screen</attribute>
+        </item>
+        <item>
+          <attribute name="label" translatable="yes">Backspace sends Ctrl+_H</attribute>
+          <attribute name="action">win.backspace-ctrl-h</attribute>
+        </item>
+        <item>
+          <attribute name="label" translatable="yes">_Timestamp</attribute>
+          <attribute name="action">win.timestamp</attribute>
+        </item>
+        <item>
+          <attribute name="label" translatable="yes">_Macros</attribute>
+          <attribute name="action">win.macros</attribute>
+        </item>
+        <item>
+          <attribute name="label" translatable="yes">Disable _shortcuts</attribute>
+          <attribute name="action">win.disable-shortcuts</attribute>
+        </item>
+      </section>
+      <section>
+        <item>
+          <attribute name="label" translatable="yes">Loa_d configuration</attribute>
+          <attribute name="action">win.load-config</attribute>
+        </item>
+        <item>
+          <attribute name="label" translatable="yes">Sa_ve configuration</attribute>
+          <attribute name="action">win.save-config</attribute>
+        </item>
+        <item>
+          <attribute name="label" translatable="yes">Dele_te configuration</attribute>
+          <attribute name="action">win.delete-config</attribute>
+        </item>
+      </section>
+    </submenu>
+    <submenu>
+      <attribute name="label" translatable="yes">Control _signals</attribute>
+      <section>
+        <item>
+          <attribute name="label" translatable="yes">Send break</attribute>
+          <attribute name="action">win.send-break</attribute>
+        </item>
+        <item>
+          <attribute name="label" translatable="yes">_Open Port</attribute>
+          <attribute name="action">win.open-port</attribute>
+        </item>
+        <item>
+          <attribute name="label" translatable="yes">_Close Port</attribute>
+          <attribute name="action">win.close-port</attribute>
+        </item>
+        <item>
+          <attribute name="label" translatable="yes">Toggle DTR</attribute>
+          <attribute name="action">win.toggle-dtr</attribute>
+        </item>
+        <item>
+          <attribute name="label" translatable="yes">Toggle RTS</attribute>
+          <attribute name="action">win.toggle-rts</attribute>
+        </item>
+      </section>
+    </submenu>
+    <submenu>
+      <attribute name="label" translatable="yes">_View</attribute>
+      <section>
+        <item>
+          <attribute name="label" translatable="yes">_ASCII</attribute>
+          <attribute name="action">win.view-mode</attribute>
+          <attribute name="target">ascii</attribute>
+        </item>
+        <item>
+          <attribute name="label" translatable="yes">_Hexadecimal</attribute>
+          <attribute name="action">win.view-mode</attribute>
+          <attribute name="target">hex</attribute>
+        </item>
+      </section>
+      <section>
+        <submenu>
+          <attribute name="label" translatable="yes">Hexadecimal _chars</attribute>
+          <section>
+            <item>
+              <attribute name="label" translatable="yes">8</attribute>
+              <attribute name="action">win.hex-chars</attribute>
+              <attribute name="target">8</attribute>
+            </item>
+            <item>
+              <attribute name="label" translatable="yes">10</attribute>
+              <attribute name="action">win.hex-chars</attribute>
+              <attribute name="target">10</attribute>
+            </item>
+            <item>
+              <attribute name="label" translatable="yes">16</attribute>
+              <attribute name="action">win.hex-chars</attribute>
+              <attribute name="target">16</attribute>
+            </item>
+            <item>
+              <attribute name="label" translatable="yes">24</attribute>
+              <attribute name="action">win.hex-chars</attribute>
+              <attribute name="target">24</attribute>
+            </item>
+            <item>
+              <attribute name="label" translatable="yes">32</attribute>
+              <attribute name="action">win.hex-chars</attribute>
+              <attribute name="target">32</attribute>
+            </item>
+          </section>
+        </submenu>
+        <item>
+          <attribute name="label" translatable="yes">Show _index</attribute>
+          <attribute name="action">win.show-index</attribute>
+        </item>
+      </section>
+      <section>
+        <item>
+          <attribute name="label" translatable="yes">_Send hexadecimal data</attribute>
+          <attribute name="action">win.send-hex</attribute>
+        </item>
+      </section>
+    </submenu>
+    <submenu>
+      <attribute name="label" translatable="yes">_Help</attribute>
+      <section>
+        <item>
+          <attribute name="label" translatable="yes">_About</attribute>
+          <attribute name="action">win.about</attribute>
+        </item>
+      </section>
+    </submenu>
+  </menu>
 </interface>

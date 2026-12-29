@@ -31,39 +31,45 @@ typedef enum { BOOLEAN, INTEGER, LONG, CHARACTER, NAMED, STRING, FONT, COLOR } S
 
 /** @brief Description of one setting */
 typedef struct {
-	const char *key;			/**< Name in the file and long option			*/
-	const char *old_key;		/**< Name used by GTKTerm 1.x, or NULL			*/
-	char option;				/**< Short command line option, or 0			*/
-	gboolean is_port;			/**< Part of port_config_t, else term_config_t	*/
-	SettingType type;			/**< Type of the field							*/
-	size_t offset;				/**< Position of the field in its structure		*/
-	const char *fallback;		/**< Used if missing or invalid, may be NULL	*/
-	const char *const *names;	/**< Texts of a NAMED field, in enum order		*/
-	long min, max;				/**< Range of a number							*/
+	const char *key;          /**< Name in the file and long option			*/
+	const char *old_key;      /**< Name used by GTKTerm 1.x, or NULL			*/
+	char option;              /**< Short command line option, or 0			*/
+	gboolean is_port;         /**< Part of port_config_t, else term_config_t	*/
+	SettingType type;         /**< Type of the field							*/
+	size_t offset;            /**< Position of the field in its structure		*/
+	const char *fallback;     /**< Used if missing or invalid, may be NULL	*/
+	const char *const *names; /**< Texts of a NAMED field, in enum order		*/
+	long min, max;            /**< Range of a number							*/
 } Setting;
 
-static const char *const parity_names[] = { "none", "even", "odd", NULL };
-static const char *const flow_names[] = { "none", "xon", "rts", "rs485", NULL };
-static const char *const view_names[] = { "ASCII", "HEX", NULL };
-static const char *const theme_names[] = { "system", "light", "dark", NULL };
+static const char *const parity_names[] = {"none", "even", "odd", NULL};
+static const char *const flow_names[] = {"none", "xon", "rts", "rs485", NULL};
+static const char *const view_names[] = {"ASCII", "HEX", NULL};
+static const char *const theme_names[] = {"system", "light", "dark", NULL};
 
 #define PORT(field, type) TRUE, type, G_STRUCT_OFFSET (port_config_t, field)
 #define TERM(field, type) FALSE, type, G_STRUCT_OFFSET (term_config_t, field)
-#define COLOUR(layer, part, value) { "term_" #layer "_" #part, NULL, 0, TERM (layer##_color.part, COLOR), value }
+#define COLOUR(layer, part, value) {"term_" #layer "_" #part, NULL, 0, TERM (layer##_color.part, COLOR), value}
 
+// clang-format off
 static const Setting settings[] = {
 	{ "port",					NULL,			'p', PORT (port, STRING), DEFAULT_PORT },
-	{ "baudrate",				"speed",		's', PORT (baudrate, LONG), G_STRINGIFY (DEFAULT_BAUDRATE), NULL, 1, G_MAXINT },
+	{ "baudrate",				"speed",		's', PORT (baudrate, LONG), G_STRINGIFY (DEFAULT_BAUDRATE), NULL, 1,
+		G_MAXINT },
 	{ "bits",					NULL,			'b', PORT (bits, INTEGER), G_STRINGIFY (DEFAULT_BITS), NULL, 5, 8 },
-	{ "stopbits",				NULL,			't', PORT (stopbits, INTEGER), G_STRINGIFY (DEFAULT_STOPBITS), NULL, 1, 2 },
+	{ "stopbits",				NULL,			't', PORT (stopbits, INTEGER), G_STRINGIFY (DEFAULT_STOPBITS), NULL, 1,
+		2 },
 	{ "parity",					NULL,			'a', PORT (parity, NAMED), DEFAULT_PARITY, parity_names },
 	{ "flow_control",			"flow",			'w', PORT (flow_control, NAMED), DEFAULT_FLOW, flow_names },
-	{ "rs485_rts_time_before_tx", NULL,			'x', PORT (rs485_rts_time_before_transmit, INTEGER), G_STRINGIFY (DEFAULT_DELAY_RS485), NULL, 0, 500 },
-	{ "rs485_rts_time_after_tx",  NULL,			'y', PORT (rs485_rts_time_after_transmit, INTEGER), G_STRINGIFY (DEFAULT_DELAY_RS485), NULL, 0, 500 },
+	{ "rs485_rts_time_before_tx", NULL,			'x', PORT (rs485_rts_time_before_transmit, INTEGER),
+		G_STRINGIFY (DEFAULT_DELAY_RS485), NULL, 0, 500 },
+	{ "rs485_rts_time_after_tx",  NULL,			'y', PORT (rs485_rts_time_after_transmit, INTEGER),
+		G_STRINGIFY (DEFAULT_DELAY_RS485), NULL, 0, 500 },
 	{ "disable_port_lock",		NULL,			'l', PORT (disable_port_lock, BOOLEAN), "false" },
 	{ "auto_reconnect",			"autoreconnect_enabled", 0, PORT (auto_reconnect, BOOLEAN), "false" },
 	{ "term_wait_delay",		"wait_delay",	'd', TERM (delay, INTEGER), G_STRINGIFY (DEFAULT_DELAY), NULL, 0, 500 },
-	{ "term_wait_char",			"wait_char",	'r', TERM (char_queue, CHARACTER), G_STRINGIFY (DEFAULT_CHAR), NULL, -128, 255 },
+	{ "term_wait_char",			"wait_char",	'r', TERM (char_queue, CHARACTER), G_STRINGIFY (DEFAULT_CHAR), NULL,
+		-128, 255 },
 	{ "term_raw_filename",		NULL,			'f', TERM (default_file, STRING), NULL },
 	{ "term_echo",				"echo",			'e', TERM (echo, BOOLEAN), G_STRINGIFY (DEFAULT_ECHO) },
 	{ "term_auto_lf",			"crlfauto",		'G', TERM (auto_lf, BOOLEAN), "false" },
@@ -77,7 +83,8 @@ static const Setting settings[] = {
 	{ "term_show_cursor",		NULL,			0,	 TERM (show_cursor, BOOLEAN), "true" },
 	{ "term_rows",				NULL,			'o', TERM (rows, INTEGER), "80", NULL, 1, G_MAXINT },
 	{ "term_columns",			NULL,			'C', TERM (columns, INTEGER), "25", NULL, 1, G_MAXINT },
-	{ "term_scrollback",		NULL,			0,	 TERM (scrollback, INTEGER), G_STRINGIFY (DEFAULT_SCROLLBACK), NULL, 0, G_MAXINT },
+	{ "term_scrollback",		NULL,			0,	 TERM (scrollback, INTEGER), G_STRINGIFY (DEFAULT_SCROLLBACK), NULL,
+		0, G_MAXINT },
 	{ "term_visual_bell",		NULL,			0,	 TERM (visual_bell, BOOLEAN), G_STRINGIFY (DEFAULT_VISUAL_BELL) },
 	{ "term_index",				NULL,			0,	 TERM (show_index, INTEGER), "false", NULL, 0, 1 },
 	{ "term_view_mode",			NULL,			0,	 TERM (view_mode, NAMED), "ASCII", view_names },
@@ -94,32 +101,40 @@ static const Setting settings[] = {
 	{ "window_width",			NULL,			0,	 TERM (window_width, INTEGER), "0", NULL, 0, G_MAXINT },
 	{ "window_height",			NULL,			0,	 TERM (window_height, INTEGER), "0", NULL, 0, G_MAXINT },
 };
+// clang-format on
 
 /** @brief Long options of GTKTerm 1.x which differ from the key */
 static const struct {
 	const char *name;
 	char option;
 } aliases[] = {
-	{ "speed", 's' }, { "flow", 'w' }, { "delay", 'd' }, { "char", 'r' }, { "file", 'f' }, { "echo", 'e' },
-	{ "disable-port-lock", 'l' }, { "rts_time_before", 'x' }, { "rts_time_after", 'y' },
+	{"speed", 's'},
+	{"flow", 'w'},
+	{"delay", 'd'},
+	{"char", 'r'},
+	{"file", 'f'},
+	{"echo", 'e'},
+	{"disable-port-lock", 'l'},
+	{"rts_time_before", 'x'},
+	{"rts_time_after", 'y'},
 };
 
 /** @brief The configuration file and its contents */
 struct _GtkTermConfiguration {
 	GObject parent_instance;
 
-	GKeyFile *key_file;		/**< Contents of the file, NULL before it is opened		*/
-	char *path;				/**< The configuration file								*/
-	gboolean unreadable;	/**< The file could not be read, do not overwrite it	*/
-	char *message;			/**< What happened when the file was opened, or NULL	*/
-	gboolean failed;		/**< The message is an error							*/
+	GKeyFile *key_file;  /**< Contents of the file, NULL before it is opened		*/
+	char *path;          /**< The configuration file								*/
+	gboolean unreadable; /**< The file could not be read, do not overwrite it	*/
+	char *message;       /**< What happened when the file was opened, or NULL	*/
+	gboolean failed;     /**< The message is an error							*/
 };
 
 G_DEFINE_TYPE (GtkTermConfiguration, gtkterm_configuration, G_TYPE_OBJECT)
 
 /** @brief Read true or false, also as written by GTKTerm 1.x */
 static gboolean parse_boolean (const char *text, int *value) {
-	static const char *const words[] = { "false", "true", "0", "1", "no", "yes", "off", "on" };
+	static const char *const words[] = {"false", "true", "0", "1", "no", "yes", "off", "on"};
 
 	for (unsigned int i = 0; i < G_N_ELEMENTS (words); i++) {
 		if (g_ascii_strcasecmp (text, words[i]) == 0) {
@@ -161,28 +176,28 @@ static gboolean parse_setting (const Setting *setting, const char *text, void *c
 
 	switch (setting->type) {
 		case STRING:
-			g_free (*(char **)field);
-			*(char **)field = unquote (text);
+			g_free (*(char **) field);
+			*(char **) field = unquote (text);
 			return TRUE;
 
 		case FONT: {
 			g_autofree char *name = unquote (text);
 
-			g_clear_pointer ((PangoFontDescription **)field, pango_font_description_free);
-			*(PangoFontDescription **)field = pango_font_description_from_string (name);
+			g_clear_pointer ((PangoFontDescription **) field, pango_font_description_free);
+			*(PangoFontDescription **) field = pango_font_description_from_string (name);
 			return TRUE;
 		}
 
 		case BOOLEAN:
 			if (!parse_boolean (text, &flag))
 				return FALSE;
-			*(bool *)field = flag;
+			*(bool *) field = flag;
 			return TRUE;
 
 		case NAMED:
 			for (int i = 0; setting->names[i] != NULL; i++) {
 				if (g_ascii_strcasecmp (text, setting->names[i]) == 0) {
-					*(int *)field = i;
+					*(int *) field = i;
 					return TRUE;
 				}
 			}
@@ -201,7 +216,7 @@ static gboolean parse_setting (const Setting *setting, const char *text, void *c
 			/** Old files may hold integers from 0 to 255 */
 			if (strchr (point, '.') == NULL && value > 1)
 				value /= 255;
-			*(float *)field = CLAMP (value, 0, 1);
+			*(float *) field = CLAMP (value, 0, 1);
 			return TRUE;
 		}
 
@@ -215,11 +230,11 @@ static gboolean parse_setting (const Setting *setting, const char *text, void *c
 				return FALSE;
 
 			if (setting->type == LONG)
-				*(long *)field = number;
+				*(long *) field = number;
 			else if (setting->type == CHARACTER)
-				*(char *)field = number;
+				*(char *) field = number;
 			else
-				*(int *)field = number;
+				*(int *) field = number;
 			return TRUE;
 	}
 }
@@ -231,24 +246,24 @@ static char *format_setting (const Setting *setting, const void *config) {
 
 	switch (setting->type) {
 		case STRING:
-			return g_strdup (*(char *const *)field);
+			return g_strdup (*(char *const *) field);
 		case FONT:
-			return pango_font_description_to_string (*(PangoFontDescription *const *)field);
+			return pango_font_description_to_string (*(PangoFontDescription *const *) field);
 		case BOOLEAN:
-			return g_strdup (*(const bool *)field ? "true" : "false");
+			return g_strdup (*(const bool *) field ? "true" : "false");
 		case NAMED:
-			return g_strdup (setting->names[*(const int *)field]);
+			return g_strdup (setting->names[*(const int *) field]);
 		case COLOR:
 			/** A decimal point whatever the locale */
-			return g_strdup (g_ascii_formatd (buffer, sizeof buffer, "%.4f", *(const float *)field));
+			return g_strdup (g_ascii_formatd (buffer, sizeof buffer, "%.4f", *(const float *) field));
 		case LONG:
-			return g_strdup_printf ("%ld", *(const long *)field);
+			return g_strdup_printf ("%ld", *(const long *) field);
 		case CHARACTER:
-			return g_strdup_printf ("%d", *(const char *)field);
+			return g_strdup_printf ("%d", *(const char *) field);
 		default:
 			if (setting->min == 0 && setting->max == 1)
-				return g_strdup (*(const int *)field ? "true" : "false");
-			return g_strdup_printf ("%d", *(const int *)field);
+				return g_strdup (*(const int *) field ? "true" : "false");
+			return g_strdup_printf ("%d", *(const int *) field);
 	}
 }
 
@@ -345,8 +360,7 @@ static char *join_macro_lines (const char *contents) {
 /** @brief Write the file, unless reading it failed */
 static gboolean write_file (GtkTermConfiguration *self, GError **error) {
 	if (self->unreadable) {
-		g_set_error (error, G_IO_ERROR, G_IO_ERROR_FAILED,
-					 _("%s could not be read and is left as it is"), self->path);
+		g_set_error (error, G_IO_ERROR, G_IO_ERROR_FAILED, _("%s could not be read and is left as it is"), self->path);
 		return FALSE;
 	}
 
@@ -395,8 +409,8 @@ char *gtkterm_configuration_open (GtkTermConfiguration *self) {
 	}
 
 	if (!g_file_test (self->path, G_FILE_TEST_EXISTS)) {
-		port_config_t port_values = { 0 };
-		term_config_t term_values = { 0 };
+		port_config_t port_values = {0};
+		term_config_t term_values = {0};
 		port_config_t *port = &port_values;
 		term_config_t *term = &term_values;
 
@@ -404,8 +418,8 @@ char *gtkterm_configuration_open (GtkTermConfiguration *self) {
 		gboolean saved = gtkterm_configuration_save (self, DEFAULT_SECTION, port, term, &error);
 		gtkterm_configuration_clear (port, term);
 
-		self->message = g_strdup (saved ? _("Configuration file with [default] configuration has been created and saved")
-									: error->message);
+		self->message = g_strdup (
+			saved ? _("Configuration file with [default] configuration has been created and saved") : error->message);
 		self->failed = !saved;
 	} else {
 		if (g_file_get_contents (self->path, &contents, NULL, &error)) {
@@ -417,7 +431,8 @@ char *gtkterm_configuration_open (GtkTermConfiguration *self) {
 		if (error != NULL) {
 			self->unreadable = TRUE;
 			self->failed = TRUE;
-			self->message = g_strdup_printf (_("Failed to load configuration file: %s\n%s"), self->path, error->message);
+			self->message =
+				g_strdup_printf (_("Failed to load configuration file: %s\n%s"), self->path, error->message);
 			g_warning ("%s", self->message);
 		}
 	}
@@ -450,13 +465,13 @@ gboolean gtkterm_configuration_has_failed (GtkTermConfiguration *self) {
  *
  * @param term Zeroed or previously loaded terminal settings.
  */
-void gtkterm_configuration_load (GtkTermConfiguration *self, const char *section,
-								 port_config_t *port, term_config_t *term) {
+void gtkterm_configuration_load (GtkTermConfiguration *self, const char *section, port_config_t *port,
+								 term_config_t *term) {
 	g_free (gtkterm_configuration_open (self));
 
 	for (unsigned int i = 0; i < G_N_ELEMENTS (settings); i++) {
 		const Setting *setting = &settings[i];
-		void *config = setting->is_port ? (void *)port : (void *)term;
+		void *config = setting->is_port ? (void *) port : (void *) term;
 		g_autofree char *text = stored_text (self, section, setting);
 
 		if (text != NULL && parse_setting (setting, text, config))
@@ -465,7 +480,7 @@ void gtkterm_configuration_load (GtkTermConfiguration *self, const char *section
 		if (setting->fallback != NULL)
 			parse_setting (setting, setting->fallback, config);
 		else
-			g_clear_pointer ((char **)G_STRUCT_MEMBER_P (config, setting->offset), g_free);
+			g_clear_pointer ((char **) G_STRUCT_MEMBER_P (config, setting->offset), g_free);
 	}
 }
 
@@ -484,13 +499,13 @@ void gtkterm_configuration_load (GtkTermConfiguration *self, const char *section
  *
  * @return FALSE if the file cannot be written.
  */
-gboolean gtkterm_configuration_save (GtkTermConfiguration *self, const char *section,
-									 const port_config_t *port, const term_config_t *term, GError **error) {
+gboolean gtkterm_configuration_save (GtkTermConfiguration *self, const char *section, const port_config_t *port,
+									 const term_config_t *term, GError **error) {
 	g_free (gtkterm_configuration_open (self));
 
 	for (unsigned int i = 0; i < G_N_ELEMENTS (settings); i++) {
 		const Setting *setting = &settings[i];
-		g_autofree char *text = format_setting (setting, setting->is_port ? (const void *)port : (const void *)term);
+		g_autofree char *text = format_setting (setting, setting->is_port ? (const void *) port : (const void *) term);
 
 		if (text != NULL)
 			g_key_file_set_string (self->key_file, section, setting->key, text);
@@ -517,8 +532,7 @@ gboolean gtkterm_configuration_save (GtkTermConfiguration *self, const char *sec
  *
  * @param value Its value, NULL for a switch.
  */
-void gtkterm_configuration_set (GtkTermConfiguration *self, const char *section,
-								const char *name, const char *value) {
+void gtkterm_configuration_set (GtkTermConfiguration *self, const char *section, const char *name, const char *value) {
 	const char *key = name + strspn (name, "-");
 	char option = key[1] == '\0' ? key[0] : 0;
 
@@ -544,7 +558,7 @@ void gtkterm_configuration_set (GtkTermConfiguration *self, const char *section,
 		if (value == NULL)
 			value = "true";
 		else if (setting->type == CHARACTER) {
-			g_snprintf (character, sizeof character, "%d", *value != '\0' ? (unsigned char)*value : DEFAULT_CHAR);
+			g_snprintf (character, sizeof character, "%d", *value != '\0' ? (unsigned char) *value : DEFAULT_CHAR);
 			value = character;
 		}
 
@@ -564,8 +578,8 @@ void gtkterm_configuration_set (GtkTermConfiguration *self, const char *section,
  * @param section Name of the configuration.
  */
 void gtkterm_configuration_print (GtkTermConfiguration *self, const char *section) {
-	port_config_t port_values = { 0 };
-	term_config_t term_values = { 0 };
+	port_config_t port_values = {0};
+	term_config_t term_values = {0};
 	port_config_t *port = &port_values;
 	term_config_t *term = &term_values;
 
@@ -577,7 +591,7 @@ void gtkterm_configuration_print (GtkTermConfiguration *self, const char *sectio
 
 	for (unsigned int i = 0; i < G_N_ELEMENTS (settings); i++) {
 		const Setting *setting = &settings[i];
-		g_autofree char *text = format_setting (setting, setting->is_port ? (void *)port : (void *)term);
+		g_autofree char *text = format_setting (setting, setting->is_port ? (void *) port : (void *) term);
 
 		g_printf ("%-24s : %s\n", setting->key, text != NULL ? text : "-");
 	}

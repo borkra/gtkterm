@@ -65,28 +65,28 @@
                 <child>
                   <object class="GtkLabel">
                     <property name="label" translatable="yes">Port:</property>
-                  <layout>
-                    <property name="column">0</property>
-                    <property name="row">0</property>
-                  </layout>
+                    <layout>
+                      <property name="column">0</property>
+                      <property name="row">0</property>
+                    </layout>
                   </object>
                 </child>
                 <child>
                   <object class="GtkLabel">
                     <property name="label" translatable="yes">Baud Rate:</property>
-                  <layout>
-                    <property name="column">1</property>
-                    <property name="row">0</property>
-                  </layout>
+                    <layout>
+                      <property name="column">1</property>
+                      <property name="row">0</property>
+                    </layout>
                   </object>
                 </child>
                 <child>
                   <object class="GtkLabel">
                     <property name="label" translatable="yes">Parity:</property>
-                  <layout>
-                    <property name="column">2</property>
-                    <property name="row">0</property>
-                  </layout>
+                    <layout>
+                      <property name="column">2</property>
+                      <property name="row">0</property>
+                    </layout>
                   </object>
                 </child>
 
@@ -95,10 +95,10 @@
                     <property name="enable-search">True</property>
                     <property name="hexpand">True</property>
                     <signal name="notify::selected-item" handler="on_port_dd_changed"/>
-                  <layout>
-                    <property name="column">0</property>
-                    <property name="row">1</property>
-                  </layout>
+                    <layout>
+                      <property name="column">0</property>
+                      <property name="row">1</property>
+                    </layout>
                   </object>
                 </child>
                 <child>
@@ -106,10 +106,10 @@
                     <property name="enable-search">True</property>
                     <property name="hexpand">True</property>
                     <signal name="notify::selected-item" handler="on_baud_dd_changed"/>
-                  <layout>
-                    <property name="column">1</property>
-                    <property name="row">1</property>
-                  </layout>
+                    <layout>
+                      <property name="column">1</property>
+                      <property name="row">1</property>
+                    </layout>
                   </object>
                 </child>
 
@@ -122,38 +122,38 @@
                         <property name="strings" translatable="yes">none&#10;odd&#10;even</property>
                       </object>
                     </property>
-                  <layout>
-                    <property name="column">2</property>
-                    <property name="row">1</property>
-                  </layout>
+                    <layout>
+                      <property name="column">2</property>
+                      <property name="row">1</property>
+                    </layout>
                   </object>
                 </child>
 
                 <child>
                   <object class="GtkLabel">
                     <property name="label" translatable="yes">Bits:</property>
-                  <layout>
-                    <property name="column">0</property>
-                    <property name="row">2</property>
-                  </layout>
+                    <layout>
+                      <property name="column">0</property>
+                      <property name="row">2</property>
+                    </layout>
                   </object>
                 </child>
                 <child>
                   <object class="GtkLabel">
                     <property name="label" translatable="yes">Stopbits:</property>
-                  <layout>
-                    <property name="column">1</property>
-                    <property name="row">2</property>
-                  </layout>
+                    <layout>
+                      <property name="column">1</property>
+                      <property name="row">2</property>
+                    </layout>
                   </object>
                 </child>
                 <child>
                   <object class="GtkLabel">
                     <property name="label" translatable="yes">Flow control:</property>
-                  <layout>
-                    <property name="column">2</property>
-                    <property name="row">2</property>
-                  </layout>
+                    <layout>
+                      <property name="column">2</property>
+                      <property name="row">2</property>
+                    </layout>
                   </object>
                 </child>
 
@@ -165,10 +165,10 @@
                         <property name="strings">5&#10;6&#10;7&#10;8</property>
                       </object>
                     </property>
-                  <layout>
-                    <property name="column">0</property>
-                    <property name="row">3</property>
-                  </layout>
+                    <layout>
+                      <property name="column">0</property>
+                      <property name="row">3</property>
+                    </layout>
                   </object>
                 </child>
                 <child>
@@ -179,10 +179,10 @@
                         <property name="strings">1&#10;2</property>
                       </object>
                     </property>
-                  <layout>
-                    <property name="column">1</property>
-                    <property name="row">3</property>
-                  </layout>
+                    <layout>
+                      <property name="column">1</property>
+                      <property name="row">3</property>
+                    </layout>
                   </object>
                 </child>
                 <child>
@@ -194,10 +194,10 @@
                         <property name="strings" translatable="yes">none&#10;RTS/CTS&#10;Xon/Xoff&#10;RS485-HalfDuplex(RTS)</property>
                       </object>
                     </property>
-                  <layout>
-                    <property name="column">2</property>
-                    <property name="row">3</property>
-                  </layout>
+                    <layout>
+                      <property name="column">2</property>
+                      <property name="row">3</property>
+                    </layout>
                   </object>
                 </child>
 
@@ -231,30 +231,30 @@
                           <object class="GtkLabel">
                             <property name="label" translatable="yes">Custom port:</property>
                             <property name="xalign">0</property>
-                          <layout>
-                            <property name="column">0</property>
-                            <property name="row">0</property>
-                          </layout>
+                            <layout>
+                              <property name="column">0</property>
+                              <property name="row">0</property>
+                            </layout>
                           </object>
                         </child>
                         <child>
                           <object class="GtkEntry" id="port_custom_port_entry">
                             <property name="hexpand">True</property>
                             <property name="activates-default">True</property>
-                          <layout>
-                            <property name="column">1</property>
-                            <property name="row">0</property>
-                          </layout>
+                            <layout>
+                              <property name="column">1</property>
+                              <property name="row">0</property>
+                            </layout>
                           </object>
                         </child>
                         <child>
                           <object class="GtkLabel">
                             <property name="label" translatable="yes">Custom baud rate:</property>
                             <property name="xalign">0</property>
-                          <layout>
-                            <property name="column">0</property>
-                            <property name="row">1</property>
-                          </layout>
+                            <layout>
+                              <property name="column">0</property>
+                              <property name="row">1</property>
+                            </layout>
                           </object>
                         </child>
                         <child>
@@ -263,10 +263,10 @@
                             <property name="hexpand">True</property>
                             <property name="activates-default">True</property>
                             <signal name="insert-text" handler="check_baud_input"/>
-                          <layout>
-                            <property name="column">1</property>
-                            <property name="row">1</property>
-                          </layout>
+                            <layout>
+                              <property name="column">1</property>
+                              <property name="row">1</property>
+                            </layout>
                           </object>
                         </child>
                       </object>
@@ -289,10 +289,10 @@
                         <child>
                           <object class="GtkLabel">
                             <property name="label" translatable="yes">End of line delay (milliseconds):</property>
-                          <layout>
-                            <property name="column">0</property>
-                            <property name="row">0</property>
-                          </layout>
+                            <layout>
+                              <property name="column">0</property>
+                              <property name="row">0</property>
+                            </layout>
                           </object>
                         </child>
                         <child>
@@ -300,10 +300,10 @@
                             <property name="adjustment">delay_adj</property>
                             <property name="numeric">True</property>
                             <property name="hexpand">True</property>
-                          <layout>
-                            <property name="column">1</property>
-                            <property name="row">0</property>
-                          </layout>
+                            <layout>
+                              <property name="column">1</property>
+                              <property name="row">0</property>
+                            </layout>
                           </object>
                         </child>
                         <child>
@@ -311,10 +311,10 @@
                             <property name="label" translatable="yes">Wait for this special character before passing to next line:</property>
                             <property name="hexpand">True</property>
                             <signal name="toggled" handler="Grise_Degrise"/>
-                          <layout>
-                            <property name="column">0</property>
-                            <property name="row">1</property>
-                          </layout>
+                            <layout>
+                              <property name="column">0</property>
+                              <property name="row">1</property>
+                            </layout>
                           </object>
                         </child>
                         <child>
@@ -322,10 +322,10 @@
                             <property name="max-length">1</property>
                             <property name="sensitive">False</property>
                             <property name="hexpand">True</property>
-                          <layout>
-                            <property name="column">1</property>
-                            <property name="row">1</property>
-                          </layout>
+                            <layout>
+                              <property name="column">1</property>
+                              <property name="row">1</property>
+                            </layout>
                           </object>
                         </child>
                       </object>
@@ -348,19 +348,19 @@
                         <child>
                           <object class="GtkLabel">
                             <property name="label" translatable="yes">Time with RTS 'on' before transmit (milliseconds):</property>
-                          <layout>
-                            <property name="column">0</property>
-                            <property name="row">0</property>
-                          </layout>
+                            <layout>
+                              <property name="column">0</property>
+                              <property name="row">0</property>
+                            </layout>
                           </object>
                         </child>
                         <child>
                           <object class="GtkLabel">
                             <property name="label" translatable="yes">Time with RTS 'on' after transmit (milliseconds):</property>
-                          <layout>
-                            <property name="column">0</property>
-                            <property name="row">1</property>
-                          </layout>
+                            <layout>
+                              <property name="column">0</property>
+                              <property name="row">1</property>
+                            </layout>
                           </object>
                         </child>
                         <child>
@@ -368,10 +368,10 @@
                             <property name="adjustment">rts_before_adj</property>
                             <property name="numeric">True</property>
                             <property name="hexpand">True</property>
-                          <layout>
-                            <property name="column">1</property>
-                            <property name="row">0</property>
-                          </layout>
+                            <layout>
+                              <property name="column">1</property>
+                              <property name="row">0</property>
+                            </layout>
                           </object>
                         </child>
                         <child>
@@ -379,10 +379,10 @@
                             <property name="adjustment">rts_after_adj</property>
                             <property name="numeric">True</property>
                             <property name="hexpand">True</property>
-                          <layout>
-                            <property name="column">1</property>
-                            <property name="row">1</property>
-                          </layout>
+                            <layout>
+                              <property name="column">1</property>
+                              <property name="row">1</property>
+                            </layout>
                           </object>
                         </child>
                       </object>

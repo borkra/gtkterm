@@ -1,0 +1,17 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Format the sources with:
+#   clang-format -i src/*.[ch] && sed -i -E 's/\b(N?_) \(/\1(/g' src/*.[ch]
+# The sed keeps gettext calls written as _("..."), which clang-format cannot.
+BasedOnStyle: LLVM
+UseTab: ForContinuationAndIndentation
+TabWidth: 4
+IndentWidth: 4
+ContinuationIndentWidth: 4
+ColumnLimit: 120
+IndentCaseLabels: true
+SpaceAfterCStyleCast: true
+SpaceBeforeParens: Always
+AllowShortFunctionsOnASingleLine: None
+BreakStringLiterals: false
+ReflowComments: Never
+SortIncludes: Never

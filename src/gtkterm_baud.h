@@ -24,14 +24,14 @@
  * @brief A baud rate with its matching termios speed selector.
  */
 typedef struct {
-	unsigned int baud;	/**< Rate in bit/s								*/
-	speed_t speed;		/**< The Bxxxx constant for this rate			*/
+	unsigned int baud; /**< Rate in bit/s								*/
+	speed_t speed;     /**< The Bxxxx constant for this rate			*/
 
 } GtkTermBaudrate;
 
-extern const GtkTermBaudrate gtkterm_baudrate_list[];	/**< Sorted by rate	*/
+extern const GtkTermBaudrate gtkterm_baudrate_list[]; /**< Sorted by rate	*/
 extern const gsize gtkterm_baudrate_count;
-extern const gboolean gtkterm_speed_t_is_sane;			/**< Bxxxx == xxxx	*/
+extern const gboolean gtkterm_speed_t_is_sane; /**< Bxxxx == xxxx	*/
 
 speed_t gtkterm_find_standard_baudrate (unsigned int);
 int gtkterm_baudrate_find_index (unsigned int);

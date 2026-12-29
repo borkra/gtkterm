@@ -42,37 +42,37 @@
 
 /** @brief State of one file transfer */
 typedef struct {
-	guint8 *buffer;					/**< Ring buffer, too big for private data	*/
-	gsize head;						/**< Index of the next byte to send			*/
-	gsize length;					/**< Number of bytes pending				*/
-	GByteArray *overflow;			/**< Data which does not fit in the buffer yet		*/
-	gsize overflow_sent;			/**< Bytes of it already moved to the buffer		*/
+	guint8 *buffer;       /**< Ring buffer, too big for private data	*/
+	gsize head;           /**< Index of the next byte to send			*/
+	gsize length;         /**< Number of bytes pending				*/
+	GByteArray *overflow; /**< Data which does not fit in the buffer yet		*/
+	gsize overflow_sent;  /**< Bytes of it already moved to the buffer		*/
 
-	int port_fd;					/**< Port to watch, -1 if detached			*/
-	GtkTermTxFailedFunc failed;		/**< Told when writing to the port fails		*/
-	gpointer failed_data;			/**< User data for failed					*/
-	gboolean half_duplex;			/**< RTS is switched here around the data		*/
-	gboolean rts_on;				/**< RTS is on for sending						*/
-	unsigned int rts_source;		/**< Waiting before the data or after it		*/
-	int rts_before;					/**< Time between RTS on and the data (ms)		*/
-	int rts_after;					/**< Time between the data and RTS off (ms)		*/
-	unsigned int char_time;			/**< Time to send one character (us)			*/
-	GtkTermBuffer *echo;			/**< Gets what was written, or NULL			*/
+	int port_fd;                /**< Port to watch, -1 if detached			*/
+	GtkTermTxFailedFunc failed; /**< Told when writing to the port fails		*/
+	gpointer failed_data;       /**< User data for failed					*/
+	gboolean half_duplex;       /**< RTS is switched here around the data		*/
+	gboolean rts_on;            /**< RTS is on for sending						*/
+	unsigned int rts_source;    /**< Waiting before the data or after it		*/
+	int rts_before;             /**< Time between RTS on and the data (ms)		*/
+	int rts_after;              /**< Time between the data and RTS off (ms)		*/
+	unsigned int char_time;     /**< Time to send one character (us)			*/
+	GtkTermBuffer *echo;        /**< Gets what was written, or NULL			*/
 
-	unsigned int io_source;			/**< G_IO_OUT watch							*/
-	unsigned int stall_source;		/**< Stall watchdog							*/
-	unsigned int delay_source;		/**< Delay between lines					*/
-	unsigned int generation;		/**< Incremented on abort					*/
-	gboolean draining;				/**< Guards against recursion from handlers	*/
+	unsigned int io_source;    /**< G_IO_OUT watch							*/
+	unsigned int stall_source; /**< Stall watchdog							*/
+	unsigned int delay_source; /**< Delay between lines					*/
+	unsigned int generation;   /**< Incremented on abort					*/
+	gboolean draining;         /**< Guards against recursion from handlers	*/
 
-	FILE *file;						/**< File being sent, NULL if none			*/
-	GtkTermTxFileOptions options;	/**< Options of this transfer				*/
-	goffset file_total;				/**< Size of the file						*/
-	goffset file_written;			/**< Bytes written since the start			*/
-	goffset file_base;				/**< Bytes queued before the file			*/
-	gboolean paused;				/**< Waiting for wait_char					*/
-	gboolean pause_pending;			/**< Pause once the line has drained		*/
-	gboolean wait_seen;				/**< The wait character came before the pause		*/
+	FILE *file;                   /**< File being sent, NULL if none			*/
+	GtkTermTxFileOptions options; /**< Options of this transfer				*/
+	goffset file_total;           /**< Size of the file						*/
+	goffset file_written;         /**< Bytes written since the start			*/
+	goffset file_base;            /**< Bytes queued before the file			*/
+	gboolean paused;              /**< Waiting for wait_char					*/
+	gboolean pause_pending;       /**< Pause once the line has drained		*/
+	gboolean wait_seen;           /**< The wait character came before the pause		*/
 
 } GtkTermTxQueuePrivate;
 
@@ -85,12 +85,7 @@ G_DEFINE_TYPE_WITH_PRIVATE (GtkTermTxQueue, gtkterm_tx_queue, G_TYPE_OBJECT)
 
 /** @brief Properties of the queue */
 /** @brief Signals of the queue */
-enum {
-	SIGNAL_PROGRESS,
-	SIGNAL_FILE_DONE,
-	SIGNAL_STALLED,
-	N_SIGNALS
-};
+enum { SIGNAL_PROGRESS, SIGNAL_FILE_DONE, SIGNAL_STALLED, N_SIGNALS };
 
 static unsigned int gtkterm_tx_queue_signals[N_SIGNALS];
 
@@ -268,9 +263,8 @@ static gboolean gtkterm_tx_queue_refill (GtkTermTxQueue *self) {
 	if (priv->overflow->len == 0)
 		return FALSE;
 
-	priv->overflow_sent += gtkterm_tx_queue_store (self,
-		(const char *) priv->overflow->data + priv->overflow_sent,
-		priv->overflow->len - priv->overflow_sent);
+	priv->overflow_sent += gtkterm_tx_queue_store (self, (const char *) priv->overflow->data + priv->overflow_sent,
+												   priv->overflow->len - priv->overflow_sent);
 
 	if (priv->overflow_sent == priv->overflow->len) {
 		g_byte_array_set_size (priv->overflow, 0);
@@ -326,8 +320,7 @@ gsize gtkterm_tx_queue_send (GtkTermTxQueue *self, const char *data, gsize lengt
  *
  * @return FALSE if nothing was queued, send it with gtkterm_tx_queue_send_file().
  */
-gboolean gtkterm_tx_queue_put_file (GtkTermTxQueue *self, const char *filename,
-									const GtkTermTxFileOptions *options) {
+gboolean gtkterm_tx_queue_put_file (GtkTermTxQueue *self, const char *filename, const GtkTermTxFileOptions *options) {
 	GtkTermTxQueuePrivate *priv = gtkterm_tx_queue_get_instance_private (self);
 	g_autofree char *contents = NULL;
 	g_autoptr (GString) text = NULL;
@@ -384,16 +377,15 @@ gboolean gtkterm_tx_queue_put_file (GtkTermTxQueue *self, const char *filename,
  *
  * @return TRUE if the transfer is started.
  */
-gboolean gtkterm_tx_queue_send_file (GtkTermTxQueue *self, const char *filename,
-									 const GtkTermTxFileOptions *options, GError **error) {
+gboolean gtkterm_tx_queue_send_file (GtkTermTxQueue *self, const char *filename, const GtkTermTxFileOptions *options,
+									 GError **error) {
 	GtkTermTxQueuePrivate *priv = gtkterm_tx_queue_get_instance_private (self);
 	FILE *file;
 	goffset total = -1;
 
 	if (priv->port_fd == -1 || priv->file != NULL) {
-		g_set_error_literal (error, G_IO_ERROR,
-							 priv->file ? G_IO_ERROR_BUSY : G_IO_ERROR_NOT_CONNECTED,
-							 priv->file ? _ ("A file is already being sent") : _ ("No open port"));
+		g_set_error_literal (error, G_IO_ERROR, priv->file ? G_IO_ERROR_BUSY : G_IO_ERROR_NOT_CONNECTED,
+							 priv->file ? _("A file is already being sent") : _("No open port"));
 		return FALSE;
 	}
 
@@ -404,8 +396,8 @@ gboolean gtkterm_tx_queue_send_file (GtkTermTxQueue *self, const char *filename,
 	if (total < 0 || fseeko (file, 0, SEEK_SET) != 0) {
 		int saved = errno;
 
-		g_set_error (error, G_IO_ERROR, g_io_error_from_errno (saved),
-					 _ ("Cannot open %s: %s"), filename, g_strerror (saved));
+		g_set_error (error, G_IO_ERROR, g_io_error_from_errno (saved), _("Cannot open %s: %s"), filename,
+					 g_strerror (saved));
 		if (file != NULL)
 			fclose (file);
 		return FALSE;
@@ -521,8 +513,8 @@ static gboolean gtkterm_tx_queue_delay_done (gpointer user_data) {
  *
  * @return Whether to keep watching the port.
  */
-static gboolean gtkterm_tx_queue_writable (GIOChannel *channel G_GNUC_UNUSED,
-											 GIOCondition condition G_GNUC_UNUSED, gpointer user_data) {
+static gboolean gtkterm_tx_queue_writable (GIOChannel *channel G_GNUC_UNUSED, GIOCondition condition G_GNUC_UNUSED,
+										   gpointer user_data) {
 	GtkTermTxQueue *self = GTKTERM_TX_QUEUE (user_data);
 	GtkTermTxQueuePrivate *priv = gtkterm_tx_queue_get_instance_private (self);
 	unsigned int source = g_source_get_id (g_main_current_source ());
@@ -651,7 +643,8 @@ static gboolean gtkterm_tx_queue_check_sent (gpointer user_data) {
 	tcdrain (priv->port_fd);
 
 	if (priv->rts_after > 0)
-		priv->rts_source = g_timeout_add_full (G_PRIORITY_HIGH, priv->rts_after, gtkterm_tx_queue_rts_release, user_data, NULL);
+		priv->rts_source =
+			g_timeout_add_full (G_PRIORITY_HIGH, priv->rts_after, gtkterm_tx_queue_rts_release, user_data, NULL);
 	else
 		gtkterm_tx_queue_rts_release (user_data);
 
@@ -747,8 +740,7 @@ static void gtkterm_tx_queue_drain (GtkTermTxQueue *self) {
 			if (priv->file != NULL) {
 				priv->file_written += n;
 				g_signal_emit (self, gtkterm_tx_queue_signals[SIGNAL_PROGRESS], 0,
-							   (gint64) MAX (priv->file_written - priv->file_base, 0),
-							   (gint64) priv->file_total);
+							   (gint64) MAX (priv->file_written - priv->file_base, 0), (gint64) priv->file_total);
 			}
 			continue;
 		}
@@ -829,15 +821,13 @@ static void gtkterm_tx_queue_class_init (GtkTermTxQueueClass *class) {
 	object_class->dispose = gtkterm_tx_queue_dispose;
 	object_class->finalize = gtkterm_tx_queue_finalize;
 
-	gtkterm_tx_queue_signals[SIGNAL_PROGRESS] = g_signal_new ("progress",
-		GTKTERM_TYPE_TX_QUEUE, G_SIGNAL_RUN_FIRST, 0, NULL, NULL, NULL,
-		G_TYPE_NONE, 2, G_TYPE_INT64, G_TYPE_INT64);
-	gtkterm_tx_queue_signals[SIGNAL_FILE_DONE] = g_signal_new ("file-done",
-		GTKTERM_TYPE_TX_QUEUE, G_SIGNAL_RUN_FIRST, 0, NULL, NULL, NULL,
-		G_TYPE_NONE, 1, G_TYPE_BOOLEAN);
-	gtkterm_tx_queue_signals[SIGNAL_STALLED] = g_signal_new ("stalled",
-		GTKTERM_TYPE_TX_QUEUE, G_SIGNAL_RUN_FIRST, 0, NULL, NULL, NULL,
-		G_TYPE_NONE, 0);
+	gtkterm_tx_queue_signals[SIGNAL_PROGRESS] =
+		g_signal_new ("progress", GTKTERM_TYPE_TX_QUEUE, G_SIGNAL_RUN_FIRST, 0, NULL, NULL, NULL, G_TYPE_NONE, 2,
+					  G_TYPE_INT64, G_TYPE_INT64);
+	gtkterm_tx_queue_signals[SIGNAL_FILE_DONE] = g_signal_new ("file-done", GTKTERM_TYPE_TX_QUEUE, G_SIGNAL_RUN_FIRST,
+															   0, NULL, NULL, NULL, G_TYPE_NONE, 1, G_TYPE_BOOLEAN);
+	gtkterm_tx_queue_signals[SIGNAL_STALLED] =
+		g_signal_new ("stalled", GTKTERM_TYPE_TX_QUEUE, G_SIGNAL_RUN_FIRST, 0, NULL, NULL, NULL, G_TYPE_NONE, 0);
 }
 
 /**

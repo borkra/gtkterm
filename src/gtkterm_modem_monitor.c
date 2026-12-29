@@ -14,7 +14,6 @@
 /*      - 2.0 : Port to Gtk4, poll when the driver cannot wait          */
 /************************************************************************/
 
-
 #include <errno.h>
 #include <pthread.h>
 #include <signal.h>
@@ -25,20 +24,20 @@
 
 /** @brief The modem monitor */
 struct _GtkTermModemMonitor {
-	int fd;							/**< The port, not owned								*/
-	GtkTermModemChanged changed;	/**< Called when the lines may have changed				*/
-	gpointer user_data;				/**< Argument of changed								*/
+	int fd;                      /**< The port, not owned								*/
+	GtkTermModemChanged changed; /**< Called when the lines may have changed				*/
+	gpointer user_data;          /**< Argument of changed								*/
 
-	pthread_t thread;				/**< Blocks in TIOCMIWAIT								*/
-	gboolean threaded;				/**< The thread has to be joined						*/
-	int stopping;					/**< Atomic, ask the thread to end						*/
-	int finished;					/**< Atomic, the thread is about to return				*/
+	pthread_t thread;  /**< Blocks in TIOCMIWAIT								*/
+	gboolean threaded; /**< The thread has to be joined						*/
+	int stopping;      /**< Atomic, ask the thread to end						*/
+	int finished;      /**< Atomic, the thread is about to return				*/
 
-	GMutex lock;					/**< Protects the two members below						*/
-	unsigned int idle_source;		/**< Pending report to the main loop					*/
-	gboolean unsupported;			/**< The driver cannot wait for a change				*/
+	GMutex lock;              /**< Protects the two members below						*/
+	unsigned int idle_source; /**< Pending report to the main loop					*/
+	gboolean unsupported;     /**< The driver cannot wait for a change				*/
 
-	unsigned int poll_source;		/**< Used when the driver cannot wait					*/
+	unsigned int poll_source; /**< Used when the driver cannot wait					*/
 };
 
 /** @brief Only there to interrupt TIOCMIWAIT */
@@ -152,7 +151,7 @@ static void *wait_for_changes (void *data) {
  */
 GtkTermModemMonitor *gtkterm_modem_monitor_new (int fd, GtkTermModemChanged changed, gpointer user_data) {
 	GtkTermModemMonitor *self = g_new0 (GtkTermModemMonitor, 1);
-	struct sigaction action = { .sa_handler = on_interrupt };
+	struct sigaction action = {.sa_handler = on_interrupt};
 
 	self->fd = fd;
 	self->changed = changed;

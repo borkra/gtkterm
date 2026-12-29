@@ -52,7 +52,7 @@ static char *expand_action (const char *action, gsize *length) {
 				value = value * 16 + g_ascii_xdigit_value (*p++);
 			g_string_append_c (out, value);
 		} else if (p[0] == '\\' && p[1] != '\0') {
-			char escape[3] = { p[0], p[1], '\0' };
+			char escape[3] = {p[0], p[1], '\0'};
 			g_autofree char *c = g_strcompress (escape);
 
 			g_string_append (out, c);
@@ -121,7 +121,7 @@ void gtkterm_macros_load (GKeyFile *key_file, const char *section) {
 
 	for (char **entry = entries; entry != NULL && *entry != NULL; entry++) {
 		char *separator = strstr (*entry, "::");
-		macro_t macro = { .shortcut = *entry };
+		macro_t macro = {.shortcut = *entry};
 
 		if (separator != NULL) {
 			*separator = '\0';
@@ -134,7 +134,7 @@ void gtkterm_macros_load (GKeyFile *key_file, const char *section) {
 		g_array_append_val (list, macro);
 	}
 
-	gtkterm_macros_set ((const macro_t *)list->data, list->len);
+	gtkterm_macros_set ((const macro_t *) list->data, list->len);
 }
 
 /**
@@ -154,8 +154,7 @@ void gtkterm_macros_store (GKeyFile *key_file, const char *section) {
 	}
 
 	g_auto (GStrv) entries = g_strv_builder_end (builder);
-	g_key_file_set_string_list (key_file, section, "macros",
-								(const char *const *)entries, g_strv_length (entries));
+	g_key_file_set_string_list (key_file, section, "macros", (const char *const *) entries, g_strv_length (entries));
 }
 
 /**

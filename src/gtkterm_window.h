@@ -20,10 +20,9 @@
 #include <glib/gi18n.h>
 #include <glib/gprintf.h>
 
-
 G_BEGIN_DECLS
 
-#define GTKTERM_TYPE_GTKTERM_WINDOW gtkterm_window_get_type()
+#define GTKTERM_TYPE_GTKTERM_WINDOW gtkterm_window_get_type ()
 G_DECLARE_FINAL_TYPE (GtkTermWindow, gtkterm_window, GTKTERM, WINDOW, GtkApplicationWindow)
 typedef struct _GtkTermWindow GtkTermWindow;
 

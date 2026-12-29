@@ -26,10 +26,10 @@
 struct _GtkTermLog {
 	GObject parent_instance;
 
-	FILE *file;				/**< The log file, NULL if not logging			*/
-	char *filename;			/**< Last used file, kept as the next default	*/
-	gboolean paused;		/**< Discard data while TRUE					*/
-	gsize unflushed;		/**< Bytes written since the last flush			*/
+	FILE *file;      /**< The log file, NULL if not logging			*/
+	char *filename;  /**< Last used file, kept as the next default	*/
+	gboolean paused; /**< Discard data while TRUE					*/
+	gsize unflushed; /**< Bytes written since the last flush			*/
 };
 
 G_DEFINE_TYPE (GtkTermLog, gtkterm_log, G_TYPE_OBJECT)
@@ -68,8 +68,8 @@ gboolean gtkterm_log_start (GtkTermLog *self, const char *filename, GError **err
 	self->file = g_fopen (name, "a");
 	if (self->file == NULL) {
 		int saved = errno;
-		g_set_error (error, G_IO_ERROR, g_io_error_from_errno (saved),
-		             _ ("Cannot open file %s: %s"), name, g_strerror (saved));
+		g_set_error (error, G_IO_ERROR, g_io_error_from_errno (saved), _("Cannot open file %s: %s"), name,
+					 g_strerror (saved));
 		return FALSE;
 	}
 
@@ -111,8 +111,8 @@ gboolean gtkterm_log_clear (GtkTermLog *self, GError **error) {
 
 	if (self->file == NULL) {
 		int saved = errno;
-		g_set_error (error, G_IO_ERROR, g_io_error_from_errno (saved),
-		             _ ("Cannot open file %s: %s"), self->filename, g_strerror (saved));
+		g_set_error (error, G_IO_ERROR, g_io_error_from_errno (saved), _("Cannot open file %s: %s"), self->filename,
+					 g_strerror (saved));
 		gtkterm_log_stop (self);
 		return FALSE;
 	}
@@ -160,8 +160,8 @@ gboolean gtkterm_log_write (GtkTermLog *self, const char *data, gsize length, GE
 
 	if (!ok) {
 		int saved = errno;
-		g_set_error (error, G_IO_ERROR, g_io_error_from_errno (saved),
-		             _ ("Failed to log data to %s: %s"), self->filename, g_strerror (saved));
+		g_set_error (error, G_IO_ERROR, g_io_error_from_errno (saved), _("Failed to log data to %s: %s"),
+					 self->filename, g_strerror (saved));
 		gtkterm_log_stop (self);
 	}
 

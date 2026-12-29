@@ -21,7 +21,11 @@
 
 #include <config.h>
 
-#define CHK(x) do { if (x) return 0; } while (0)
+#define CHK(x)                                                                                                         \
+	do {                                                                                                               \
+		if (x)                                                                                                         \
+			return 0;                                                                                                  \
+	} while (0)
 
 #ifdef HAVE_CFSETOBAUD
 
@@ -39,16 +43,15 @@
  *
  * @return The rate reported by the system, or 0 on error.
  */
-unsigned int gtkterm_set_port_baudrate(unsigned int baud, int port_fd)
-{
+unsigned int gtkterm_set_port_baudrate (unsigned int baud, int port_fd) {
 	struct termios tio;
 
-	CHK(tcgetattr(port_fd, &tio));
-	CHK(cfsetobaud(&tio, baud));
-	CHK(cfsetibaud(&tio, baud));
-	CHK(tcsetattr(port_fd, TCSANOW, &tio));
-	CHK(tcgetattr(port_fd, &tio));
-	return cfgetobaud(&tio);
+	CHK (tcgetattr (port_fd, &tio));
+	CHK (cfsetobaud (&tio, baud));
+	CHK (cfsetibaud (&tio, baud));
+	CHK (tcsetattr (port_fd, TCSANOW, &tio));
+	CHK (tcgetattr (port_fd, &tio));
+	return cfgetobaud (&tio);
 }
 
 #elif defined(HAVE_LINUX_TERMIOS2)
@@ -59,16 +62,16 @@ unsigned int gtkterm_set_port_baudrate(unsigned int baud, int port_fd)
  * ioctl() is declared here. */
 #include <linux/termios.h>
 
-extern int ioctl(int fd, unsigned long request, ...);
+extern int ioctl (int fd, unsigned long request, ...);
 
 #define NO_TERMIOS
 #include "gtkterm_baud.h"
 
 #ifndef CIBAUD
-# define CIBAUD (CBAUD << 16)	/* Missing input-speed field on some arches */
+#define CIBAUD (CBAUD << 16) /* Missing input-speed field on some arches */
 #endif
 #ifndef IBSHIFT
-# define IBSHIFT 16		/* CIBAUD = CBAUD << IBSHIFT (input-speed offset) */
+#define IBSHIFT 16 /* CIBAUD = CBAUD << IBSHIFT (input-speed offset) */
 #endif
 
 /* A few C libraries expose the "use c_ispeed/c_ospeed" flag as __BOTHER
@@ -92,25 +95,24 @@ static const tcflag_t OTHER_BAUD = __BOTHER;
  *
  * @return The rate reported by the system, or 0 on error.
  */
-unsigned int gtkterm_set_port_baudrate(unsigned int baud, int port_fd)
-{
+unsigned int gtkterm_set_port_baudrate (unsigned int baud, int port_fd) {
 	struct termios2 tio;
-	speed_t std = gtkterm_find_standard_baudrate(baud);
+	speed_t std = gtkterm_find_standard_baudrate (baud);
 
-	CHK(ioctl(port_fd, TCGETS2, &tio));
+	CHK (ioctl (port_fd, TCGETS2, &tio));
 
 	tio.c_cflag &= ~(CBAUD | CIBAUD);
 	if (std != B0)
 		/* Standard rate: use the matching Bxxxx selector, understood by
 		 * every driver.  BOTHER is reserved for non-standard rates that
 		 * cannot be expressed as a Bxxxx constant. */
-		tio.c_cflag |= std | ((tcflag_t)std << IBSHIFT);
+		tio.c_cflag |= std | ((tcflag_t) std << IBSHIFT);
 	else
 		tio.c_cflag |= OTHER_BAUD;
 	tio.c_ispeed = tio.c_ospeed = baud;
 
-	CHK(ioctl(port_fd, TCSETS2, &tio));
-	CHK(ioctl(port_fd, TCGETS2, &tio));
+	CHK (ioctl (port_fd, TCSETS2, &tio));
+	CHK (ioctl (port_fd, TCGETS2, &tio));
 
 	/* Report the actual speed the kernel applied; the caller validates it
 	 * against the requested rate.  Do NOT additionally require CBAUD==BOTHER:
@@ -119,7 +121,7 @@ unsigned int gtkterm_set_port_baudrate(unsigned int baud, int port_fd)
 	return tio.c_ospeed;
 }
 
-#else  /* No baud_t interface, not Linux */
+#else /* No baud_t interface, not Linux */
 
 #include "gtkterm_baud.h"
 
@@ -135,34 +137,31 @@ unsigned int gtkterm_set_port_baudrate(unsigned int baud, int port_fd)
  *
  * @return The rate reported by the system, or 0 on error.
  */
-unsigned int gtkterm_set_port_baudrate(unsigned int baud, int port_fd)
-{
+unsigned int gtkterm_set_port_baudrate (unsigned int baud, int port_fd) {
 	struct termios tio;
 	speed_t speed;
 
-	if (gtkterm_speed_t_is_sane)
-	{
+	if (gtkterm_speed_t_is_sane) {
 		speed = baud;
 
 		/* Check for type conversion errors */
 		if (speed != baud)
 			speed = B0;
 	} else {
-		speed = gtkterm_find_standard_baudrate(baud);
+		speed = gtkterm_find_standard_baudrate (baud);
 	}
 
-	if (speed == B0)
-	{
+	if (speed == B0) {
 		errno = EINVAL;
 		return 0;
 	}
 
-	CHK(tcgetattr(port_fd, &tio));
-	CHK(cfsetospeed(&tio, speed));
-	CHK(cfsetispeed(&tio, speed));
-	CHK(tcsetattr(port_fd, TCSANOW, &tio));
-	CHK(tcgetattr(port_fd, &tio));
-	return gtkterm_speed_t_to_baud(cfgetospeed(&tio));
+	CHK (tcgetattr (port_fd, &tio));
+	CHK (cfsetospeed (&tio, speed));
+	CHK (cfsetispeed (&tio, speed));
+	CHK (tcsetattr (port_fd, TCSANOW, &tio));
+	CHK (tcgetattr (port_fd, &tio));
+	return gtkterm_speed_t_to_baud (cfgetospeed (&tio));
 }
 
 #endif

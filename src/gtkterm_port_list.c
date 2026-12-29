@@ -35,19 +35,14 @@
 
 /** @brief Device name pattern of a serial driver */
 struct device_path {
-	const char    *pat;	/**< Device name pattern */
-	unsigned long  major;	/**< Major number of the driver */
-	unsigned long  minor;	/**< First minor number */
-	unsigned long  nminors;   /**< 0 = no device number matching */
+	const char *pat;       /**< Device name pattern */
+	unsigned long major;   /**< Major number of the driver */
+	unsigned long minor;   /**< First minor number */
+	unsigned long nminors; /**< 0 = no device number matching */
 };
 
-static const struct device_path default_device_paths[] =
-{
-	{ "/dev/ttyS*",           0, 0, 0 },
-	{ "/dev/tts/[0-9]*",      0, 0, 0 },
-	{ "/dev/usb/tts/[0-9]*",  0, 0, 0 },
-	{ NULL, 0, 0, 0 }
-};
+static const struct device_path default_device_paths[] = {
+	{"/dev/ttyS*", 0, 0, 0}, {"/dev/tts/[0-9]*", 0, 0, 0}, {"/dev/usb/tts/[0-9]*", 0, 0, 0}, {NULL, 0, 0, 0}};
 
 /* ------------------------------------------------------------------ */
 /* Helpers                                                             */
@@ -60,9 +55,8 @@ static const struct device_path default_device_paths[] =
  *
  * @return Position of the white space or the end.
  */
-static inline char *skip_word(char *p)
-{
-	while (*p && !isspace((unsigned char)*p))
+static inline char *skip_word (char *p) {
+	while (*p && !isspace ((unsigned char) *p))
 		p++;
 	return p;
 }
@@ -74,9 +68,8 @@ static inline char *skip_word(char *p)
  *
  * @return Position of the next word or the end.
  */
-static inline char *skip_space(char *p)
-{
-	while (isspace((unsigned char)*p))
+static inline char *skip_space (char *p) {
+	while (isspace ((unsigned char) *p))
 		p++;
 	return p;
 }
@@ -90,74 +83,70 @@ static inline char *skip_space(char *p)
  *
  * @return List ending with an empty entry, freed with free_device_paths().
  */
-static const struct device_path *get_device_paths(void)
-{
+static const struct device_path *get_device_paths (void) {
 #ifdef __linux__
 	GArray *array;
-	char    line[BUFSIZ];
-	FILE   *f = fopen("/proc/tty/drivers", "r");
+	char line[BUFSIZ];
+	FILE *f = fopen ("/proc/tty/drivers", "r");
 	if (!f)
 		return default_device_paths;
 
-	array = g_array_new(TRUE, FALSE, sizeof(struct device_path));
-	while (fgets(line, sizeof line, f))
-	{
+	array = g_array_new (TRUE, FALSE, sizeof (struct device_path));
+	while (fgets (line, sizeof line, f)) {
 		struct device_path devp;
 		char *path, *p, *pat;
 		struct stat st;
 
 		p = line;
-		p = skip_word(p);
+		p = skip_word (p);
 		if (p == line || !*p)
 			continue;
 
 		*p++ = '\0';
-		p = skip_space(p);
+		p = skip_space (p);
 		if (*p != '/')
 			continue;
 		path = p;
-		p = skip_word(p);
+		p = skip_word (p);
 		if (p == path || !*p)
 			continue;
 
 		*p++ = '\0';
-		devp.major = strtoul(p, &p, 10);
-		if (!isspace((unsigned char)*p))
+		devp.major = strtoul (p, &p, 10);
+		if (!isspace ((unsigned char) *p))
 			continue;
 
-		devp.minor = strtoul(p, &p, 10);
+		devp.minor = strtoul (p, &p, 10);
 		devp.nminors = 1;
 		if (*p == '-')
-			devp.nminors = strtoul(++p, &p, 10) - devp.minor + 1;
-		if (!isspace((unsigned char)*p))
+			devp.nminors = strtoul (++p, &p, 10) - devp.minor + 1;
+		if (!isspace ((unsigned char) *p))
 			continue;
 
-		p = skip_space(p);
-		if (strncmp(p, "serial", 6))
+		p = skip_space (p);
+		if (strncmp (p, "serial", 6))
 			continue;
 
 		/* This should be a serial driver */
 		pat = "[0-9]*";
-		if (!stat(path, &st))
-		{
-			if (S_ISDIR(st.st_mode))
+		if (!stat (path, &st)) {
+			if (S_ISDIR (st.st_mode))
 				pat = "/[0-9]*";
 			else if (devp.nminors == 1)
 				pat = "";
 		}
-		devp.pat = g_strdup_printf("%s%s", path, pat);
-		array = g_array_append_vals(array, &devp, 1);
+		devp.pat = g_strdup_printf ("%s%s", path, pat);
+		array = g_array_append_vals (array, &devp, 1);
 	}
 
-	fclose(f);
+	fclose (f);
 
-	if (array->len)
-	{
-		const struct device_path *dpp = (void *)array->data;
-		g_array_free(array, FALSE);
+	if (array->len) {
+		const struct device_path *dpp = (void *) array->data;
+		g_array_free (array, FALSE);
 		return dpp;
 	}
-	g_array_unref(array);
+	g_array_unref (array);
 #endif
 	return default_device_paths;
 }
@@ -167,17 +156,16 @@ static const struct device_path *get_device_paths(void)
  *
  * @param paths The list.
  */
-static void free_device_paths(const struct device_path *paths)
-{
+static void free_device_paths (const struct device_path *paths) {
 	const struct device_path *dpp;
 
 	if (paths == default_device_paths)
 		return;
 
 	for (dpp = paths; dpp->pat; dpp++)
-		g_free((void *)dpp->pat);
+		g_free ((void *) dpp->pat);
 
-	g_free((void *)paths);
+	g_free ((void *) paths);
 }
 
 /* ------------------------------------------------------------------ */
@@ -191,10 +179,11 @@ static void free_device_paths(const struct device_path *paths)
  *
  * @return Lower is listed earlier.
  */
-static int port_priority(const char *path)
-{
-	if (strstr(path, "ttyACM")) return 0;
-	if (strstr(path, "ttyUSB")) return 1;
+static int port_priority (const char *path) {
+	if (strstr (path, "ttyACM"))
+		return 0;
+	if (strstr (path, "ttyUSB"))
+		return 1;
 	return 2;
 }
 
@@ -207,31 +196,27 @@ static int port_priority(const char *path)
  *
  * @return Negative, zero or positive.
  */
-static int compare_seminum(const void *a, const void *b)
-{
-	const char    *sa = a, *sb = b;
-	int            pa = port_priority(sa), pb = port_priority(sb);
+static int compare_seminum (const void *a, const void *b) {
+	const char *sa = a, *sb = b;
+	int pa = port_priority (sa), pb = port_priority (sb);
 
 	if (pa != pb)
 		return pa - pb;
 
-	while (*sa && *sb)
-	{
-		if (isdigit((unsigned char)*sa) && isdigit((unsigned char)*sb))
-		{
-			unsigned long na = strtoul(sa, (char **)&sa, 10);
-			unsigned long nb = strtoul(sb, (char **)&sb, 10);
+	while (*sa && *sb) {
+		if (isdigit ((unsigned char) *sa) && isdigit ((unsigned char) *sb)) {
+			unsigned long na = strtoul (sa, (char **) &sa, 10);
+			unsigned long nb = strtoul (sb, (char **) &sb, 10);
 			if (na != nb)
 				return na < nb ? -1 : 1;
-		}
-		else
-		{
+		} else {
 			if (*sa != *sb)
-				return (unsigned char)*sa - (unsigned char)*sb;
-			sa++; sb++;
+				return (unsigned char) *sa - (unsigned char) *sb;
+			sa++;
+			sb++;
 		}
 	}
-	return (unsigned char)*sa - (unsigned char)*sb;
+	return (unsigned char) *sa - (unsigned char) *sb;
 }
 
 /* ------------------------------------------------------------------ */
@@ -247,22 +232,21 @@ static int compare_seminum(const void *a, const void *b)
  *
  * @return TRUE if it can.
  */
-static int is_serial_port(const char *path, const struct device_path *dp G_GNUC_UNUSED)
-{
+static int is_serial_port (const char *path, const struct device_path *dp G_GNUC_UNUSED) {
 	struct stat st;
 
-	if (access(path, R_OK | W_OK))
+	if (access (path, R_OK | W_OK))
 		return FALSE;
 
-	if (stat(path, &st) || !S_ISCHR(st.st_mode))
+	if (stat (path, &st) || !S_ISCHR (st.st_mode))
 		return FALSE;
 
 #if defined(major) && defined(minor)
 	if (!dp->nminors)
 		return TRUE;
-	if (dp->major != major(st.st_rdev))
+	if (dp->major != major (st.st_rdev))
 		return FALSE;
-	if ((unsigned long)minor(st.st_rdev) - dp->minor >= dp->nminors)
+	if ((unsigned long) minor (st.st_rdev) - dp->minor >= dp->nminors)
 		return FALSE;
 #endif
 	return TRUE;
@@ -278,46 +262,40 @@ static int is_serial_port(const char *path, const struct device_path *dp G_GNUC_
  * @return An array of device names, USB adapters first. Each name has to be
  *         freed with g_free().
  */
-GPtrArray *gtkterm_port_list_find (void)
-{
-	const struct device_path *device_paths = get_device_paths();
+GPtrArray *gtkterm_port_list_find (void) {
+	const struct device_path *device_paths = get_device_paths ();
 	const struct device_path *devp;
-	GPtrArray                *ports        = g_ptr_array_new();
+	GPtrArray *ports = g_ptr_array_new ();
 
-	for (devp = device_paths; devp->pat; devp++)
-	{
-		glob_t   gl;
-		char   **filep;
+	for (devp = device_paths; devp->pat; devp++) {
+		glob_t gl;
+		char **filep;
 
-		memset(&gl, 0, sizeof gl);
-		if (glob(devp->pat, GLOB_NOSORT, NULL, &gl))
+		memset (&gl, 0, sizeof gl);
+		if (glob (devp->pat, GLOB_NOSORT, NULL, &gl))
 			continue;
 
-		for (filep = gl.gl_pathv; *filep; filep++)
-		{
-			if (is_serial_port(*filep, devp))
-				g_ptr_array_add(ports, g_strdup(*filep));
+		for (filep = gl.gl_pathv; *filep; filep++) {
+			if (is_serial_port (*filep, devp))
+				g_ptr_array_add (ports, g_strdup (*filep));
 		}
-		globfree(&gl);
+		globfree (&gl);
 	}
 
-	g_ptr_array_sort_values(ports, compare_seminum);
+	g_ptr_array_sort_values (ports, compare_seminum);
 
 	/* Remove duplicates (sort guarantees identical paths are adjacent) */
 	{
 		guint i = 1;
-		while (i < ports->len)
-		{
-			if (g_str_equal(ports->pdata[i - 1], ports->pdata[i]))
-			{
-				g_free(ports->pdata[i]);
-				g_ptr_array_remove_index(ports, i);
-			}
-			else
+		while (i < ports->len) {
+			if (g_str_equal (ports->pdata[i - 1], ports->pdata[i])) {
+				g_free (ports->pdata[i]);
+				g_ptr_array_remove_index (ports, i);
+			} else
 				i++;
 		}
 	}
 
-	free_device_paths(device_paths);
+	free_device_paths (device_paths);
 	return ports;
 }

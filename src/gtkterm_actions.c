@@ -29,18 +29,18 @@ static const struct {
 	const char *action;
 	const char *accel;
 } accels[] = {
-	{ "win.clear-screen",       "<Shift><Control>L" },
-	{ "app.quit",               "<Shift><Control>Q" },
-	{ "win.copy",               "<Shift><Control>C" },
-	{ "win.paste",              "<Shift><Control>V" },
-	{ "win.find",               "<Shift><Control>F" },
-	{ "win.select-all",         "<Shift><Control>A" },
-	{ "win.config-port",        "<Shift><Control>S" },
-	{ "win.send-break",         "<Shift><Control>B" },
-	{ "win.open-port",          "F5" },
-	{ "win.close-port",         "F6" },
-	{ "win.toggle-dtr",         "F7" },
-	{ "win.toggle-rts",         "F8" },
+	{"win.clear-screen", "<Shift><Control>L"},
+	{"app.quit", "<Shift><Control>Q"},
+	{"win.copy", "<Shift><Control>C"},
+	{"win.paste", "<Shift><Control>V"},
+	{"win.find", "<Shift><Control>F"},
+	{"win.select-all", "<Shift><Control>A"},
+	{"win.config-port", "<Shift><Control>S"},
+	{"win.send-break", "<Shift><Control>B"},
+	{"win.open-port", "F5"},
+	{"win.close-port", "F6"},
+	{"win.toggle-dtr", "F7"},
+	{"win.toggle-rts", "F8"},
 };
 
 /**
@@ -54,43 +54,89 @@ static const struct {
  */
 void gtkterm_actions_set_accels (GtkApplication *app, gboolean enabled) {
 	for (guint i = 0; i < G_N_ELEMENTS (accels); i++) {
-		const char *list[] = { enabled ? accels[i].accel : NULL, NULL };
+		const char *list[] = {enabled ? accels[i].accel : NULL, NULL};
 
 		gtk_application_set_accels_for_action (app, accels[i].action, list);
 	}
 }
 
-#define TERMINAL(window)	gtkterm_window_get_terminal (window)
-#define CONFIG(window)		gtkterm_terminal_get_config (TERMINAL (window))
-#define PORT(window)		gtkterm_terminal_get_serial_port (TERMINAL (window))
+#define TERMINAL(window) gtkterm_window_get_terminal (window)
+#define CONFIG(window) gtkterm_terminal_get_config (TERMINAL (window))
+#define PORT(window) gtkterm_terminal_get_serial_port (TERMINAL (window))
 
 /** @brief Define an action callback, "window" is the GtkTermWindow */
-#define ACTION(name) \
+#define ACTION(name)                                                                                                   \
 	static void name (GSimpleAction *action G_GNUC_UNUSED, GVariant *value G_GNUC_UNUSED, gpointer window G_GNUC_UNUSED)
 
-ACTION (clear_screen)     { gtkterm_terminal_clear_screen (TERMINAL (window)); }
-ACTION (clear_scrollback) { gtkterm_terminal_clear_scrollback (TERMINAL (window)); }
-ACTION (send_binary)      { gtkterm_file_transfer_send (window, FALSE); }
-ACTION (send_script)      { gtkterm_file_transfer_send (window, TRUE); }
-ACTION (cancel_send)      { gtkterm_file_transfer_cancel (window); }
-ACTION (save_raw)         { gtkterm_file_transfer_save (window, FALSE); }
-ACTION (save_ascii)       { gtkterm_file_transfer_save (window, TRUE); }
-ACTION (copy)             { vte_terminal_copy_clipboard_format (VTE_TERMINAL (TERMINAL (window)), VTE_FORMAT_TEXT); }
-ACTION (paste)            { vte_terminal_paste_clipboard (VTE_TERMINAL (TERMINAL (window))); }
-ACTION (select_all)       { vte_terminal_select_all (VTE_TERMINAL (TERMINAL (window))); }
-ACTION (find)             { gtkterm_window_toggle_search (window); }
-ACTION (log_to_file)      { gtkterm_file_transfer_log (window); }
-ACTION (config_port)      { gtkterm_port_dialog_show (window, TERMINAL (window)); }
-ACTION (config_terminal)  { gtkterm_terminal_dialog_show (window, TERMINAL (window)); }
-ACTION (macro_editor)     { gtkterm_macros_dialog_show (window); }
-ACTION (load_config)      { gtkterm_config_dialog_load (window); }
-ACTION (save_config)      { gtkterm_config_dialog_save (window); }
-ACTION (delete_config)    { gtkterm_config_dialog_delete (window); }
-ACTION (open_port)        { gtkterm_serial_port_set_open (PORT (window), TRUE); }
-ACTION (close_port)       { gtkterm_serial_port_set_open (PORT (window), FALSE); }
-ACTION (toggle_dtr)       { gtkterm_serial_port_set_signals (PORT (window), 0); }
-ACTION (toggle_rts)       { gtkterm_serial_port_set_signals (PORT (window), 1); }
-ACTION (about)            { gtkterm_window_show_about (window); }
+ACTION (clear_screen) {
+	gtkterm_terminal_clear_screen (TERMINAL (window));
+}
+ACTION (clear_scrollback) {
+	gtkterm_terminal_clear_scrollback (TERMINAL (window));
+}
+ACTION (send_binary) {
+	gtkterm_file_transfer_send (window, FALSE);
+}
+ACTION (send_script) {
+	gtkterm_file_transfer_send (window, TRUE);
+}
+ACTION (cancel_send) {
+	gtkterm_file_transfer_cancel (window);
+}
+ACTION (save_raw) {
+	gtkterm_file_transfer_save (window, FALSE);
+}
+ACTION (save_ascii) {
+	gtkterm_file_transfer_save (window, TRUE);
+}
+ACTION (copy) {
+	vte_terminal_copy_clipboard_format (VTE_TERMINAL (TERMINAL (window)), VTE_FORMAT_TEXT);
+}
+ACTION (paste) {
+	vte_terminal_paste_clipboard (VTE_TERMINAL (TERMINAL (window)));
+}
+ACTION (select_all) {
+	vte_terminal_select_all (VTE_TERMINAL (TERMINAL (window)));
+}
+ACTION (find) {
+	gtkterm_window_toggle_search (window);
+}
+ACTION (log_to_file) {
+	gtkterm_file_transfer_log (window);
+}
+ACTION (config_port) {
+	gtkterm_port_dialog_show (window, TERMINAL (window));
+}
+ACTION (config_terminal) {
+	gtkterm_terminal_dialog_show (window, TERMINAL (window));
+}
+ACTION (macro_editor) {
+	gtkterm_macros_dialog_show (window);
+}
+ACTION (load_config) {
+	gtkterm_config_dialog_load (window);
+}
+ACTION (save_config) {
+	gtkterm_config_dialog_save (window);
+}
+ACTION (delete_config) {
+	gtkterm_config_dialog_delete (window);
+}
+ACTION (open_port) {
+	gtkterm_serial_port_set_open (PORT (window), TRUE);
+}
+ACTION (close_port) {
+	gtkterm_serial_port_set_open (PORT (window), FALSE);
+}
+ACTION (toggle_dtr) {
+	gtkterm_serial_port_set_signals (PORT (window), 0);
+}
+ACTION (toggle_rts) {
+	gtkterm_serial_port_set_signals (PORT (window), 1);
+}
+ACTION (about) {
+	gtkterm_window_show_about (window);
+}
 
 ACTION (send_break) {
 	if (gtkterm_serial_port_send_break (PORT (window)))
@@ -158,8 +204,8 @@ ACTION (disable_shortcuts) {
 }
 
 ACTION (view_mode) {
-	CONFIG (window)->view_mode = g_str_equal (g_variant_get_string (value, NULL), "hex") ?
-								 GTKTERM_TERMINAL_VIEW_HEX : GTKTERM_TERMINAL_VIEW_ASCII;
+	CONFIG (window)->view_mode = g_str_equal (g_variant_get_string (value, NULL), "hex") ? GTKTERM_TERMINAL_VIEW_HEX
+																						 : GTKTERM_TERMINAL_VIEW_ASCII;
 	gtkterm_terminal_redraw (TERMINAL (window));
 	gtkterm_actions_update (window);
 }
@@ -182,44 +228,44 @@ ACTION (send_hex) {
 }
 
 static const GActionEntry entries[] = {
-	{ "clear-screen", clear_screen },
-	{ "clear-scrollback", clear_scrollback },
-	{ "send-binary", send_binary },
-	{ "send-script", send_script },
-	{ "cancel-send", cancel_send },
-	{ "save-raw", save_raw },
-	{ "save-ascii", save_ascii },
-	{ "copy", copy },
-	{ "paste", paste },
-	{ "select-all", select_all },
-	{ "find", find },
-	{ "log-to-file", log_to_file },
-	{ "log-pause", log_pause },
-	{ "log-stop", log_stop },
-	{ "log-clear", log_clear },
-	{ "config-port", config_port },
-	{ "config-terminal", config_terminal },
-	{ "macros", macro_editor },
-	{ "load-config", load_config },
-	{ "save-config", save_config },
-	{ "delete-config", delete_config },
-	{ "send-break", send_break },
-	{ "open-port", open_port },
-	{ "close-port", close_port },
-	{ "toggle-dtr", toggle_dtr },
-	{ "toggle-rts", toggle_rts },
-	{ "about", about },
-	{ "local-echo", NULL, NULL, "false", local_echo },
-	{ "autoreconnect", NULL, NULL, "false", autoreconnect },
-	{ "crlf-auto", NULL, NULL, "false", crlf_auto },
-	{ "esc-clear-screen", NULL, NULL, "false", esc_clear_screen },
-	{ "backspace-ctrl-h", NULL, NULL, "false", backspace_ctrl_h },
-	{ "timestamp", NULL, NULL, "false", timestamp },
-	{ "disable-shortcuts", NULL, NULL, "false", disable_shortcuts },
-	{ "view-mode", NULL, "s", "'ascii'", view_mode },
-	{ "hex-chars", NULL, "s", "'16'", hex_chars },
-	{ "show-index", NULL, NULL, "false", show_index },
-	{ "send-hex", NULL, NULL, "false", send_hex },
+	{"clear-screen", clear_screen},
+	{"clear-scrollback", clear_scrollback},
+	{"send-binary", send_binary},
+	{"send-script", send_script},
+	{"cancel-send", cancel_send},
+	{"save-raw", save_raw},
+	{"save-ascii", save_ascii},
+	{"copy", copy},
+	{"paste", paste},
+	{"select-all", select_all},
+	{"find", find},
+	{"log-to-file", log_to_file},
+	{"log-pause", log_pause},
+	{"log-stop", log_stop},
+	{"log-clear", log_clear},
+	{"config-port", config_port},
+	{"config-terminal", config_terminal},
+	{"macros", macro_editor},
+	{"load-config", load_config},
+	{"save-config", save_config},
+	{"delete-config", delete_config},
+	{"send-break", send_break},
+	{"open-port", open_port},
+	{"close-port", close_port},
+	{"toggle-dtr", toggle_dtr},
+	{"toggle-rts", toggle_rts},
+	{"about", about},
+	{"local-echo", NULL, NULL, "false", local_echo},
+	{"autoreconnect", NULL, NULL, "false", autoreconnect},
+	{"crlf-auto", NULL, NULL, "false", crlf_auto},
+	{"esc-clear-screen", NULL, NULL, "false", esc_clear_screen},
+	{"backspace-ctrl-h", NULL, NULL, "false", backspace_ctrl_h},
+	{"timestamp", NULL, NULL, "false", timestamp},
+	{"disable-shortcuts", NULL, NULL, "false", disable_shortcuts},
+	{"view-mode", NULL, "s", "'ascii'", view_mode},
+	{"hex-chars", NULL, "s", "'16'", hex_chars},
+	{"show-index", NULL, NULL, "false", show_index},
+	{"send-hex", NULL, NULL, "false", send_hex},
 };
 
 /**
@@ -242,12 +288,14 @@ void gtkterm_actions_add (GtkTermWindow *window) {
  * @param sending TRUE while a file is being sent.
  */
 void gtkterm_actions_set_sending (GtkTermWindow *window, gboolean sending) {
-	static const char *const blocked[] = { "send-binary", "send-script", "send-break", "config-port", "load-config" };
+	static const char *const blocked[] = {"send-binary", "send-script", "send-break", "config-port", "load-config"};
 
 	for (gsize i = 0; i < G_N_ELEMENTS (blocked); i++)
-		g_simple_action_set_enabled (G_SIMPLE_ACTION (g_action_map_lookup_action (G_ACTION_MAP (window), blocked[i])), !sending);
+		g_simple_action_set_enabled (G_SIMPLE_ACTION (g_action_map_lookup_action (G_ACTION_MAP (window), blocked[i])),
+									 !sending);
 
-	g_simple_action_set_enabled (G_SIMPLE_ACTION (g_action_map_lookup_action (G_ACTION_MAP (window), "cancel-send")), sending);
+	g_simple_action_set_enabled (G_SIMPLE_ACTION (g_action_map_lookup_action (G_ACTION_MAP (window), "cancel-send")),
+								 sending);
 }
 
 /**

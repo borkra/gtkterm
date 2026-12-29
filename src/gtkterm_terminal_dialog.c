@@ -56,8 +56,7 @@ static void read_font_button (GtkFontDialogButton *button, GParamSpec *pspec G_G
  */
 static gboolean cursor_block (GtkSwitch *widget G_GNUC_UNUSED, gboolean state, GtkTermTerminal *terminal) {
 	gtkterm_terminal_get_config (terminal)->block_cursor = state;
-	vte_terminal_set_cursor_shape (VTE_TERMINAL (terminal),
-								   state ? VTE_CURSOR_SHAPE_BLOCK : VTE_CURSOR_SHAPE_IBEAM);
+	vte_terminal_set_cursor_shape (VTE_TERMINAL (terminal), state ? VTE_CURSOR_SHAPE_BLOCK : VTE_CURSOR_SHAPE_IBEAM);
 
 	return FALSE;
 }
@@ -116,13 +115,13 @@ static void scrollback_set (GtkAdjustment *adjustment, GtkTermTerminal *terminal
 void gtkterm_apply_theme (GtkTermTheme theme) {
 	GtkSettings *settings = gtk_settings_get_default ();
 
-#if GTK_CHECK_VERSION (4, 20, 0)
+#if GTK_CHECK_VERSION(4, 20, 0)
 	if (theme == GTKTERM_THEME_SYSTEM)
 		gtk_settings_reset_property (settings, "gtk-interface-color-scheme");
 	else
 		g_object_set (settings, "gtk-interface-color-scheme",
-					  theme == GTKTERM_THEME_DARK ? GTK_INTERFACE_COLOR_SCHEME_DARK
-												  : GTK_INTERFACE_COLOR_SCHEME_LIGHT, NULL);
+					  theme == GTKTERM_THEME_DARK ? GTK_INTERFACE_COLOR_SCHEME_DARK : GTK_INTERFACE_COLOR_SCHEME_LIGHT,
+					  NULL);
 #else
 	if (theme == GTKTERM_THEME_SYSTEM)
 		gtk_settings_reset_property (settings, "gtk-application-prefer-dark-theme");
@@ -163,15 +162,11 @@ void gtkterm_terminal_dialog_show (GtkWindow *parent, GtkTermTerminal *terminal)
 	term_config_t *conf = gtkterm_terminal_get_config (terminal);
 	GtkWindow *dialog;
 
-	gtk_builder_cscope_add_callback_symbols (GTK_BUILDER_CSCOPE (scope),
-		"read_font_button",   G_CALLBACK (read_font_button),
-		"scrollback_set",     G_CALLBACK (scrollback_set),
-		"cursor_block",       G_CALLBACK (cursor_block),
-		"config_fg_color",    G_CALLBACK (config_fg_color),
-		"config_bg_color",    G_CALLBACK (config_bg_color),
-		"theme_selected",     G_CALLBACK (theme_selected),
-		"gtk_window_destroy", G_CALLBACK (gtk_window_destroy),
-		NULL);
+	gtk_builder_cscope_add_callback_symbols (
+		GTK_BUILDER_CSCOPE (scope), "read_font_button", G_CALLBACK (read_font_button), "scrollback_set",
+		G_CALLBACK (scrollback_set), "cursor_block", G_CALLBACK (cursor_block), "config_fg_color",
+		G_CALLBACK (config_fg_color), "config_bg_color", G_CALLBACK (config_bg_color), "theme_selected",
+		G_CALLBACK (theme_selected), "gtk_window_destroy", G_CALLBACK (gtk_window_destroy), NULL);
 	gtk_builder_set_scope (builder, scope);
 
 	/** The handlers get the terminal as user data */
@@ -189,17 +184,15 @@ void gtkterm_terminal_dialog_show (GtkWindow *parent, GtkTermTerminal *terminal)
 		gtk_font_dialog_button_set_font_desc (
 			GTK_FONT_DIALOG_BUTTON (gtk_builder_get_object (builder, "cfg_terminal_font")), conf->font);
 
-	gtk_color_dialog_button_set_rgba (
-		GTK_COLOR_DIALOG_BUTTON (gtk_builder_get_object (builder, "cfg_text_color")), &conf->foreground_color);
+	gtk_color_dialog_button_set_rgba (GTK_COLOR_DIALOG_BUTTON (gtk_builder_get_object (builder, "cfg_text_color")),
+									  &conf->foreground_color);
 	gtk_color_dialog_button_set_rgba (
 		GTK_COLOR_DIALOG_BUTTON (gtk_builder_get_object (builder, "cfg_background_color")), &conf->background_color);
-	gtk_switch_set_active (
-		GTK_SWITCH (gtk_builder_get_object (builder, "cfg_block_cursor")), conf->block_cursor);
-	gtk_adjustment_set_value (
-		GTK_ADJUSTMENT (gtk_builder_get_object (builder, "cfg_scrollback_lines")), conf->scrollback);
+	gtk_switch_set_active (GTK_SWITCH (gtk_builder_get_object (builder, "cfg_block_cursor")), conf->block_cursor);
+	gtk_adjustment_set_value (GTK_ADJUSTMENT (gtk_builder_get_object (builder, "cfg_scrollback_lines")),
+							  conf->scrollback);
 
-	gtk_drop_down_set_selected (
-		GTK_DROP_DOWN (gtk_builder_get_object (builder, "cfg_theme")), conf->theme);
+	gtk_drop_down_set_selected (GTK_DROP_DOWN (gtk_builder_get_object (builder, "cfg_theme")), conf->theme);
 
 	gtk_window_present (dialog);
 }

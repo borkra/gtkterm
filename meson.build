@@ -32,25 +32,25 @@ add_project_arguments('-D_GNU_SOURCE=1', language : 'c')
 cc = meson.get_compiler('c')
 have_serial_h = cc.has_header('linux/serial.h')
 if have_serial_h
-  conf.set('HAVE_LINUX_SERIAL_H', '1')
+	conf.set('HAVE_LINUX_SERIAL_H', '1')
 endif
 
 doxygen = find_program('doxygen', required : false)
 if doxygen.found()
-  message('Doxygen found')
+	message('Doxygen found')
 else
-  warning('Documentation disabled without doxygen')
+	warning('Documentation disabled without doxygen')
 endif
 
 # Arbitrary baud rates: prefer the C library (glibc >= 2.42), else termios2
 if cc.has_function('cfsetobaud', prefix : ['#define _GNU_SOURCE 1', '#include <termios.h>'])
-  conf.set('HAVE_CFSETOBAUD', '1')
+	conf.set('HAVE_CFSETOBAUD', '1')
 elif cc.has_type('struct termios2', prefix : '#include <linux/termios.h>') \
-     and cc.has_header_symbol('linux/termios.h', 'TCGETS2') \
-     and cc.has_header_symbol('linux/termios.h', 'TCSETS2') \
-     and (cc.has_header_symbol('linux/termios.h', 'BOTHER') \
-          or cc.has_header_symbol('linux/termios.h', '__BOTHER'))
-  conf.set('HAVE_LINUX_TERMIOS2', '1')
+		and cc.has_header_symbol('linux/termios.h', 'TCGETS2') \
+		and cc.has_header_symbol('linux/termios.h', 'TCSETS2') \
+		and (cc.has_header_symbol('linux/termios.h', 'BOTHER') \
+					or cc.has_header_symbol('linux/termios.h', '__BOTHER'))
+	conf.set('HAVE_LINUX_TERMIOS2', '1')
 endif
 
 configure_file(output : 'config.h', configuration : conf)

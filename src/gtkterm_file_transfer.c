@@ -31,9 +31,9 @@ static char *last_file = NULL;
  * @brief A file operation waiting for the user or the port.
  */
 typedef struct {
-	GtkTermWindow *window;			/**< The window which started it			*/
-	gboolean text;					/**< Script resp. ASCII instead of binary	*/
-	GtkTermTxQueue *queue;	/**< Queue which sends the file */
+	GtkTermWindow *window; /**< The window which started it			*/
+	gboolean text;         /**< Script resp. ASCII instead of binary	*/
+	GtkTermTxQueue *queue; /**< Queue which sends the file */
 
 } GtkTermFileJob;
 
@@ -74,8 +74,8 @@ static void job_free (GtkTermFileJob *job) {
  * @return The file to preselect, or NULL.
  */
 static const char *data_file (GtkTermWindow *window) {
-	return last_file != NULL ? last_file :
-		   gtkterm_terminal_get_config (gtkterm_window_get_terminal (window))->default_file;
+	return last_file != NULL ? last_file
+							 : gtkterm_terminal_get_config (gtkterm_window_get_terminal (window))->default_file;
 }
 
 /**
@@ -167,7 +167,7 @@ static void show_file_error (GtkTermWindow *window, const char *filename) {
  */
 static void on_progress (GtkTermTxQueue *queue G_GNUC_UNUSED, gint64 written, gint64 total, GtkTermFileJob *job) {
 	if (total > 0)
-		gtkterm_window_set_transfer_progress (job->window, (double)written / total);
+		gtkterm_window_set_transfer_progress (job->window, (double) written / total);
 }
 
 /**
@@ -274,8 +274,8 @@ static void on_send_response (GObject *source, GAsyncResult *result, gpointer da
  * @param script Send line by line with the configured delay.
  */
 void gtkterm_file_transfer_send (GtkTermWindow *window, gboolean script) {
-	run_dialog (job_new (window, script), script ? _("Execute Script File") : _("Send Binary File"),
-				FALSE, data_file (window), on_send_response);
+	run_dialog (job_new (window, script), script ? _("Execute Script File") : _("Send Binary File"), FALSE,
+				data_file (window), on_send_response);
 }
 
 /* ---- Saving ---- */
@@ -305,7 +305,7 @@ static void on_save_response (GObject *source, GAsyncResult *result, gpointer da
 		} else {
 			for (gsize i = 0; i < length; i++) {
 				/** An ASCII file only keeps text and line ends */
-				if (!job->text || (unsigned char)bytes[i] > 0x1F || bytes[i] == '\n' || bytes[i] == '\r')
+				if (!job->text || (unsigned char) bytes[i] > 0x1F || bytes[i] == '\n' || bytes[i] == '\r')
 					fputc (bytes[i], file);
 			}
 
@@ -325,8 +325,8 @@ static void on_save_response (GObject *source, GAsyncResult *result, gpointer da
  * @param ascii Leave out control characters.
  */
 void gtkterm_file_transfer_save (GtkTermWindow *window, gboolean ascii) {
-	run_dialog (job_new (window, ascii), ascii ? _("Save ASCII File") : _("Save RAW File"),
-				TRUE, data_file (window), on_save_response);
+	run_dialog (job_new (window, ascii), ascii ? _("Save ASCII File") : _("Save RAW File"), TRUE, data_file (window),
+				on_save_response);
 }
 
 /* ---- Logging ---- */

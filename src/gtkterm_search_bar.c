@@ -25,13 +25,13 @@
  * @brief State of one search bar, attached to its widget.
  */
 typedef struct {
-	GtkWindow *parent;				/**< Window for the error messages		*/
-	VteTerminal *terminal;			/**< The terminal to search				*/
-	GtkSearchBar *bar;				/**< The search bar widget				*/
-	GtkEditable *entry;				/**< The text to look for				*/
-	GtkWidget *previous;			/**< Search backwards					*/
-	GtkWidget *next;				/**< Search forwards					*/
-	VteRegex *regex;				/**< Compiled text, NULL if changed		*/
+	GtkWindow *parent;     /**< Window for the error messages		*/
+	VteTerminal *terminal; /**< The terminal to search				*/
+	GtkSearchBar *bar;     /**< The search bar widget				*/
+	GtkEditable *entry;    /**< The text to look for				*/
+	GtkWidget *previous;   /**< Search backwards					*/
+	GtkWidget *next;       /**< Search forwards					*/
+	VteRegex *regex;       /**< Compiled text, NULL if changed		*/
 
 } GtkTermSearch;
 
@@ -184,12 +184,10 @@ GtkWidget *gtkterm_search_bar_new (GtkWindow *parent, VteTerminal *terminal) {
 	g_autoptr (GtkBuilder) builder = gtk_builder_new ();
 	GtkTermSearch *search = g_new0 (GtkTermSearch, 1);
 
-	gtk_builder_cscope_add_callback_symbols (GTK_BUILDER_CSCOPE (scope),
-		"entry_changed_callback", G_CALLBACK (entry_changed_callback),
-		"search_direction_cb", G_CALLBACK (search_direction_cb),
-		"entry_key_press_cb", G_CALLBACK (entry_key_press_cb),
-		"entry_activate_cb", G_CALLBACK (entry_activate_cb),
-		NULL);
+	gtk_builder_cscope_add_callback_symbols (
+		GTK_BUILDER_CSCOPE (scope), "entry_changed_callback", G_CALLBACK (entry_changed_callback),
+		"search_direction_cb", G_CALLBACK (search_direction_cb), "entry_key_press_cb", G_CALLBACK (entry_key_press_cb),
+		"entry_activate_cb", G_CALLBACK (entry_activate_cb), NULL);
 	gtk_builder_set_scope (builder, scope);
 	gtk_builder_add_from_resource (builder, "/com/github/wvdakker/gtkterm/search_bar.ui", NULL);
 

@@ -68,8 +68,8 @@ static inline char *put (char *out, const char *text) {
  *
  * @param plain_length Set to the length of the values.
  */
-void gtkterm_hex_format (GtkTermHex *hex, const char *data, gsize size, char *out, gsize *out_length,
-						 char *plain, gsize *plain_length) {
+void gtkterm_hex_format (GtkTermHex *hex, const char *data, gsize size, char *out, gsize *out_length, char *plain,
+						 gsize *plain_length) {
 	char *o = out;
 	char *p = plain;
 
@@ -86,7 +86,7 @@ void gtkterm_hex_format (GtkTermHex *hex, const char *data, gsize size, char *ou
 	if (hex->column != 0)
 		*o++ = '\r';
 
-	for (gsize i = 0; i < size; ) {
+	for (gsize i = 0; i < size;) {
 		unsigned int first = hex->column;
 		unsigned int count = MIN (size - i, width - first);
 		unsigned int end = first + count;
@@ -101,7 +101,7 @@ void gtkterm_hex_format (GtkTermHex *hex, const char *data, gsize size, char *ou
 
 		for (unsigned int column = 0; column < end; column++) {
 			unsigned char c = hex->line[column];
-			char value[] = { digits[c >> 4], digits[c & 0x0F], ' ' };
+			char value[] = {digits[c >> 4], digits[c & 0x0F], ' '};
 
 			memcpy (o, value, sizeof value);
 			o += sizeof value;
@@ -147,8 +147,7 @@ void gtkterm_hex_format (GtkTermHex *hex, const char *data, gsize size, char *ou
 			hex->column = 0;
 		} else {
 			/** Leave the cursor after the last value */
-			o += g_snprintf (o, GTKTERM_HEX_OUT_SIZE - (o - out), "\033[%uG",
-							 cursor + (hex->show_index ? 8 : 0) + 1);
+			o += g_snprintf (o, GTKTERM_HEX_OUT_SIZE - (o - out), "\033[%uG", cursor + (hex->show_index ? 8 : 0) + 1);
 		}
 	}
 

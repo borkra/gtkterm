@@ -23,9 +23,9 @@
  * @brief State of the entry, attached to its widget.
  */
 typedef struct {
-	GtkTermWindow *window;	/**< The window it belongs to */
-	GPtrArray *history;				/**< Sent lines, oldest first				*/
-	guint position;					/**< Shown line, history->len for a new one	*/
+	GtkTermWindow *window; /**< The window it belongs to */
+	GPtrArray *history;    /**< Sent lines, oldest first				*/
+	guint position;        /**< Shown line, history->len for a new one	*/
 
 } GtkTermHexEntry;
 
@@ -87,7 +87,7 @@ static void on_hex_activate (GtkEntry *entry, gpointer user_data G_GNUC_UNUSED) 
 	if (bytes->len > 0) {
 		g_autofree char *line = g_strdup (text);
 
-		sent = gtkterm_terminal_send (gtkterm_window_get_terminal (h->window), (const char *)bytes->data, bytes->len);
+		sent = gtkterm_terminal_send (gtkterm_window_get_terminal (h->window), (const char *) bytes->data, bytes->len);
 
 		/** A recalled line moves to the end of the history */
 		if (h->position < h->history->len && g_str_equal (h->history->pdata[h->position], line))
@@ -97,7 +97,7 @@ static void on_hex_activate (GtkEntry *entry, gpointer user_data G_GNUC_UNUSED) 
 		gtk_editable_set_text (GTK_EDITABLE (entry), "");
 	}
 
-	g_snprintf (message, sizeof message, _("%u byte(s) sent!"), (unsigned int)sent);
+	g_snprintf (message, sizeof message, _("%u byte(s) sent!"), (unsigned int) sent);
 	gtkterm_window_show_status (h->window, message);
 }
 
@@ -128,8 +128,7 @@ static gboolean on_hex_key_pressed (GtkEventControllerKey *controller, guint key
 	else
 		return keyval == GDK_KEY_Up || keyval == GDK_KEY_Down;
 
-	gtk_editable_set_text (GTK_EDITABLE (entry),
-						   h->position < h->history->len ? h->history->pdata[h->position] : "");
+	gtk_editable_set_text (GTK_EDITABLE (entry), h->position < h->history->len ? h->history->pdata[h->position] : "");
 
 	return TRUE;
 }
@@ -146,10 +145,9 @@ GtkWidget *gtkterm_hex_entry_new (GtkTermWindow *window) {
 	g_autoptr (GtkBuilder) builder = gtk_builder_new ();
 	GtkTermHexEntry *h = g_new0 (GtkTermHexEntry, 1);
 
-	gtk_builder_cscope_add_callback_symbols (GTK_BUILDER_CSCOPE (scope),
-		"on_hex_activate", G_CALLBACK (on_hex_activate),
-		"on_hex_key_pressed", G_CALLBACK (on_hex_key_pressed),
-		NULL);
+	gtk_builder_cscope_add_callback_symbols (GTK_BUILDER_CSCOPE (scope), "on_hex_activate",
+											 G_CALLBACK (on_hex_activate), "on_hex_key_pressed",
+											 G_CALLBACK (on_hex_key_pressed), NULL);
 	gtk_builder_set_scope (builder, scope);
 	gtk_builder_add_from_resource (builder, "/com/github/wvdakker/gtkterm/hex_entry.ui", NULL);
 

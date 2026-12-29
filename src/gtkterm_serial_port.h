@@ -21,12 +21,12 @@
 typedef enum {
 	GTKTERM_SERIAL_PORT_OPEN,
 	GTKTERM_SERIAL_PORT_CLOSE
-	
+
 } GtkTermSerialPortStatus;
 
 /** @brief Parity of a character */
 typedef enum {
-	GTKTERM_SERIAL_PORT_PARITY_NONE,	
+	GTKTERM_SERIAL_PORT_PARITY_NONE,
 	GTKTERM_SERIAL_PORT_PARITY_EVEN,
 	GTKTERM_SERIAL_PORT_PARITY_ODD
 
@@ -34,18 +34,18 @@ typedef enum {
 
 /** @brief Flow control of the line */
 typedef enum {
-	GTKTERM_SERIAL_PORT_FLOWCONTROL_NONE,	
+	GTKTERM_SERIAL_PORT_FLOWCONTROL_NONE,
 	GTKTERM_SERIAL_PORT_FLOWCONTROL_XON_XOFF,
 	GTKTERM_SERIAL_PORT_FLOWCONTROL_RTS_CTS,
-	GTKTERM_SERIAL_PORT_FLOWCONTROL_RS485_HD,	
+	GTKTERM_SERIAL_PORT_FLOWCONTROL_RS485_HD,
 
 } GtkTermSerialPortFlowControl;
 
 /** @brief Signal lines of the port */
 typedef enum {
-    GTKTERM_SERIAL_PORT_CONNECTED,
-    GTKTERM_SERIAL_PORT_DISCONNECTED,
-    GTKTERM_SERIAL_PORT_ERROR
+	GTKTERM_SERIAL_PORT_CONNECTED,
+	GTKTERM_SERIAL_PORT_DISCONNECTED,
+	GTKTERM_SERIAL_PORT_ERROR
 
 } GtkTermSerialPortState;
 
@@ -55,16 +55,16 @@ typedef enum {
  */
 typedef struct port_config {
 
-	char *port;	/**< Device of the port */
-	long int baudrate;              			/**< 300 - 600 - 1200 - ... - 2000000 								*/
-	int bits;                   				/**< 5 - 6 - 7 - 8													*/
-	int stopbits;                   			/**< 1 - 2															*/
-	GtkTermSerialPortParity parity;     		/**< 0 : None, 1 : Odd, 2 : Even									*/
-	GtkTermSerialPortFlowControl flow_control;  /**< 0 : None, 1 : Xon/Xoff, 2 : RTS/CTS, 3 : RS485halfduplex		*/
-	int rs485_rts_time_before_transmit; 		/**< Waiting time between RTS onand start to transmit				*/
-	int rs485_rts_time_after_transmit;			/**< Waiting time between end of transmit and RTS on				*/
-	bool disable_port_lock;						/**< Lock the serial port to one terminal (can cause garbage if no)	*/
-	bool auto_reconnect;						/**< Reopen the port when the device reappears						*/
+	char *port;                                /**< Device of the port */
+	long int baudrate;                         /**< 300 - 600 - 1200 - ... - 2000000 								*/
+	int bits;                                  /**< 5 - 6 - 7 - 8													*/
+	int stopbits;                              /**< 1 - 2															*/
+	GtkTermSerialPortParity parity;            /**< 0 : None, 1 : Odd, 2 : Even									*/
+	GtkTermSerialPortFlowControl flow_control; /**< 0 : None, 1 : Xon/Xoff, 2 : RTS/CTS, 3 : RS485halfduplex		*/
+	int rs485_rts_time_before_transmit;        /**< Waiting time between RTS onand start to transmit				*/
+	int rs485_rts_time_after_transmit;         /**< Waiting time between end of transmit and RTS on				*/
+	bool disable_port_lock;                    /**< Lock the serial port to one terminal (can cause garbage if no)	*/
+	bool auto_reconnect;                       /**< Reopen the port when the device reappears						*/
 
 } port_config_t;
 
@@ -88,7 +88,7 @@ gboolean gtkterm_serial_port_send_break (GtkTermSerialPort *);
 GtkTermTxQueue *gtkterm_serial_port_get_tx_queue (GtkTermSerialPort *);
 void gtkterm_serial_port_set_buffer (GtkTermSerialPort *, GtkTermBuffer *);
 
-extern const char GtkTermSerialPortStateString [][DEFAULT_STRING_LEN];
+extern const char GtkTermSerialPortStateString[][DEFAULT_STRING_LEN];
 
 G_END_DECLS
 

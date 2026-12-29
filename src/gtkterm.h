@@ -29,22 +29,22 @@ G_BEGIN_DECLS
 
 /**
  * @brief The main GtkTerm application class.
- * 
+ *
  * All application specific variables are defined here.
  */
 struct _GtkTerm {
 
-  GtkApplication parent_instance;
+	GtkApplication parent_instance;
 
-  GOptionGroup *g_term_group;	/**< Command line options of the terminal */
-  GOptionGroup *g_port_group;	/**< Command line options of the port */
-  GOptionGroup *g_config_group;	/**< Command line options of the configurations */
+	GOptionGroup *g_term_group;   /**< Command line options of the terminal */
+	GOptionGroup *g_port_group;   /**< Command line options of the port */
+	GOptionGroup *g_config_group; /**< Command line options of the configurations */
 
-  GtkTermConfiguration *config;         //!< The Key file with the configurations
-  char *section;                        //!< The section provided from the cli. 
+	GtkTermConfiguration *config; //!< The Key file with the configurations
+	char *section;                //!< The section provided from the cli.
 };
 
-#define GTKTERM_TYPE_APP gtkterm_get_type()
+#define GTKTERM_TYPE_APP gtkterm_get_type ()
 G_DECLARE_FINAL_TYPE (GtkTerm, gtkterm, GTKTERM, APP, GtkApplication)
 typedef struct _GtkTerm GtkTerm;
 

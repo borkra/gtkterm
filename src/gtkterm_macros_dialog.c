@@ -22,9 +22,9 @@
  * @brief Widgets of one macro editor, attached to its window.
  */
 typedef struct {
-	GtkWindow *window;	/**< The window it belongs to */
-	GtkListBox *list;	/**< Rows of the macros */
-	GtkEventController *capture;	/**< Active while waiting for a shortcut	*/
+	GtkWindow *window;           /**< The window it belongs to */
+	GtkListBox *list;            /**< Rows of the macros */
+	GtkEventController *capture; /**< Active while waiting for a shortcut	*/
 
 } GtkTermMacrosDialog;
 
@@ -104,8 +104,8 @@ static void on_delete_clicked (GtkButton *button, gpointer user_data G_GNUC_UNUS
  *
  * @return FALSE for a modifier, which is passed on.
  */
-static gboolean key_capture_pressed (GtkEventControllerKey *controller G_GNUC_UNUSED, guint keyval, guint keycode G_GNUC_UNUSED,
-									 GdkModifierType state, GtkTermMacrosDialog *d) {
+static gboolean key_capture_pressed (GtkEventControllerKey *controller G_GNUC_UNUSED, guint keyval,
+									 guint keycode G_GNUC_UNUSED, GdkModifierType state, GtkTermMacrosDialog *d) {
 	/** Wait for a key which is not a modifier */
 	if ((keyval >= GDK_KEY_Shift_L && keyval <= GDK_KEY_Hyper_R) || keyval == GDK_KEY_Mode_switch ||
 		keyval == GDK_KEY_ISO_Level3_Shift)
@@ -115,8 +115,8 @@ static gboolean key_capture_pressed (GtkEventControllerKey *controller G_GNUC_UN
 
 	if (row != NULL) {
 		GtkWidget *label = gtk_widget_get_first_child (gtk_list_box_row_get_child (row));
-		g_autofree char *name = gtk_accelerator_name (gdk_keyval_to_lower (keyval),
-													  state & gtk_accelerator_get_default_mod_mask ());
+		g_autofree char *name =
+			gtk_accelerator_name (gdk_keyval_to_lower (keyval), state & gtk_accelerator_get_default_mod_mask ());
 
 		gtk_label_set_text (GTK_LABEL (label), name);
 	}
@@ -154,13 +154,13 @@ static void on_capture_clicked (GtkButton *button, gpointer user_data G_GNUC_UNU
  * @param user_data Not used.
  */
 static void on_help_clicked (GtkButton *button, gpointer user_data G_GNUC_UNUSED) {
-	GtkAlertDialog *dialog = gtk_alert_dialog_new ("%s",
-		_("The \"action\" field of a macro is the data to be sent on the port. "
-		  "Text can be entered, but also special chars, like \\n, \\t, \\r, etc. "
-		  "You can also enter hexadecimal data preceded by a '\\x'. "
-		  "Examples:\n"
-		  "\t\"Hello\\n\" sends \"Hello\" followed by a Line Feed\n"
-		  "\t\"Hello\\x0A\" does the same thing but the LF is entered in hexadecimal"));
+	GtkAlertDialog *dialog =
+		gtk_alert_dialog_new ("%s", _("The \"action\" field of a macro is the data to be sent on the port. "
+									   "Text can be entered, but also special chars, like \\n, \\t, \\r, etc. "
+									   "You can also enter hexadecimal data preceded by a '\\x'. "
+									   "Examples:\n"
+									   "\t\"Hello\\n\" sends \"Hello\" followed by a Line Feed\n"
+									   "\t\"Hello\\x0A\" does the same thing but the LF is entered in hexadecimal"));
 
 	gtk_alert_dialog_show (dialog, dialog_of (button)->window);
 	g_object_unref (dialog);
@@ -181,15 +181,15 @@ static void on_ok_clicked (GtkButton *button, gpointer user_data G_GNUC_UNUSED) 
 	for (int i = 0; (row = gtk_list_box_get_row_at_index (d->list, i)) != NULL; i++) {
 		GtkWidget *box = gtk_list_box_row_get_child (row);
 		macro_t macro = {
-			.shortcut = (char *)gtk_label_get_text (GTK_LABEL (gtk_widget_get_first_child (box))),
-			.action = (char *)gtk_editable_get_text (GTK_EDITABLE (gtk_widget_get_last_child (box))),
+			.shortcut = (char *) gtk_label_get_text (GTK_LABEL (gtk_widget_get_first_child (box))),
+			.action = (char *) gtk_editable_get_text (GTK_EDITABLE (gtk_widget_get_last_child (box))),
 		};
 
 		if (*macro.shortcut != '\0' && !g_str_equal (macro.shortcut, _("None")))
 			g_array_append_val (list, macro);
 	}
 
-	gtkterm_macros_set ((const macro_t *)list->data, list->len);
+	gtkterm_macros_set ((const macro_t *) list->data, list->len);
 	gtk_window_close (d->window);
 }
 
@@ -223,7 +223,7 @@ static gboolean on_macros_close_request (GtkWindow *window G_GNUC_UNUSED, gpoint
  * @param parent The window the editor belongs to.
  */
 void gtkterm_macros_dialog_show (GtkWindow *parent) {
-	static GtkWindow *open_dialog;	/**< Only one editor at a time */
+	static GtkWindow *open_dialog; /**< Only one editor at a time */
 
 	if (open_dialog != NULL) {
 		gtk_window_present (open_dialog);
@@ -234,15 +234,11 @@ void gtkterm_macros_dialog_show (GtkWindow *parent) {
 	g_autoptr (GtkBuilder) builder = gtk_builder_new ();
 	GtkTermMacrosDialog *d = g_new0 (GtkTermMacrosDialog, 1);
 
-	gtk_builder_cscope_add_callback_symbols (GTK_BUILDER_CSCOPE (scope),
-		"on_macros_close_request", G_CALLBACK (on_macros_close_request),
-		"on_add_clicked", G_CALLBACK (on_add_clicked),
-		"on_delete_clicked", G_CALLBACK (on_delete_clicked),
-		"on_capture_clicked", G_CALLBACK (on_capture_clicked),
-		"on_help_clicked", G_CALLBACK (on_help_clicked),
-		"on_ok_clicked", G_CALLBACK (on_ok_clicked),
-		"on_cancel_clicked", G_CALLBACK (on_cancel_clicked),
-		NULL);
+	gtk_builder_cscope_add_callback_symbols (
+		GTK_BUILDER_CSCOPE (scope), "on_macros_close_request", G_CALLBACK (on_macros_close_request), "on_add_clicked",
+		G_CALLBACK (on_add_clicked), "on_delete_clicked", G_CALLBACK (on_delete_clicked), "on_capture_clicked",
+		G_CALLBACK (on_capture_clicked), "on_help_clicked", G_CALLBACK (on_help_clicked), "on_ok_clicked",
+		G_CALLBACK (on_ok_clicked), "on_cancel_clicked", G_CALLBACK (on_cancel_clicked), NULL);
 	gtk_builder_set_scope (builder, scope);
 	gtk_builder_add_from_resource (builder, "/com/github/wvdakker/gtkterm/macros_dialog.ui", NULL);
 
