@@ -181,21 +181,6 @@ ACTION (send_hex) {
 	g_simple_action_set_state (action, value);
 }
 
-ACTION (dark) {
-	GtkSettings *settings = gtk_settings_get_default ();
-
-#if GTK_CHECK_VERSION (4, 20, 0)
-	/** Switched off, the choice of the desktop applies again */
-	if (g_variant_get_boolean (value))
-		g_object_set (settings, "gtk-interface-color-scheme", GTK_INTERFACE_COLOR_SCHEME_DARK, NULL);
-	else
-		gtk_settings_reset_property (settings, "gtk-interface-color-scheme");
-#else
-	g_object_set (settings, "gtk-application-prefer-dark-theme", g_variant_get_boolean (value), NULL);
-#endif
-	g_simple_action_set_state (action, value);
-}
-
 static const GActionEntry entries[] = {
 	{ "clear-screen", clear_screen },
 	{ "clear-scrollback", clear_scrollback },
@@ -235,7 +220,6 @@ static const GActionEntry entries[] = {
 	{ "hex-chars", NULL, "s", "'16'", hex_chars },
 	{ "show-index", NULL, NULL, "false", show_index },
 	{ "send-hex", NULL, NULL, "false", send_hex },
-	{ "dark", NULL, NULL, "false", dark },
 };
 
 /**

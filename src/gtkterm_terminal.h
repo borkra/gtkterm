@@ -37,6 +37,12 @@ typedef enum  {
  * @brief The typedef for the terminal configuration.
  *
  */
+typedef enum {
+	GTKTERM_THEME_SYSTEM,				/**< As the desktop chooses		*/
+	GTKTERM_THEME_LIGHT,
+	GTKTERM_THEME_DARK
+} GtkTermTheme;
+
 typedef struct term_config {
 	
 	bool block_cursor;					/**< Show a block shape cursor	*/
@@ -57,6 +63,7 @@ typedef struct term_config {
 	bool esc_clear_screen;				/**< ESC key clears the screen	*/
 	bool backspace_ctrl_h;				/**< Backspace sends ^H, not DEL	*/
 	bool disable_shortcuts;				/**< Keyboard shortcuts off		*/
+	GtkTermTheme theme;					/**< Light or dark windows		*/
 	int window_width;					/**< Saved window width, 0 = unset	*/
 	int window_height;					/**< Saved window height, 0 = unset	*/
 	GdkRGBA foreground_color;			/**< Terminal foreground color	*/

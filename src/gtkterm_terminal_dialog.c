@@ -8,7 +8,8 @@
 /* -------------------------------------------------------------------  */
 /*                                                                      */
 /*   Purpose                                                            */
-/*      Terminal settings dialog (font, colors, cursor, scrollback)     */
+/*      Terminal settings dialog (font, colors, cursor, scrollback,     */
+/*      theme)                                                          */
 /*                                                                      */
 /*   ChangeLog                                                          */
 /*      - 2.0 : Ported from the gtk4-port branch                        */
@@ -108,6 +109,45 @@ static void scrollback_set (GtkAdjustment *adjustment, GtkTermTerminal *terminal
 }
 
 /**
+ * @brief Make the windows light or dark, or leave that to the desktop.
+ *
+ * @param theme The choice.
+ */
+void gtkterm_apply_theme (GtkTermTheme theme) {
+	GtkSettings *settings = gtk_settings_get_default ();
+
+#if GTK_CHECK_VERSION (4, 20, 0)
+	if (theme == GTKTERM_THEME_SYSTEM)
+		gtk_settings_reset_property (settings, "gtk-interface-color-scheme");
+	else
+		g_object_set (settings, "gtk-interface-color-scheme",
+					  theme == GTKTERM_THEME_DARK ? GTK_INTERFACE_COLOR_SCHEME_DARK
+												  : GTK_INTERFACE_COLOR_SCHEME_LIGHT, NULL);
+#else
+	if (theme == GTKTERM_THEME_SYSTEM)
+		gtk_settings_reset_property (settings, "gtk-application-prefer-dark-theme");
+	else
+		g_object_set (settings, "gtk-application-prefer-dark-theme", theme == GTKTERM_THEME_DARK, NULL);
+#endif
+}
+
+/**
+ * @brief Applies the chosen theme
+ *
+ * @param dropdown The theme choice.
+ *
+ * @param pspec Not used.
+ *
+ * @param terminal The terminal.
+ */
+static void theme_selected (GtkDropDown *dropdown, GParamSpec *pspec G_GNUC_UNUSED, GtkTermTerminal *terminal) {
+	term_config_t *conf = gtkterm_terminal_get_config (terminal);
+
+	conf->theme = gtk_drop_down_get_selected (dropdown);
+	gtkterm_apply_theme (conf->theme);
+}
+
+/**
  * @brief Shows the terminal settings dialog.
  *
  * Changes are applied to the terminal immediately.
@@ -129,6 +169,7 @@ void gtkterm_terminal_dialog_show (GtkWindow *parent, GtkTermTerminal *terminal)
 		"cursor_block",       G_CALLBACK (cursor_block),
 		"config_fg_color",    G_CALLBACK (config_fg_color),
 		"config_bg_color",    G_CALLBACK (config_bg_color),
+		"theme_selected",     G_CALLBACK (theme_selected),
 		"gtk_window_destroy", G_CALLBACK (gtk_window_destroy),
 		NULL);
 	gtk_builder_set_scope (builder, scope);
@@ -156,6 +197,9 @@ void gtkterm_terminal_dialog_show (GtkWindow *parent, GtkTermTerminal *terminal)
 		GTK_SWITCH (gtk_builder_get_object (builder, "cfg_block_cursor")), conf->block_cursor);
 	gtk_adjustment_set_value (
 		GTK_ADJUSTMENT (gtk_builder_get_object (builder, "cfg_scrollback_lines")), conf->scrollback);
+
+	gtk_drop_down_set_selected (
+		GTK_DROP_DOWN (gtk_builder_get_object (builder, "cfg_theme")), conf->theme);
 
 	gtk_window_present (dialog);
 }

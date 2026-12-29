@@ -45,6 +45,7 @@ typedef struct {
 static const char *const parity_names[] = { "none", "even", "odd", NULL };
 static const char *const flow_names[] = { "none", "xon", "rts", "rs485", NULL };
 static const char *const view_names[] = { "ASCII", "HEX", NULL };
+static const char *const theme_names[] = { "system", "light", "dark", NULL };
 
 #define PORT(field, type) TRUE, type, G_STRUCT_OFFSET (port_config_t, field)
 #define TERM(field, type) FALSE, type, G_STRUCT_OFFSET (term_config_t, field)
@@ -81,6 +82,7 @@ static const Setting settings[] = {
 	{ "term_index",				NULL,			0,	 TERM (show_index, INTEGER), "false", NULL, 0, 1 },
 	{ "term_view_mode",			NULL,			0,	 TERM (view_mode, NAMED), "ASCII", view_names },
 	{ "term_hex_chars",			NULL,			0,	 TERM (hex_chars, INTEGER), "16", NULL, 1, 32 },
+	{ "term_theme",				NULL,			0,	 TERM (theme, NAMED), "system", theme_names },
 	COLOUR (foreground, red, "0.66"),
 	COLOUR (foreground, green, "0.66"),
 	COLOUR (foreground, blue, "0.66"),

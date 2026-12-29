@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: gtkterm 1.0.1\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-24 00:58+0000\n"
+"POT-Creation-Date: 2026-12-28 13:02-0500\n"
 "PO-Revision-Date: 2020-03-09 10:32+0100\n"
 "Last-Translator: \n"
 "Language-Team: W. van den Akker\n"
@@ -19,21 +19,21 @@ msgstr ""
 "X-Generator: Poedit 2.3\n"
 "Plural-Forms: nplurals=2; plural=(n != 1);\n"
 
-#: src/gtkterm_actions.c:109
+#: src/gtkterm_actions.c:97
 msgid "Break signal sent!"
 msgstr "Afbreek signaal verstuurd!"
 
-#: src/gtkterm_cmdline.c:69
+#: src/gtkterm_cmdline.c:56
 #, c-format
 msgid "Section [%s] removed\n"
 msgstr "Sectie [%s] verwijderd\n"
 
-#: src/gtkterm_cmdline.c:105
+#: src/gtkterm_cmdline.c:90
 #, c-format
 msgid "Configuration saved\n"
 msgstr "Configuratie opgeslagen\n"
 
-#: src/gtkterm_cmdline.c:150
+#: src/gtkterm_cmdline.c:135
 #, c-format
 msgid ""
 "Configurations found in keyfile:\n"
@@ -42,12 +42,12 @@ msgstr ""
 "Configuraties in het bestand:\n"
 "\n"
 
-#: src/gtkterm_cmdline.c:206
+#: src/gtkterm_cmdline.c:191
 #, c-format
 msgid "No section \"%s\" in configuration file\n"
 msgstr "Geen sectie \"%s\" in configuratie bestand\n"
 
-#: src/gtkterm_cmdline.c:210
+#: src/gtkterm_cmdline.c:195
 #, c-format
 msgid ""
 "[CONFIGURATION]-name to long (max %d)\n"
@@ -56,164 +56,164 @@ msgstr ""
 "[CONFIGURATION]-naam te lang (max. %d)\n"
 "\n"
 
-#: src/gtkterm_cmdline.c:227
+#: src/gtkterm_cmdline.c:212
 msgid "Show configuration"
 msgstr "Configuratie tonen"
 
-#: src/gtkterm_cmdline.c:227 src/gtkterm_cmdline.c:229
-#: src/gtkterm_cmdline.c:230 src/gtkterm_cmdline.c:231
+#: src/gtkterm_cmdline.c:212 src/gtkterm_cmdline.c:214
+#: src/gtkterm_cmdline.c:215 src/gtkterm_cmdline.c:216
 msgid "[configuration]"
 msgstr "[configuratie]"
 
-#: src/gtkterm_cmdline.c:228 data/save_config_dialog.ui:6
+#: src/gtkterm_cmdline.c:213 data/save_config_dialog.ui:7
 msgid "Save configuration"
 msgstr "Configuratie opslaan"
 
-#: src/gtkterm_cmdline.c:229
+#: src/gtkterm_cmdline.c:214
 msgid "Remove configuration"
 msgstr "Configuratie verwijderen"
 
-#: src/gtkterm_cmdline.c:230
+#: src/gtkterm_cmdline.c:215
 msgid "Use configuration"
 msgstr "Configuratie gebruiken"
 
-#: src/gtkterm_cmdline.c:231
+#: src/gtkterm_cmdline.c:216
 msgid "Same as --config"
 msgstr "Hetzelfde als --config"
 
-#: src/gtkterm_cmdline.c:232
+#: src/gtkterm_cmdline.c:217
 msgid "List all configurations"
 msgstr "Alle configuraties tonen"
 
-#: src/gtkterm_cmdline.c:241
+#: src/gtkterm_cmdline.c:226
 msgid "End of line delay in ms (default none)"
 msgstr "Vertraging aan regeleinde in ms (standaard geen)"
 
-#: src/gtkterm_cmdline.c:242
+#: src/gtkterm_cmdline.c:227
 msgid "Switch on local echo"
 msgstr "Lokale echo inschakelen"
 
-#: src/gtkterm_cmdline.c:243
+#: src/gtkterm_cmdline.c:228
 msgid "Local echo"
 msgstr "Lokale echo"
 
-#: src/gtkterm_cmdline.c:244
+#: src/gtkterm_cmdline.c:229
 msgid "Default file to send (default none)"
 msgstr "Standaard te verzenden bestand (standaard geen)"
 
-#: src/gtkterm_cmdline.c:244 src/gtkterm_cmdline.c:246
+#: src/gtkterm_cmdline.c:229 src/gtkterm_cmdline.c:231
 msgid "<filename>"
 msgstr "<bestandsnaam>"
 
-#: src/gtkterm_cmdline.c:245
+#: src/gtkterm_cmdline.c:230
 msgid "Wait for a special char at end of line (default none)"
 msgstr "Wachten op een speciaal teken aan regeleinde (standaard geen)"
 
-#: src/gtkterm_cmdline.c:245 src/gtkterm_cmdline.c:248
+#: src/gtkterm_cmdline.c:230 src/gtkterm_cmdline.c:233
 msgid "<char>"
 msgstr "<teken>"
 
-#: src/gtkterm_cmdline.c:246
+#: src/gtkterm_cmdline.c:231
 msgid "Same as -f"
 msgstr "Hetzelfde als -f"
 
-#: src/gtkterm_cmdline.c:247
+#: src/gtkterm_cmdline.c:232
 msgid "Same as -d"
 msgstr "Hetzelfde als -d"
 
-#: src/gtkterm_cmdline.c:248
+#: src/gtkterm_cmdline.c:233
 msgid "Same as -r"
 msgstr "Hetzelfde als -r"
 
-#: src/gtkterm_cmdline.c:249
+#: src/gtkterm_cmdline.c:234
 msgid "Terminal rows (default 25)"
 msgstr "Terminalrijen (standaard 25)"
 
-#: src/gtkterm_cmdline.c:249
+#: src/gtkterm_cmdline.c:234
 msgid "<rows>"
 msgstr "<rijen>"
 
-#: src/gtkterm_cmdline.c:250
+#: src/gtkterm_cmdline.c:235
 msgid "Terminal cols (default 80)"
 msgstr "Terminalkolommen (standaard 80)"
 
-#: src/gtkterm_cmdline.c:250
+#: src/gtkterm_cmdline.c:235
 msgid "<cols>"
 msgstr "<kolommen>"
 
-#: src/gtkterm_cmdline.c:251
+#: src/gtkterm_cmdline.c:236
 msgid "Auto LF (default off)"
 msgstr "Automatische LF (standaard uit)"
 
-#: src/gtkterm_cmdline.c:252
+#: src/gtkterm_cmdline.c:237
 msgid "Auto CR (default off)"
 msgstr "Automatische CR (standaard uit)"
 
-#: src/gtkterm_cmdline.c:257
+#: src/gtkterm_cmdline.c:242
 msgid "Parity(default = none)"
 msgstr "Pariteit (standaard geen)"
 
-#: src/gtkterm_cmdline.c:258
+#: src/gtkterm_cmdline.c:243
 msgid "Number of bits (default 8)"
 msgstr "Aantal bits (standaard 8)"
 
-#: src/gtkterm_cmdline.c:259
+#: src/gtkterm_cmdline.c:244
 msgid "Serial port device (default /dev/ttyS0)"
 msgstr "Apparaat van seriële poort (standaard /dev/ttyS0)"
 
-#: src/gtkterm_cmdline.c:259
+#: src/gtkterm_cmdline.c:244
 msgid "[device]"
 msgstr "[apparaat]"
 
-#: src/gtkterm_cmdline.c:260
+#: src/gtkterm_cmdline.c:245
 msgid "Serial port baudrate(default 9600bps)"
 msgstr "Baudrate van de poort (standaard 9600 bps)"
 
-#: src/gtkterm_cmdline.c:260 src/gtkterm_cmdline.c:266
+#: src/gtkterm_cmdline.c:245 src/gtkterm_cmdline.c:251
 msgid "[baudrate]"
 msgstr "[baudrate]"
 
-#: src/gtkterm_cmdline.c:261
+#: src/gtkterm_cmdline.c:246
 msgid "Number of stopbits (default 1)"
 msgstr "Aantal stopbits (standaard 1)"
 
-#: src/gtkterm_cmdline.c:262
+#: src/gtkterm_cmdline.c:247
 msgid "Flow control (default none)"
 msgstr "Flow control (standaard geen)"
 
-#: src/gtkterm_cmdline.c:263
+#: src/gtkterm_cmdline.c:248
 msgid "For RS485, time in ms before transmit with RTS on"
 msgstr "Voor RS485: tijd in ms met RTS aan vóór verzenden"
 
-#: src/gtkterm_cmdline.c:264
+#: src/gtkterm_cmdline.c:249
 msgid "For RS485, time in ms after transmit with RTS on"
 msgstr "Voor RS485: tijd in ms met RTS aan na verzenden"
 
-#: src/gtkterm_cmdline.c:265
+#: src/gtkterm_cmdline.c:250
 msgid "Do not lock the serial port"
 msgstr "De seriële poort niet vergrendelen"
 
-#: src/gtkterm_cmdline.c:266
+#: src/gtkterm_cmdline.c:251
 msgid "Same as -s"
 msgstr "Hetzelfde als -s"
 
-#: src/gtkterm_cmdline.c:267
+#: src/gtkterm_cmdline.c:252
 msgid "Same as -w"
 msgstr "Hetzelfde als -w"
 
-#: src/gtkterm_cmdline.c:268
+#: src/gtkterm_cmdline.c:253
 msgid "Same as -x"
 msgstr "Hetzelfde als -x"
 
-#: src/gtkterm_cmdline.c:269
+#: src/gtkterm_cmdline.c:254
 msgid "Same as -y"
 msgstr "Hetzelfde als -y"
 
-#: src/gtkterm_cmdline.c:270
+#: src/gtkterm_cmdline.c:255
 msgid "Disable lock serial port "
 msgstr "Vergrendelen van seriële poort uitschakelen "
 
-#: src/gtkterm_cmdline.c:353
+#: src/gtkterm_cmdline.c:338
 #, c-format
 msgid ""
 "GTKTerm version %s (c) Julien Schmitt\n"
@@ -223,45 +223,45 @@ msgstr ""
 "Dit programma is uitgebracht onder de voorwaarden van de GPL V3 of later."
 
 #. * Pass app as data to the new created group
-#: src/gtkterm_cmdline.c:358
+#: src/gtkterm_cmdline.c:343
 msgid "Terminal options"
 msgstr "Terminalopties"
 
-#: src/gtkterm_cmdline.c:358
+#: src/gtkterm_cmdline.c:343
 msgid "Options for configuring terminal"
 msgstr "Opties om de terminal in te stellen"
 
-#: src/gtkterm_cmdline.c:359
+#: src/gtkterm_cmdline.c:344
 msgid "Port options"
 msgstr "Poortopties"
 
-#: src/gtkterm_cmdline.c:359
+#: src/gtkterm_cmdline.c:344
 msgid "Options for configuring the port"
 msgstr "Opties om de poort in te stellen"
 
-#: src/gtkterm_cmdline.c:360
+#: src/gtkterm_cmdline.c:345
 msgid "Configuration options"
 msgstr "Configuratie-opties"
 
-#: src/gtkterm_cmdline.c:360
+#: src/gtkterm_cmdline.c:345
 msgid "Options for maintaining the configuration (default = default)"
 msgstr "Opties voor configuratiebeheer (standaard = default)"
 
-#: src/gtkterm_config_dialog.c:84
+#: src/gtkterm_config_dialog.c:72
 msgid "Cannot delete section!"
 msgstr "Kan sectie niet verwijderen!"
 
-#: src/gtkterm_config_dialog.c:163
+#: src/gtkterm_config_dialog.c:151
 msgid "_Yes"
 msgstr "_Ja"
 
-#: src/gtkterm_config_dialog.c:163 data/file_transfer_dialog.ui:25
-#: data/macros_dialog.ui:127 data/port_config_dialog.ui:428
-#: data/save_config_dialog.ui:67 data/select_config_dialog.ui:79
+#: src/gtkterm_config_dialog.c:151 data/gtkterm_main.ui:111
+#: data/macros_dialog.ui:128 data/port_config_dialog.ui:414
+#: data/save_config_dialog.ui:68 data/select_config_dialog.ui:78
 msgid "_Cancel"
 msgstr "_Annuleren"
 
-#: src/gtkterm_config_dialog.c:164
+#: src/gtkterm_config_dialog.c:152
 #, c-format
 msgid ""
 "Section [%s] already exists.\n"
@@ -272,26 +272,26 @@ msgstr ""
 "\n"
 "Wilt u deze overschrijven?"
 
-#: src/gtkterm_config_dialog.c:203
+#: src/gtkterm_config_dialog.c:191
 msgid "Load configuration"
 msgstr "Configuratie laden"
 
-#: src/gtkterm_config_dialog.c:212
+#: src/gtkterm_config_dialog.c:200
 msgid "Delete configuration"
 msgstr "Configuratie verwijderen"
 
-#: src/gtkterm_configuration.c:354
+#: src/gtkterm_configuration.c:349
 #, c-format
 msgid "%s could not be read and is left as it is"
 msgstr "%s kon niet worden gelezen en blijft ongewijzigd"
 
-#: src/gtkterm_configuration.c:395
+#: src/gtkterm_configuration.c:407
 msgid ""
 "Configuration file with [default] configuration has been created and saved"
 msgstr ""
 "Configuratiebestand met de configuratie [default] is aangemaakt en opgeslagen"
 
-#: src/gtkterm_configuration.c:406
+#: src/gtkterm_configuration.c:420
 #, c-format
 msgid ""
 "Failed to load configuration file: %s\n"
@@ -300,13 +300,13 @@ msgstr ""
 "Laden van configuratiebestand mislukt: %s\n"
 "%s"
 
-#: src/gtkterm_configuration.c:544
+#: src/gtkterm_configuration.c:573
 #, c-format
 msgid "No [%s] section in configuration file, these are the defaults.\n"
 msgstr ""
 "Geen sectie [%s] in het configuratiebestand, dit zijn de standaardwaarden.\n"
 
-#: src/gtkterm_configuration.c:547
+#: src/gtkterm_configuration.c:576
 #, c-format
 msgid ""
 "Configuration [%s]\n"
@@ -315,7 +315,7 @@ msgstr ""
 "Configuratie [%s]\n"
 "\n"
 
-#: src/gtkterm_configuration.c:557
+#: src/gtkterm_configuration.c:586
 #, c-format
 msgid ""
 "\n"
@@ -324,54 +324,50 @@ msgstr ""
 "\n"
 "Macro's:\n"
 
-#: src/gtkterm_file_transfer.c:153
+#: src/gtkterm_file_transfer.c:150
 #, c-format
 msgid "Cannot open file %s: %s"
 msgstr "Kan bestand %s niet openen: %s"
 
-#: src/gtkterm_file_transfer.c:199 src/gtkterm_file_transfer.c:287
+#: src/gtkterm_file_transfer.c:197 src/gtkterm_file_transfer.c:264
 msgid "Error sending file"
 msgstr "Fout bij het verzenden van het bestand"
 
-#: src/gtkterm_file_transfer.c:281
-msgid "Transfer in progress..."
-msgstr "Overdracht bezig..."
-
-#: src/gtkterm_file_transfer.c:300
+#: src/gtkterm_file_transfer.c:277
 msgid "Execute Script File"
 msgstr "Scriptbestand uitvoeren"
 
-#: src/gtkterm_file_transfer.c:300
+#: src/gtkterm_file_transfer.c:277
 msgid "Send Binary File"
 msgstr "Binair bestand verzenden"
 
-#: src/gtkterm_file_transfer.c:351
+#: src/gtkterm_file_transfer.c:328
 msgid "Save ASCII File"
 msgstr "ASCII-bestand opslaan"
 
-#: src/gtkterm_file_transfer.c:351
+#: src/gtkterm_file_transfer.c:328
 msgid "Save RAW File"
 msgstr "Ruwe bestand opslaan"
 
-#: src/gtkterm_file_transfer.c:387
+#: src/gtkterm_file_transfer.c:364
 msgid "Log to file"
 msgstr "Loggen naar bestand"
 
-#: src/gtkterm_hex_entry.c:89
+#: src/gtkterm_hex_entry.c:77
 msgid "Improper formatted hex input, 0 bytes sent!"
 msgstr "Onjuist geformteerde hex invoer 0 bytes sent!"
 
-#: src/gtkterm_hex_entry.c:112
+#: src/gtkterm_hex_entry.c:100
 #, c-format
 msgid "%u byte(s) sent!"
 msgstr "%u byte(s) verzonden!"
 
-#: src/gtkterm_macros_dialog.c:83 src/gtkterm_macros_dialog.c:200
-#: data/macro_row.ui:13
+#: src/gtkterm_macros_dialog.c:71 src/gtkterm_macros_dialog.c:188
+#: data/macro_row.ui:14
 msgid "None"
 msgstr "Geen"
 
-#: src/gtkterm_macros_dialog.c:170
+#: src/gtkterm_macros_dialog.c:158
 msgid ""
 "The \"action\" field of a macro is the data to be sent on the port. Text can "
 "be entered, but also special chars, like \\n, \\t, \\r, etc. You can also "
@@ -386,254 +382,270 @@ msgstr ""
 "\t\"Hello\\x0A\" doet hetzelfde, maar de regelinvoer is hexadecimaal "
 "ingevoerd"
 
-#: src/gtkterm_port_dialog.c:235
+#: src/gtkterm_port_dialog.c:223
 msgid "(no serial ports found)"
 msgstr "(geen seriële poorten gevonden)"
 
-#: src/gtkterm_port_dialog.c:236
+#: src/gtkterm_port_dialog.c:224
 msgid "Other..."
 msgstr "Anders..."
 
-#: src/gtkterm_port_dialog.c:265
+#: src/gtkterm_port_dialog.c:253
 msgid "Custom..."
 msgstr "Aangepast..."
 
-#: src/gtkterm_serial_port.c:70
+#: src/gtkterm_serial_port.c:60
 msgid "Connected"
 msgstr "Verbonden"
 
-#: src/gtkterm_serial_port.c:71
+#: src/gtkterm_serial_port.c:61
 msgid "Disconnected"
 msgstr "Verbroken"
 
-#: src/gtkterm_serial_port.c:72
+#: src/gtkterm_serial_port.c:62
 msgid "Error"
 msgstr "Fout"
 
-#: src/gtkterm_serial_port.c:394 src/gtkterm_tx_queue.c:256
+#: src/gtkterm_serial_port.c:390 src/gtkterm_tx_queue.c:408
 #, c-format
 msgid "Cannot open %s: %s"
 msgstr "Kan %s niet openen: %s"
 
-#: src/gtkterm_serial_port.c:404
+#: src/gtkterm_serial_port.c:400
 #, c-format
 msgid "%s is not a valid serial port"
 msgstr "%s is geen geldige seriële poort"
 
-#: src/gtkterm_serial_port.c:441
+#: src/gtkterm_serial_port.c:439
 #, c-format
 msgid "Unable to set baud rate %u"
 msgstr "Kan baudrate %u niet instellen"
 
-#: src/gtkterm_serial_port.c:545 src/gtkterm_tx_queue.c:244
+#: src/gtkterm_serial_port.c:566 src/gtkterm_tx_queue.c:396
 msgid "No open port"
 msgstr "Geen poort open"
 
-#: src/gtkterm_serial_port.c:807
+#: src/gtkterm_serial_port.c:812
 #, c-format
 msgid "Can't get lock on port %s: %s"
 msgstr "Kan poort %s niet vergrendelen: %s"
 
-#: src/gtkterm_serial_port.c:907
+#: src/gtkterm_serial_port.c:892
 #, c-format
 msgid "Write failed: %s"
 msgstr "Schrijven mislukt: %s"
 
-#: src/gtkterm_serial_port.c:1068
+#: src/gtkterm_serial_port.c:1009
 #, c-format
 msgid "Control signals read: %s"
 msgstr "Stuursignalen gelezen: %s"
 
-#: src/gtkterm_serial_port.c:1090
+#: src/gtkterm_serial_port.c:1021
 #, c-format
 msgid "DTR write failed: %s"
 msgstr "Schrijven van DTR mislukt: %s"
 
-#: src/gtkterm_serial_port.c:1109
+#: src/gtkterm_serial_port.c:1021
 #, c-format
 msgid "RTS write failed: %s"
 msgstr "Schrijven van RTS mislukt: %s"
 
-#: src/gtkterm_serial_port.c:1169
+#: src/gtkterm_serial_port.c:1074
 #, c-format
 msgid "Control signals read failed: %s"
 msgstr "Lezen van stuursignalen mislukt: %s"
 
-#: src/gtkterm_terminal.c:240
+#: src/gtkterm_terminal.c:220
 msgid "TX stalled — output buffer full, data discarded"
 msgstr "Verzenden vastgelopen — uitvoerbuffer vol, gegevens weggegooid"
 
-#: src/gtkterm_terminal.c:283
+#: src/gtkterm_terminal.c:262
 #, c-format
 msgid "Serial port error : %s"
 msgstr "Fout op seriële poort: %s"
 
-#: src/gtkterm_terminal.c:285
+#: src/gtkterm_terminal.c:264
 msgid "Serial port error : Unknown error"
 msgstr "Fout op seriële poort: onbekende fout"
 
-#: src/gtkterm_window.c:141
+#: src/gtkterm_window.c:126
 #, c-format
 msgid "Macro \"%s\" sent!"
 msgstr "Macro \"%s\" verstuurd!"
 
-#: src/gtkterm_window.c:352
+#: src/gtkterm_window.c:380
 msgid "Configuration saved"
 msgstr "Configuratie opgeslagen"
 
-#: src/gtkterm_window.c:354
+#: src/gtkterm_window.c:382
 msgid "Failed to save configuration file"
 msgstr "Opslaan van configuratiebestand mislukt"
 
-#: src/gtkterm_window.c:394
+#: src/gtkterm_window.c:446
 msgid "System libraries"
 msgstr "Systeembibliotheken"
 
-#: data/config_terminal_dialog.ui:13
+#: data/config_terminal_dialog.ui:14
 msgid "Main Window"
 msgstr "Hoofd scherm"
 
-#: data/config_terminal_dialog.ui:51
+#: data/config_terminal_dialog.ui:52
 msgid "Terminal Font"
 msgstr "Lettertype van terminal"
 
-#: data/config_terminal_dialog.ui:71
+#: data/config_terminal_dialog.ui:72
 msgid "Scrollback Lines"
 msgstr "Terugbladerregels"
 
-#: data/config_terminal_dialog.ui:93
+#: data/config_terminal_dialog.ui:94
 msgid "Block cursor"
 msgstr "Blokcursor"
 
-#: data/config_terminal_dialog.ui:117
+#: data/config_terminal_dialog.ui:118
 msgid "Text color"
 msgstr "Tekstkleur"
 
-#: data/config_terminal_dialog.ui:138
+#: data/config_terminal_dialog.ui:139
 msgid "Background color"
 msgstr "Achtergrondkleur"
 
-#: data/config_terminal_dialog.ui:174
+#: data/config_terminal_dialog.ui:160
+msgid "Theme"
+msgstr "Thema"
+
+#: data/config_terminal_dialog.ui:176
+msgid "System"
+msgstr "Systeem"
+
+#: data/config_terminal_dialog.ui:177
+msgid "Light"
+msgstr "Licht"
+
+#: data/config_terminal_dialog.ui:178
+msgid "Dark"
+msgstr "Donker"
+
+#: data/config_terminal_dialog.ui:206
 msgid "Close"
 msgstr "Sluiten"
 
-#: data/gtkterm_main.ui:4 data/shortcuts_window.ui:7 data/gtkterm.desktop.in:3
+#: data/gtkterm_main.ui:5 data/gtkterm.desktop.in:3
 msgid "GTKTerm"
 msgstr "GTKTerm"
 
-#: data/gtkterm_main.ui:23 data/macros_dialog.ui:120
-#: data/port_config_dialog.ui:435 data/save_config_dialog.ui:74
-#: data/select_config_dialog.ui:86
+#: data/gtkterm_main.ui:32 data/macros_dialog.ui:121
+#: data/port_config_dialog.ui:421 data/save_config_dialog.ui:75
+#: data/select_config_dialog.ui:85
 msgid "_OK"
 msgstr "_OK"
 
-#: data/gtkterm_main.ui:186 data/menu.ui:14
+#: data/gtkterm_main.ui:106
+msgid "Transfer in progress..."
+msgstr "Overdracht bezig..."
+
+#: data/gtkterm_main.ui:226 data/menu.ui:15
 msgid "_Copy"
 msgstr "_Kopiëren"
 
-#: data/gtkterm_main.ui:190 data/menu.ui:15
+#: data/gtkterm_main.ui:230 data/menu.ui:16
 msgid "_Paste"
 msgstr "_Plakken"
 
-#: data/gtkterm_main.ui:194 data/menu.ui:16
+#: data/gtkterm_main.ui:234 data/menu.ui:17
 msgid "_Find"
 msgstr "_Zoeken"
 
-#: data/gtkterm_main.ui:200 data/menu.ui:17
+#: data/gtkterm_main.ui:240 data/menu.ui:18
 msgid "Select _All"
 msgstr "_Alles selecteren"
 
-#: data/macros_dialog.ui:6
+#: data/macros_dialog.ui:7
 msgid "Configure Macros"
 msgstr "Macros configureren"
 
-#: data/macros_dialog.ui:40
+#: data/macros_dialog.ui:41
 msgid "Shortcut"
 msgstr "Snelkoppeling"
 
-#: data/macros_dialog.ui:47
+#: data/macros_dialog.ui:48
 msgid "Action"
 msgstr "Actie"
 
-#: data/macros_dialog.ui:77
+#: data/macros_dialog.ui:78
 msgid "_Add"
 msgstr "_Toevoegen"
 
-#: data/macros_dialog.ui:84
+#: data/macros_dialog.ui:85
 msgid "_Delete"
 msgstr "_Verwijderen"
 
-#: data/macros_dialog.ui:91
+#: data/macros_dialog.ui:92
 msgid "_Capture Shortcut"
 msgstr "_Snelkoppeling vastleggen"
 
-#: data/macros_dialog.ui:113 data/menu.ui:60
+#: data/macros_dialog.ui:114 data/menu.ui:61
 msgid "_Help"
 msgstr "_Help"
 
-#: data/menu.ui:4
+#: data/menu.ui:5
 msgid "_File"
 msgstr "_Bestand"
 
-#: data/menu.ui:5
+#: data/menu.ui:6
 msgid "_Clear screen"
 msgstr "_Opschonen scherm"
 
-#: data/menu.ui:6
+#: data/menu.ui:7
 msgid "Clear scroll_back"
 msgstr "_Terugblader-geheugen wissen"
 
-#: data/menu.ui:7
+#: data/menu.ui:8
 msgid "Send _Binary file"
 msgstr "_Binair bestand verzenden"
 
-#: data/menu.ui:8
+#: data/menu.ui:9
 msgid "Execute _Script file"
 msgstr "_Scriptbestand uitvoeren"
 
-#: data/menu.ui:9
+#: data/menu.ui:10
 msgid "_Save RAW file"
 msgstr "_Ruwe bestand opslaan"
 
-#: data/menu.ui:10
+#: data/menu.ui:11
 msgid "Save _ASCII file"
 msgstr "_ASCII-bestand opslaan"
 
-#: data/menu.ui:11
+#: data/menu.ui:12
 msgid "_Quit"
 msgstr "_Afsluiten"
 
-#: data/menu.ui:13
+#: data/menu.ui:14
 msgid "_Edit"
 msgstr "_Wijzigen"
 
-#: data/menu.ui:19
+#: data/menu.ui:20
 msgid "_Log"
 msgstr "_Loggen"
 
-#: data/menu.ui:20
+#: data/menu.ui:21
 msgid "To _file..."
 msgstr "Naar _bestand..."
 
-#: data/menu.ui:21
+#: data/menu.ui:22
 msgid "_Pause/Resume"
 msgstr "_Pauzeren/Hervatten"
 
-#: data/menu.ui:22
+#: data/menu.ui:23
 msgid "_Stop"
 msgstr "_Stoppen"
 
-#: data/menu.ui:23
+#: data/menu.ui:24
 msgid "_Clear"
 msgstr "_Wissen"
 
-#: data/menu.ui:25
+#: data/menu.ui:26
 msgid "_Configuration"
 msgstr "_Configuratie"
-
-#: data/menu.ui:26
-msgid "Prefer _Dark Theme"
-msgstr "Voorkeur voor _donker thema"
 
 #: data/menu.ui:27
 msgid "_Port"
@@ -660,261 +672,247 @@ msgid "ESC clear scree_n"
 msgstr "ESC wist sche_rm"
 
 #: data/menu.ui:33
+msgid "Backspace sends Ctrl+_H"
+msgstr "Backspace stuurt Ctrl+_H"
+
+#: data/menu.ui:34
 msgid "_Timestamp"
 msgstr "_Tijdstempel"
 
-#: data/menu.ui:34
+#: data/menu.ui:35
 msgid "_Macros"
 msgstr "_Macros"
 
-#: data/menu.ui:35
+#: data/menu.ui:36
 msgid "Disable _shortcuts"
 msgstr "_Sneltoetsen uitschakelen"
 
-#: data/menu.ui:36
+#: data/menu.ui:37
 msgid "Loa_d configuration"
 msgstr "Configuratie _laden"
 
-#: data/menu.ui:37
+#: data/menu.ui:38
 msgid "Sa_ve configuration"
 msgstr "Configuratie _opslaan"
 
-#: data/menu.ui:38
+#: data/menu.ui:39
 msgid "Dele_te configuration"
 msgstr "Configuratie ve_rwijderen"
 
-#: data/menu.ui:40
+#: data/menu.ui:41
 msgid "Control _signals"
 msgstr "Controle _signalen"
 
-#: data/menu.ui:41
+#: data/menu.ui:42
 msgid "Send break"
 msgstr "Afbreken versturen"
 
-#: data/menu.ui:42
+#: data/menu.ui:43
 msgid "_Open Port"
 msgstr "_Openen Poort"
 
-#: data/menu.ui:43
+#: data/menu.ui:44
 msgid "_Close Port"
 msgstr "_Sluiten Poort"
 
-#: data/menu.ui:44 data/shortcuts_window.ui:88
+#: data/menu.ui:45
 msgid "Toggle DTR"
 msgstr "Toggel DTR"
 
-#: data/menu.ui:45 data/shortcuts_window.ui:94
+#: data/menu.ui:46
 msgid "Toggle RTS"
 msgstr "Toggel RTS"
 
-#: data/menu.ui:47
+#: data/menu.ui:48
 msgid "_View"
 msgstr "_Tonen"
 
-#: data/menu.ui:48
+#: data/menu.ui:49
 msgid "_ASCII"
 msgstr "_ASCII"
 
-#: data/menu.ui:49
+#: data/menu.ui:50
 msgid "_Hexadecimal"
 msgstr "_Hexadecimaal"
 
-#: data/menu.ui:50
+#: data/menu.ui:51
 msgid "Hexadecimal _chars"
 msgstr "Hexadecimale _tekens"
 
-#: data/menu.ui:51
+#: data/menu.ui:52
 msgid "8"
 msgstr "8"
 
-#: data/menu.ui:52
+#: data/menu.ui:53
 msgid "10"
 msgstr "10"
 
-#: data/menu.ui:53
+#: data/menu.ui:54
 msgid "16"
 msgstr "16"
 
-#: data/menu.ui:54
+#: data/menu.ui:55
 msgid "24"
 msgstr "24"
 
-#: data/menu.ui:55
+#: data/menu.ui:56
 msgid "32"
 msgstr "32"
 
-#: data/menu.ui:57
+#: data/menu.ui:58
 msgid "Show _index"
 msgstr "Toon _index"
 
-#: data/menu.ui:58
+#: data/menu.ui:59
 msgid "_Send hexadecimal data"
 msgstr "_Versturen hexadecimale data"
-
-#: data/menu.ui:61
-msgid "_Keyboard Shortcuts"
-msgstr "_Sneltoetsen"
 
 #: data/menu.ui:62
 msgid "_About"
 msgstr "_Info"
 
-#: data/port_config_dialog.ui:26 data/shortcuts_window.ui:61
+#: data/port_config_dialog.ui:27
 msgid "Configuration"
 msgstr "Configuratie"
 
-#: data/port_config_dialog.ui:52
+#: data/port_config_dialog.ui:53
 msgid "Serial port"
 msgstr "Seriele poort"
 
-#: data/port_config_dialog.ui:66
+#: data/port_config_dialog.ui:67
 msgid "Port:"
 msgstr "Poort:"
 
-#: data/port_config_dialog.ui:75
+#: data/port_config_dialog.ui:76
 msgid "Baud Rate:"
 msgstr "BaudRate:"
 
-#: data/port_config_dialog.ui:84
+#: data/port_config_dialog.ui:85
 msgid "Parity:"
 msgstr "Parity:"
 
-#: data/port_config_dialog.ui:121 data/port_config_dialog.ui:204
-msgid "none"
-msgstr "geen"
-
+#. Translators: one entry per line, keep the order and the number of lines
 #: data/port_config_dialog.ui:122
-msgid "odd"
-msgstr "oneven"
+msgid ""
+"none\n"
+"odd\n"
+"even"
+msgstr ""
+"geen\n"
+"oneven\n"
+"even"
 
-#: data/port_config_dialog.ui:123
-msgid "even"
-msgstr "even"
-
-#: data/port_config_dialog.ui:136
+#: data/port_config_dialog.ui:134
 msgid "Bits:"
 msgstr "Bits:"
 
-#: data/port_config_dialog.ui:145
+#: data/port_config_dialog.ui:143
 msgid "Stopbits:"
 msgstr "Stopbits:"
 
-#: data/port_config_dialog.ui:154
+#: data/port_config_dialog.ui:152
 msgid "Flow control:"
 msgstr "Flow controle:"
 
-#: data/port_config_dialog.ui:226
+#. Translators: one entry per line, keep the order and the number of lines
+#: data/port_config_dialog.ui:194
+msgid ""
+"none\n"
+"RTS/CTS\n"
+"Xon/Xoff\n"
+"RS485-HalfDuplex(RTS)"
+msgstr ""
+"geen\n"
+"RTS/CTS\n"
+"Xon/Xoff\n"
+"RS485-HalfDuplex(RTS)"
+
+#: data/port_config_dialog.ui:212
 msgid "Advanced Configuration Options"
 msgstr "Geavanceerde configuratie opties"
 
-#: data/port_config_dialog.ui:235
+#: data/port_config_dialog.ui:221
 msgid "Custom port / baud rate"
 msgstr "Aangepaste poort / baudrate"
 
-#: data/port_config_dialog.ui:246
+#: data/port_config_dialog.ui:232
 msgid "Custom port:"
 msgstr "Aangepaste poort:"
 
-#: data/port_config_dialog.ui:266
+#: data/port_config_dialog.ui:252
 msgid "Custom baud rate:"
 msgstr "Aangepaste baudrate:"
 
-#: data/port_config_dialog.ui:294
+#: data/port_config_dialog.ui:280
 msgid "Script execution"
 msgstr "Scriptuitvoering"
 
-#: data/port_config_dialog.ui:305
+#: data/port_config_dialog.ui:291
 msgid "End of line delay (milliseconds):"
 msgstr "Vertraging einde-regel (milliseconds):"
 
-#: data/port_config_dialog.ui:325
+#: data/port_config_dialog.ui:311
 msgid "Wait for this special character before passing to next line:"
 msgstr ""
 "Wacht op speciale karakter voordat naar de volgende regel wordt gegaan:"
 
-#: data/port_config_dialog.ui:353
+#: data/port_config_dialog.ui:339
 msgid "RS-485 half-duplex parameters (RTS signal used to send)"
 msgstr ""
 "RS-485 half-duplex parameters (RTS signaal wordt gebruikt om te verzenden)"
 
-#: data/port_config_dialog.ui:364
+#: data/port_config_dialog.ui:350
 msgid "Time with RTS 'on' before transmit (milliseconds):"
 msgstr "Tijd voor RTS 'aan' voordat wordt verzonden (milliseconden):"
 
-#: data/port_config_dialog.ui:373
+#: data/port_config_dialog.ui:359
 msgid "Time with RTS 'on' after transmit (milliseconds):"
 msgstr "Tijd voor RTS 'aan' nadat is verzonden (milliseconden):"
 
-#: data/save_config_dialog.ui:35
+#: data/save_config_dialog.ui:36
 msgid "Configuration name: "
 msgstr "Naam configuratie:"
 
-#: data/select_config_dialog.ui:30
+#: data/select_config_dialog.ui:31
 msgid "Configurations"
 msgstr "Configuraties"
 
-#: data/shortcuts_window.ui:13
-msgid "File"
-msgstr "Bestand"
-
-#: data/shortcuts_window.ui:16
-msgid "Quit"
-msgstr "Afsluiten"
-
-#: data/shortcuts_window.ui:25
-msgid "Edit"
-msgstr "Bewerken"
-
-#: data/shortcuts_window.ui:28
-msgid "Copy"
-msgstr "Kopiëren"
-
-#: data/shortcuts_window.ui:34
-msgid "Paste"
-msgstr "Plakken"
-
-#: data/shortcuts_window.ui:40
-msgid "Find"
-msgstr "Zoeken"
-
-#: data/shortcuts_window.ui:46
-msgid "Select All"
-msgstr "Alles selecteren"
-
-#: data/shortcuts_window.ui:52
-msgid "Clear Screen"
-msgstr "Scherm wissen"
-
-#: data/shortcuts_window.ui:64
-msgid "Port Settings"
-msgstr "Poortinstellingen"
-
-#: data/shortcuts_window.ui:73
-msgid "Signals"
-msgstr "Signalen"
-
-#: data/shortcuts_window.ui:76
-msgid "Open Port"
-msgstr "Poort openen"
-
-#: data/shortcuts_window.ui:82
-msgid "Close Port"
-msgstr "Poort sluiten"
-
-#: data/shortcuts_window.ui:100
-msgid "Send Break"
-msgstr "Break verzenden"
-
-#: data/hex_entry.ui:10
+#: data/hex_entry.ui:11
 msgid "Hexadecimal data to send (separator: ';' or space): "
 msgstr "Te verzenden hexadecimale data (scheidingsteken: ';' or spatie): "
 
-#: data/about_dialog.ui.in:11
+#
+#: data/about_dialog.ui.in:5
+msgid "About GTKTerm"
+msgstr "Over GTKTerm"
+
+#: data/about_dialog.ui.in:51
 msgid ""
 "GTKTerm is a simple GTK terminal used to communicate with the serial port."
 msgstr ""
 "GTKTerm is een eenvoudige GTK-terminal voor communicatie via de seriële "
 "poort."
+
+#: data/about_dialog.ui.in:67
+msgid "Credits"
+msgstr "Medewerkers"
+
+#: data/about_dialog.ui.in:100
+msgid "Copyright © the GTKTerm contributors"
+msgstr "Copyright © de medewerkers aan GTKTerm"
+
+#: data/about_dialog.ui.in:109
+msgid "This program comes with absolutely no warranty."
+msgstr "Dit programma wordt geleverd zonder enige garantie."
+
+#: data/about_dialog.ui.in:117
+msgid "GNU General Public License, version 3 or later"
+msgstr "GNU General Public License, versie 3 of later"
+
+#
+#: data/about_dialog.ui.in:124
+msgid "System information"
+msgstr "Systeeminformatie"
 
 #: data/gtkterm.desktop.in:4
 msgid "Serial Port Terminal"
@@ -932,13 +930,66 @@ msgstr "serieel;console;terminal;"
 msgid "New Window"
 msgstr "Nieuw venster"
 
-#: src/gtkterm_tx_queue.c:244
+#: src/gtkterm_tx_queue.c:396
 msgid "A file is already being sent"
 msgstr "Er wordt al een bestand verzonden"
 
-#: src/gtkterm_tx_queue.c:578
-msgid "A file is being sent"
-msgstr "Er wordt een bestand verzonden"
+#~ msgid "Legal"
+#~ msgstr "Juridisch"
+
+#~ msgid "_Keyboard Shortcuts"
+#~ msgstr "_Sneltoetsen"
+
+#~ msgid "none"
+#~ msgstr "geen"
+
+#~ msgid "odd"
+#~ msgstr "oneven"
+
+#~ msgid "even"
+#~ msgstr "even"
+
+#~ msgid "File"
+#~ msgstr "Bestand"
+
+#~ msgid "Quit"
+#~ msgstr "Afsluiten"
+
+#~ msgid "Edit"
+#~ msgstr "Bewerken"
+
+#~ msgid "Copy"
+#~ msgstr "Kopiëren"
+
+#~ msgid "Paste"
+#~ msgstr "Plakken"
+
+#~ msgid "Find"
+#~ msgstr "Zoeken"
+
+#~ msgid "Select All"
+#~ msgstr "Alles selecteren"
+
+#~ msgid "Clear Screen"
+#~ msgstr "Scherm wissen"
+
+#~ msgid "Port Settings"
+#~ msgstr "Poortinstellingen"
+
+#~ msgid "Signals"
+#~ msgstr "Signalen"
+
+#~ msgid "Open Port"
+#~ msgstr "Poort openen"
+
+#~ msgid "Close Port"
+#~ msgstr "Poort sluiten"
+
+#~ msgid "Send Break"
+#~ msgstr "Break verzenden"
+
+#~ msgid "A file is being sent"
+#~ msgstr "Er wordt een bestand verzonden"
 
 #, c-format
 #~ msgid "Error opening file\n"
@@ -1029,31 +1080,3 @@ msgstr "Er wordt een bestand verzonden"
 #, c-format
 #~ msgid "Cannot find section %s\n"
 #~ msgstr "Kan sectie %s niet vinden\n"
-
-#: data/menu.ui
-msgid "Backspace sends Ctrl+_H"
-msgstr "Backspace stuurt Ctrl+_H"
-
-#. Translators: one entry per line, keep the order and the number of lines
-#: data/port_config_dialog.ui
-msgid ""
-"none\n"
-"odd\n"
-"even"
-msgstr ""
-"geen\n"
-"oneven\n"
-"even"
-
-#. Translators: one entry per line, keep the order and the number of lines
-#: data/port_config_dialog.ui
-msgid ""
-"none\n"
-"RTS/CTS\n"
-"Xon/Xoff\n"
-"RS485-HalfDuplex(RTS)"
-msgstr ""
-"geen\n"
-"RTS/CTS\n"
-"Xon/Xoff\n"
-"RS485-HalfDuplex(RTS)"

@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: gtkterm 0.99.4\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-24 00:58+0000\n"
+"POT-Creation-Date: 2026-12-28 13:02-0500\n"
 "PO-Revision-Date: 2005-03-09 21:17+0100\n"
 "Last-Translator: Bus Jozsef <busj@mailbox.hu>\n"
 "Language-Team: hu <hu@li.org>\n"
@@ -20,21 +20,21 @@ msgstr ""
 "X-Poedit-Country: HUNGARY\n"
 "X-Poedit-SourceCharset: iso-8859-2\n"
 
-#: src/gtkterm_actions.c:109
+#: src/gtkterm_actions.c:97
 msgid "Break signal sent!"
 msgstr "Megszakítás jel elküldve!"
 
-#: src/gtkterm_cmdline.c:69
+#: src/gtkterm_cmdline.c:56
 #, c-format
 msgid "Section [%s] removed\n"
 msgstr "A(z) [%s] szakasz törölve\n"
 
-#: src/gtkterm_cmdline.c:105
+#: src/gtkterm_cmdline.c:90
 #, c-format
 msgid "Configuration saved\n"
 msgstr "Beállítások elmentve\n"
 
-#: src/gtkterm_cmdline.c:150
+#: src/gtkterm_cmdline.c:135
 #, c-format
 msgid ""
 "Configurations found in keyfile:\n"
@@ -43,12 +43,12 @@ msgstr ""
 "A kulcsfájlban talált beállítások:\n"
 "\n"
 
-#: src/gtkterm_cmdline.c:206
+#: src/gtkterm_cmdline.c:191
 #, c-format
 msgid "No section \"%s\" in configuration file\n"
 msgstr "A konfigurációs file-ban nincs \"%s\"  szekció\n"
 
-#: src/gtkterm_cmdline.c:210
+#: src/gtkterm_cmdline.c:195
 #, c-format
 msgid ""
 "[CONFIGURATION]-name to long (max %d)\n"
@@ -57,164 +57,164 @@ msgstr ""
 "A [CONFIGURATION] név túl hosszú (legfeljebb %d)\n"
 "\n"
 
-#: src/gtkterm_cmdline.c:227
+#: src/gtkterm_cmdline.c:212
 msgid "Show configuration"
 msgstr "Beállítás megjelenítése"
 
-#: src/gtkterm_cmdline.c:227 src/gtkterm_cmdline.c:229
-#: src/gtkterm_cmdline.c:230 src/gtkterm_cmdline.c:231
+#: src/gtkterm_cmdline.c:212 src/gtkterm_cmdline.c:214
+#: src/gtkterm_cmdline.c:215 src/gtkterm_cmdline.c:216
 msgid "[configuration]"
 msgstr "[beállítás]"
 
-#: src/gtkterm_cmdline.c:228 data/save_config_dialog.ui:6
+#: src/gtkterm_cmdline.c:213 data/save_config_dialog.ui:7
 msgid "Save configuration"
 msgstr "Konfiguráció mentése"
 
-#: src/gtkterm_cmdline.c:229
+#: src/gtkterm_cmdline.c:214
 msgid "Remove configuration"
 msgstr "Beállítás törlése"
 
-#: src/gtkterm_cmdline.c:230
+#: src/gtkterm_cmdline.c:215
 msgid "Use configuration"
 msgstr "Beállítás használata"
 
-#: src/gtkterm_cmdline.c:231
+#: src/gtkterm_cmdline.c:216
 msgid "Same as --config"
 msgstr "Ugyanaz, mint a --config"
 
-#: src/gtkterm_cmdline.c:232
+#: src/gtkterm_cmdline.c:217
 msgid "List all configurations"
 msgstr "Összes beállítás listázása"
 
-#: src/gtkterm_cmdline.c:241
+#: src/gtkterm_cmdline.c:226
 msgid "End of line delay in ms (default none)"
 msgstr "Sorvégi késleltetés ms-ban (alapból nincs)"
 
-#: src/gtkterm_cmdline.c:242
+#: src/gtkterm_cmdline.c:227
 msgid "Switch on local echo"
 msgstr "Helyi visszhang bekapcsolása"
 
-#: src/gtkterm_cmdline.c:243
+#: src/gtkterm_cmdline.c:228
 msgid "Local echo"
 msgstr "Helyi visszhang"
 
-#: src/gtkterm_cmdline.c:244
+#: src/gtkterm_cmdline.c:229
 msgid "Default file to send (default none)"
 msgstr "Alapértelmezetten küldendő fájl (alapból nincs)"
 
-#: src/gtkterm_cmdline.c:244 src/gtkterm_cmdline.c:246
+#: src/gtkterm_cmdline.c:229 src/gtkterm_cmdline.c:231
 msgid "<filename>"
 msgstr "<fájlnév>"
 
-#: src/gtkterm_cmdline.c:245
+#: src/gtkterm_cmdline.c:230
 msgid "Wait for a special char at end of line (default none)"
 msgstr "Várakozás speciális karakterre a sor végén (alapból nincs)"
 
-#: src/gtkterm_cmdline.c:245 src/gtkterm_cmdline.c:248
+#: src/gtkterm_cmdline.c:230 src/gtkterm_cmdline.c:233
 msgid "<char>"
 msgstr "<karakter>"
 
-#: src/gtkterm_cmdline.c:246
+#: src/gtkterm_cmdline.c:231
 msgid "Same as -f"
 msgstr "Ugyanaz, mint a -f"
 
-#: src/gtkterm_cmdline.c:247
+#: src/gtkterm_cmdline.c:232
 msgid "Same as -d"
 msgstr "Ugyanaz, mint a -d"
 
-#: src/gtkterm_cmdline.c:248
+#: src/gtkterm_cmdline.c:233
 msgid "Same as -r"
 msgstr "Ugyanaz, mint a -r"
 
-#: src/gtkterm_cmdline.c:249
+#: src/gtkterm_cmdline.c:234
 msgid "Terminal rows (default 25)"
 msgstr "Terminál sorai (alapból 25)"
 
-#: src/gtkterm_cmdline.c:249
+#: src/gtkterm_cmdline.c:234
 msgid "<rows>"
 msgstr "<sorok>"
 
-#: src/gtkterm_cmdline.c:250
+#: src/gtkterm_cmdline.c:235
 msgid "Terminal cols (default 80)"
 msgstr "Terminál oszlopai (alapból 80)"
 
-#: src/gtkterm_cmdline.c:250
+#: src/gtkterm_cmdline.c:235
 msgid "<cols>"
 msgstr "<oszlopok>"
 
-#: src/gtkterm_cmdline.c:251
+#: src/gtkterm_cmdline.c:236
 msgid "Auto LF (default off)"
 msgstr "Automatikus LF (alapból ki)"
 
-#: src/gtkterm_cmdline.c:252
+#: src/gtkterm_cmdline.c:237
 msgid "Auto CR (default off)"
 msgstr "Automatikus CR (alapból ki)"
 
-#: src/gtkterm_cmdline.c:257
+#: src/gtkterm_cmdline.c:242
 msgid "Parity(default = none)"
 msgstr "Paritás (alapból nincs)"
 
-#: src/gtkterm_cmdline.c:258
+#: src/gtkterm_cmdline.c:243
 msgid "Number of bits (default 8)"
 msgstr "Bitek száma (alapból 8)"
 
-#: src/gtkterm_cmdline.c:259
+#: src/gtkterm_cmdline.c:244
 msgid "Serial port device (default /dev/ttyS0)"
 msgstr "Soros port eszköz (alapból /dev/ttyS0)"
 
-#: src/gtkterm_cmdline.c:259
+#: src/gtkterm_cmdline.c:244
 msgid "[device]"
 msgstr "[eszköz]"
 
-#: src/gtkterm_cmdline.c:260
+#: src/gtkterm_cmdline.c:245
 msgid "Serial port baudrate(default 9600bps)"
 msgstr "Soros port adatsebessége (alapból 9600 bps)"
 
-#: src/gtkterm_cmdline.c:260 src/gtkterm_cmdline.c:266
+#: src/gtkterm_cmdline.c:245 src/gtkterm_cmdline.c:251
 msgid "[baudrate]"
 msgstr "[adatsebesség]"
 
-#: src/gtkterm_cmdline.c:261
+#: src/gtkterm_cmdline.c:246
 msgid "Number of stopbits (default 1)"
 msgstr "Stopbitek száma (alapból 1)"
 
-#: src/gtkterm_cmdline.c:262
+#: src/gtkterm_cmdline.c:247
 msgid "Flow control (default none)"
 msgstr "Folyamvezérlés (alapból nincs)"
 
-#: src/gtkterm_cmdline.c:263
+#: src/gtkterm_cmdline.c:248
 msgid "For RS485, time in ms before transmit with RTS on"
 msgstr "RS485-höz: aktív RTS ideje küldés előtt (ms)"
 
-#: src/gtkterm_cmdline.c:264
+#: src/gtkterm_cmdline.c:249
 msgid "For RS485, time in ms after transmit with RTS on"
 msgstr "RS485-höz: aktív RTS ideje küldés után (ms)"
 
-#: src/gtkterm_cmdline.c:265
+#: src/gtkterm_cmdline.c:250
 msgid "Do not lock the serial port"
 msgstr "A soros port ne legyen zárolva"
 
-#: src/gtkterm_cmdline.c:266
+#: src/gtkterm_cmdline.c:251
 msgid "Same as -s"
 msgstr "Ugyanaz, mint a -s"
 
-#: src/gtkterm_cmdline.c:267
+#: src/gtkterm_cmdline.c:252
 msgid "Same as -w"
 msgstr "Ugyanaz, mint a -w"
 
-#: src/gtkterm_cmdline.c:268
+#: src/gtkterm_cmdline.c:253
 msgid "Same as -x"
 msgstr "Ugyanaz, mint a -x"
 
-#: src/gtkterm_cmdline.c:269
+#: src/gtkterm_cmdline.c:254
 msgid "Same as -y"
 msgstr "Ugyanaz, mint a -y"
 
-#: src/gtkterm_cmdline.c:270
+#: src/gtkterm_cmdline.c:255
 msgid "Disable lock serial port "
 msgstr "Soros port zárolásának tiltása "
 
-#: src/gtkterm_cmdline.c:353
+#: src/gtkterm_cmdline.c:338
 #, c-format
 msgid ""
 "GTKTerm version %s (c) Julien Schmitt\n"
@@ -224,45 +224,45 @@ msgstr ""
 "Ez a program a GPL V3 vagy újabb licenc feltételei szerint terjeszthető."
 
 #. * Pass app as data to the new created group
-#: src/gtkterm_cmdline.c:358
+#: src/gtkterm_cmdline.c:343
 msgid "Terminal options"
 msgstr "Terminál beállításai"
 
-#: src/gtkterm_cmdline.c:358
+#: src/gtkterm_cmdline.c:343
 msgid "Options for configuring terminal"
 msgstr "A terminál beállításának kapcsolói"
 
-#: src/gtkterm_cmdline.c:359
+#: src/gtkterm_cmdline.c:344
 msgid "Port options"
 msgstr "Port beállításai"
 
-#: src/gtkterm_cmdline.c:359
+#: src/gtkterm_cmdline.c:344
 msgid "Options for configuring the port"
 msgstr "A port beállításának kapcsolói"
 
-#: src/gtkterm_cmdline.c:360
+#: src/gtkterm_cmdline.c:345
 msgid "Configuration options"
 msgstr "Konfigurációs kapcsolók"
 
-#: src/gtkterm_cmdline.c:360
+#: src/gtkterm_cmdline.c:345
 msgid "Options for maintaining the configuration (default = default)"
 msgstr "A konfiguráció kezelésének kapcsolói (alapértelmezett = default)"
 
-#: src/gtkterm_config_dialog.c:84
+#: src/gtkterm_config_dialog.c:72
 msgid "Cannot delete section!"
 msgstr "A szakasz nem törölhető!"
 
-#: src/gtkterm_config_dialog.c:163
+#: src/gtkterm_config_dialog.c:151
 msgid "_Yes"
 msgstr "_Igen"
 
-#: src/gtkterm_config_dialog.c:163 data/file_transfer_dialog.ui:25
-#: data/macros_dialog.ui:127 data/port_config_dialog.ui:428
-#: data/save_config_dialog.ui:67 data/select_config_dialog.ui:79
+#: src/gtkterm_config_dialog.c:151 data/gtkterm_main.ui:111
+#: data/macros_dialog.ui:128 data/port_config_dialog.ui:414
+#: data/save_config_dialog.ui:68 data/select_config_dialog.ui:78
 msgid "_Cancel"
 msgstr "_Mégse"
 
-#: src/gtkterm_config_dialog.c:164
+#: src/gtkterm_config_dialog.c:152
 #, c-format
 msgid ""
 "Section [%s] already exists.\n"
@@ -273,26 +273,26 @@ msgstr ""
 "\n"
 "Felülírja?"
 
-#: src/gtkterm_config_dialog.c:203
+#: src/gtkterm_config_dialog.c:191
 msgid "Load configuration"
 msgstr "Konfiguráció betöltés"
 
-#: src/gtkterm_config_dialog.c:212
+#: src/gtkterm_config_dialog.c:200
 msgid "Delete configuration"
 msgstr "Konfiguráció törlése"
 
-#: src/gtkterm_configuration.c:354
+#: src/gtkterm_configuration.c:349
 #, c-format
 msgid "%s could not be read and is left as it is"
 msgstr "A(z) %s nem olvasható, ezért változatlan marad"
 
-#: src/gtkterm_configuration.c:395
+#: src/gtkterm_configuration.c:407
 msgid ""
 "Configuration file with [default] configuration has been created and saved"
 msgstr ""
 "A [default] beállítást tartalmazó konfigurációs fájl létrehozva és elmentve"
 
-#: src/gtkterm_configuration.c:406
+#: src/gtkterm_configuration.c:420
 #, c-format
 msgid ""
 "Failed to load configuration file: %s\n"
@@ -301,12 +301,12 @@ msgstr ""
 "A konfigurációs fájl betöltése sikertelen: %s\n"
 "%s"
 
-#: src/gtkterm_configuration.c:544
+#: src/gtkterm_configuration.c:573
 #, c-format
 msgid "No [%s] section in configuration file, these are the defaults.\n"
 msgstr "Nincs [%s] szakasz a konfigurációs fájlban, ezek az alapértékek.\n"
 
-#: src/gtkterm_configuration.c:547
+#: src/gtkterm_configuration.c:576
 #, c-format
 msgid ""
 "Configuration [%s]\n"
@@ -315,7 +315,7 @@ msgstr ""
 "[%s] beállítás\n"
 "\n"
 
-#: src/gtkterm_configuration.c:557
+#: src/gtkterm_configuration.c:586
 #, c-format
 msgid ""
 "\n"
@@ -324,54 +324,50 @@ msgstr ""
 "\n"
 "Makrók:\n"
 
-#: src/gtkterm_file_transfer.c:153
+#: src/gtkterm_file_transfer.c:150
 #, c-format
 msgid "Cannot open file %s: %s"
 msgstr "A(z) %s fájl nem nyitható meg: %s"
 
-#: src/gtkterm_file_transfer.c:199 src/gtkterm_file_transfer.c:287
+#: src/gtkterm_file_transfer.c:197 src/gtkterm_file_transfer.c:264
 msgid "Error sending file"
 msgstr "Hiba a fájl küldése közben"
 
-#: src/gtkterm_file_transfer.c:281
-msgid "Transfer in progress..."
-msgstr "Átvitel folyamatban..."
-
-#: src/gtkterm_file_transfer.c:300
+#: src/gtkterm_file_transfer.c:277
 msgid "Execute Script File"
 msgstr "Parancsfájl végrehajtása"
 
-#: src/gtkterm_file_transfer.c:300
+#: src/gtkterm_file_transfer.c:277
 msgid "Send Binary File"
 msgstr "Bináris fájl küldése"
 
-#: src/gtkterm_file_transfer.c:351
+#: src/gtkterm_file_transfer.c:328
 msgid "Save ASCII File"
 msgstr "ASCII fájl mentése"
 
-#: src/gtkterm_file_transfer.c:351
+#: src/gtkterm_file_transfer.c:328
 msgid "Save RAW File"
 msgstr "RAW fájl mentése"
 
-#: src/gtkterm_file_transfer.c:387
+#: src/gtkterm_file_transfer.c:364
 msgid "Log to file"
 msgstr "Naplózás fájlba"
 
-#: src/gtkterm_hex_entry.c:89
+#: src/gtkterm_hex_entry.c:77
 msgid "Improper formatted hex input, 0 bytes sent!"
 msgstr "Hibásan formázott hexadecimális bevitel, 0 bájt elküldve!"
 
-#: src/gtkterm_hex_entry.c:112
+#: src/gtkterm_hex_entry.c:100
 #, c-format
 msgid "%u byte(s) sent!"
 msgstr "%u bájt elküldve!"
 
-#: src/gtkterm_macros_dialog.c:83 src/gtkterm_macros_dialog.c:200
-#: data/macro_row.ui:13
+#: src/gtkterm_macros_dialog.c:71 src/gtkterm_macros_dialog.c:188
+#: data/macro_row.ui:14
 msgid "None"
 msgstr "Nincs"
 
-#: src/gtkterm_macros_dialog.c:170
+#: src/gtkterm_macros_dialog.c:158
 msgid ""
 "The \"action\" field of a macro is the data to be sent on the port. Text can "
 "be entered, but also special chars, like \\n, \\t, \\r, etc. You can also "
@@ -385,254 +381,270 @@ msgstr ""
 "\t\"Hello\\n\" elküldi a „Hello” szöveget, majd egy soremelést\n"
 "\t\"Hello\\x0A\" ugyanazt teszi, de a soremelés hexadecimálisan van megadva"
 
-#: src/gtkterm_port_dialog.c:235
+#: src/gtkterm_port_dialog.c:223
 msgid "(no serial ports found)"
 msgstr "(nem található soros port)"
 
-#: src/gtkterm_port_dialog.c:236
+#: src/gtkterm_port_dialog.c:224
 msgid "Other..."
 msgstr "Egyéb..."
 
-#: src/gtkterm_port_dialog.c:265
+#: src/gtkterm_port_dialog.c:253
 msgid "Custom..."
 msgstr "Egyéni..."
 
-#: src/gtkterm_serial_port.c:70
+#: src/gtkterm_serial_port.c:60
 msgid "Connected"
 msgstr "Kapcsolódva"
 
-#: src/gtkterm_serial_port.c:71
+#: src/gtkterm_serial_port.c:61
 msgid "Disconnected"
 msgstr "Lecsatlakozva"
 
-#: src/gtkterm_serial_port.c:72
+#: src/gtkterm_serial_port.c:62
 msgid "Error"
 msgstr "Hiba"
 
-#: src/gtkterm_serial_port.c:394 src/gtkterm_tx_queue.c:256
+#: src/gtkterm_serial_port.c:390 src/gtkterm_tx_queue.c:408
 #, c-format
 msgid "Cannot open %s: %s"
 msgstr "A(z) %s nem nyitható meg: %s"
 
-#: src/gtkterm_serial_port.c:404
+#: src/gtkterm_serial_port.c:400
 #, c-format
 msgid "%s is not a valid serial port"
 msgstr "A(z) %s nem érvényes soros port"
 
-#: src/gtkterm_serial_port.c:441
+#: src/gtkterm_serial_port.c:439
 #, c-format
 msgid "Unable to set baud rate %u"
 msgstr "A(z) %u adatsebesség nem állítható be"
 
-#: src/gtkterm_serial_port.c:545 src/gtkterm_tx_queue.c:244
+#: src/gtkterm_serial_port.c:566 src/gtkterm_tx_queue.c:396
 msgid "No open port"
 msgstr "Nincs nyitott port"
 
-#: src/gtkterm_serial_port.c:807
+#: src/gtkterm_serial_port.c:812
 #, c-format
 msgid "Can't get lock on port %s: %s"
 msgstr "A(z) %s port nem zárolható: %s"
 
-#: src/gtkterm_serial_port.c:907
+#: src/gtkterm_serial_port.c:892
 #, c-format
 msgid "Write failed: %s"
 msgstr "Az írás sikertelen: %s"
 
-#: src/gtkterm_serial_port.c:1068
+#: src/gtkterm_serial_port.c:1009
 #, c-format
 msgid "Control signals read: %s"
 msgstr "Vezérlőjelek olvasása: %s"
 
-#: src/gtkterm_serial_port.c:1090
+#: src/gtkterm_serial_port.c:1021
 #, c-format
 msgid "DTR write failed: %s"
 msgstr "A DTR írása sikertelen: %s"
 
-#: src/gtkterm_serial_port.c:1109
+#: src/gtkterm_serial_port.c:1021
 #, c-format
 msgid "RTS write failed: %s"
 msgstr "Az RTS írása sikertelen: %s"
 
-#: src/gtkterm_serial_port.c:1169
+#: src/gtkterm_serial_port.c:1074
 #, c-format
 msgid "Control signals read failed: %s"
 msgstr "A vezérlőjelek olvasása sikertelen: %s"
 
-#: src/gtkterm_terminal.c:240
+#: src/gtkterm_terminal.c:220
 msgid "TX stalled — output buffer full, data discarded"
 msgstr "Az adás elakadt — a kimeneti puffer megtelt, az adatok elvetve"
 
-#: src/gtkterm_terminal.c:283
+#: src/gtkterm_terminal.c:262
 #, c-format
 msgid "Serial port error : %s"
 msgstr "Soros port hiba: %s"
 
-#: src/gtkterm_terminal.c:285
+#: src/gtkterm_terminal.c:264
 msgid "Serial port error : Unknown error"
 msgstr "Soros port hiba: ismeretlen hiba"
 
-#: src/gtkterm_window.c:141
+#: src/gtkterm_window.c:126
 #, c-format
 msgid "Macro \"%s\" sent!"
 msgstr "Makró \"%s\" elküldve!"
 
-#: src/gtkterm_window.c:352
+#: src/gtkterm_window.c:380
 msgid "Configuration saved"
 msgstr "Beállítások elmentve"
 
-#: src/gtkterm_window.c:354
+#: src/gtkterm_window.c:382
 msgid "Failed to save configuration file"
 msgstr "A konfigurációs fájl mentése sikertelen"
 
-#: src/gtkterm_window.c:394
+#: src/gtkterm_window.c:446
 msgid "System libraries"
 msgstr "Rendszerkönyvtárak"
 
-#: data/config_terminal_dialog.ui:13
+#: data/config_terminal_dialog.ui:14
 msgid "Main Window"
 msgstr "Főablak"
 
-#: data/config_terminal_dialog.ui:51
+#: data/config_terminal_dialog.ui:52
 msgid "Terminal Font"
 msgstr "Terminál betűkészlete"
 
-#: data/config_terminal_dialog.ui:71
+#: data/config_terminal_dialog.ui:72
 msgid "Scrollback Lines"
 msgstr "Visszagörgetési sorok"
 
-#: data/config_terminal_dialog.ui:93
+#: data/config_terminal_dialog.ui:94
 msgid "Block cursor"
 msgstr "Blokk kurzor"
 
-#: data/config_terminal_dialog.ui:117
+#: data/config_terminal_dialog.ui:118
 msgid "Text color"
 msgstr "Szöveg színe"
 
-#: data/config_terminal_dialog.ui:138
+#: data/config_terminal_dialog.ui:139
 msgid "Background color"
 msgstr "Háttérszín"
 
-#: data/config_terminal_dialog.ui:174
+#: data/config_terminal_dialog.ui:160
+msgid "Theme"
+msgstr "Téma"
+
+#: data/config_terminal_dialog.ui:176
+msgid "System"
+msgstr "Rendszer"
+
+#: data/config_terminal_dialog.ui:177
+msgid "Light"
+msgstr "Világos"
+
+#: data/config_terminal_dialog.ui:178
+msgid "Dark"
+msgstr "Sötét"
+
+#: data/config_terminal_dialog.ui:206
 msgid "Close"
 msgstr "Bezárás"
 
-#: data/gtkterm_main.ui:4 data/shortcuts_window.ui:7 data/gtkterm.desktop.in:3
+#: data/gtkterm_main.ui:5 data/gtkterm.desktop.in:3
 msgid "GTKTerm"
 msgstr "GTKTerm"
 
-#: data/gtkterm_main.ui:23 data/macros_dialog.ui:120
-#: data/port_config_dialog.ui:435 data/save_config_dialog.ui:74
-#: data/select_config_dialog.ui:86
+#: data/gtkterm_main.ui:32 data/macros_dialog.ui:121
+#: data/port_config_dialog.ui:421 data/save_config_dialog.ui:75
+#: data/select_config_dialog.ui:85
 msgid "_OK"
 msgstr "_OK"
 
-#: data/gtkterm_main.ui:186 data/menu.ui:14
+#: data/gtkterm_main.ui:106
+msgid "Transfer in progress..."
+msgstr "Átvitel folyamatban..."
+
+#: data/gtkterm_main.ui:226 data/menu.ui:15
 msgid "_Copy"
 msgstr "_Másolás"
 
-#: data/gtkterm_main.ui:190 data/menu.ui:15
+#: data/gtkterm_main.ui:230 data/menu.ui:16
 msgid "_Paste"
 msgstr "_Beillesztés"
 
-#: data/gtkterm_main.ui:194 data/menu.ui:16
+#: data/gtkterm_main.ui:234 data/menu.ui:17
 msgid "_Find"
 msgstr "_Keresés"
 
-#: data/gtkterm_main.ui:200 data/menu.ui:17
+#: data/gtkterm_main.ui:240 data/menu.ui:18
 msgid "Select _All"
 msgstr "Összes _kijelölése"
 
-#: data/macros_dialog.ui:6
+#: data/macros_dialog.ui:7
 msgid "Configure Macros"
 msgstr "A makrók beállítása"
 
-#: data/macros_dialog.ui:40
+#: data/macros_dialog.ui:41
 msgid "Shortcut"
 msgstr "Gyorsbillentyű"
 
-#: data/macros_dialog.ui:47
+#: data/macros_dialog.ui:48
 msgid "Action"
 msgstr "Művelet"
 
-#: data/macros_dialog.ui:77
+#: data/macros_dialog.ui:78
 msgid "_Add"
 msgstr "_Hozzáadás"
 
-#: data/macros_dialog.ui:84
+#: data/macros_dialog.ui:85
 msgid "_Delete"
 msgstr "_Törlés"
 
-#: data/macros_dialog.ui:91
+#: data/macros_dialog.ui:92
 msgid "_Capture Shortcut"
 msgstr "Billentyűparancsok"
 
-#: data/macros_dialog.ui:113 data/menu.ui:60
+#: data/macros_dialog.ui:114 data/menu.ui:61
 msgid "_Help"
 msgstr "_Súgó"
 
-#: data/menu.ui:4
+#: data/menu.ui:5
 msgid "_File"
 msgstr "_Fájl"
 
-#: data/menu.ui:5
+#: data/menu.ui:6
 msgid "_Clear screen"
 msgstr "_Képernyő törlése"
 
-#: data/menu.ui:6
+#: data/menu.ui:7
 msgid "Clear scroll_back"
 msgstr "_Visszagörgetés törlése"
 
-#: data/menu.ui:7
+#: data/menu.ui:8
 msgid "Send _Binary file"
 msgstr "_Bináris fájl küldése"
 
-#: data/menu.ui:8
+#: data/menu.ui:9
 msgid "Execute _Script file"
 msgstr "_Parancsfájl végrehajtása"
 
-#: data/menu.ui:9
+#: data/menu.ui:10
 msgid "_Save RAW file"
 msgstr "_RAW fájl mentése"
 
-#: data/menu.ui:10
+#: data/menu.ui:11
 msgid "Save _ASCII file"
 msgstr "_ASCII fájl mentése"
 
-#: data/menu.ui:11
+#: data/menu.ui:12
 msgid "_Quit"
 msgstr "_Kilépés"
 
-#: data/menu.ui:13
+#: data/menu.ui:14
 msgid "_Edit"
 msgstr "S_zerkesztés"
 
-#: data/menu.ui:19
+#: data/menu.ui:20
 msgid "_Log"
 msgstr "_Napló"
 
-#: data/menu.ui:20
+#: data/menu.ui:21
 msgid "To _file..."
 msgstr "_Fájlba..."
 
-#: data/menu.ui:21
+#: data/menu.ui:22
 msgid "_Pause/Resume"
 msgstr "_Szünet/Folytatás"
 
-#: data/menu.ui:22
+#: data/menu.ui:23
 msgid "_Stop"
 msgstr "_Leállítás"
 
-#: data/menu.ui:23
+#: data/menu.ui:24
 msgid "_Clear"
 msgstr "_Törlés"
 
-#: data/menu.ui:25
+#: data/menu.ui:26
 msgid "_Configuration"
 msgstr "_Beállítások"
-
-#: data/menu.ui:26
-msgid "Prefer _Dark Theme"
-msgstr "_Sötét téma előnyben"
 
 #: data/menu.ui:27
 msgid "_Port"
@@ -659,258 +671,244 @@ msgid "ESC clear scree_n"
 msgstr "ESC törli a képer_nyőt"
 
 #: data/menu.ui:33
+msgid "Backspace sends Ctrl+_H"
+msgstr "A Backspace Ctrl+_H-t küld"
+
+#: data/menu.ui:34
 msgid "_Timestamp"
 msgstr "_Időbélyeg"
 
-#: data/menu.ui:34
+#: data/menu.ui:35
 msgid "_Macros"
 msgstr "_Makrók"
 
-#: data/menu.ui:35
+#: data/menu.ui:36
 msgid "Disable _shortcuts"
 msgstr "Gyorsbillentyűk _tiltása"
 
-#: data/menu.ui:36
+#: data/menu.ui:37
 msgid "Loa_d configuration"
 msgstr "Beállítás be_töltése"
 
-#: data/menu.ui:37
+#: data/menu.ui:38
 msgid "Sa_ve configuration"
 msgstr "Beállítás _mentése"
 
-#: data/menu.ui:38
+#: data/menu.ui:39
 msgid "Dele_te configuration"
 msgstr "Beállítás tör_lése"
 
-#: data/menu.ui:40
+#: data/menu.ui:41
 msgid "Control _signals"
 msgstr "_Vezérlőjelek"
 
-#: data/menu.ui:41
+#: data/menu.ui:42
 msgid "Send break"
 msgstr "Break küldése"
 
-#: data/menu.ui:42
+#: data/menu.ui:43
 msgid "_Open Port"
 msgstr "Port _megnyitása"
 
-#: data/menu.ui:43
+#: data/menu.ui:44
 msgid "_Close Port"
 msgstr "Port _lezárása"
 
-#: data/menu.ui:44 data/shortcuts_window.ui:88
+#: data/menu.ui:45
 msgid "Toggle DTR"
 msgstr "DTR átváltása"
 
-#: data/menu.ui:45 data/shortcuts_window.ui:94
+#: data/menu.ui:46
 msgid "Toggle RTS"
 msgstr "RTS átváltása"
 
-#: data/menu.ui:47
+#: data/menu.ui:48
 msgid "_View"
 msgstr "_Nézet"
 
-#: data/menu.ui:48
+#: data/menu.ui:49
 msgid "_ASCII"
 msgstr "_ASCII"
 
-#: data/menu.ui:49
+#: data/menu.ui:50
 msgid "_Hexadecimal"
 msgstr "_Hexadecimális"
 
-#: data/menu.ui:50
+#: data/menu.ui:51
 msgid "Hexadecimal _chars"
 msgstr "Hexadecimális _karakterek"
 
-#: data/menu.ui:51
+#: data/menu.ui:52
 msgid "8"
 msgstr "8"
 
-#: data/menu.ui:52
+#: data/menu.ui:53
 msgid "10"
 msgstr "10"
 
-#: data/menu.ui:53
+#: data/menu.ui:54
 msgid "16"
 msgstr "16"
 
-#: data/menu.ui:54
+#: data/menu.ui:55
 msgid "24"
 msgstr "24"
 
-#: data/menu.ui:55
+#: data/menu.ui:56
 msgid "32"
 msgstr "32"
 
-#: data/menu.ui:57
+#: data/menu.ui:58
 msgid "Show _index"
 msgstr "_Index megjelenítése"
 
-#: data/menu.ui:58
+#: data/menu.ui:59
 msgid "_Send hexadecimal data"
 msgstr "Hexadecimális adat _küldése"
-
-#: data/menu.ui:61
-msgid "_Keyboard Shortcuts"
-msgstr "_Gyorsbillentyűk"
 
 #: data/menu.ui:62
 msgid "_About"
 msgstr "_Névjegy"
 
-#: data/port_config_dialog.ui:26 data/shortcuts_window.ui:61
+#: data/port_config_dialog.ui:27
 msgid "Configuration"
 msgstr "Konfiguráció"
 
-#: data/port_config_dialog.ui:52
+#: data/port_config_dialog.ui:53
 msgid "Serial port"
 msgstr "Soros port"
 
-#: data/port_config_dialog.ui:66
+#: data/port_config_dialog.ui:67
 msgid "Port:"
 msgstr "Port:"
 
-#: data/port_config_dialog.ui:75
+#: data/port_config_dialog.ui:76
 msgid "Baud Rate:"
 msgstr "Adatsebesség:"
 
-#: data/port_config_dialog.ui:84
+#: data/port_config_dialog.ui:85
 msgid "Parity:"
 msgstr "Paritás:"
 
-#: data/port_config_dialog.ui:121 data/port_config_dialog.ui:204
-msgid "none"
-msgstr "nincs"
-
+#. Translators: one entry per line, keep the order and the number of lines
 #: data/port_config_dialog.ui:122
-msgid "odd"
-msgstr "páratlan"
+msgid ""
+"none\n"
+"odd\n"
+"even"
+msgstr ""
+"nincs\n"
+"páratlan\n"
+"páros"
 
-#: data/port_config_dialog.ui:123
-msgid "even"
-msgstr "páros"
-
-#: data/port_config_dialog.ui:136
+#: data/port_config_dialog.ui:134
 msgid "Bits:"
 msgstr "Bitek:"
 
-#: data/port_config_dialog.ui:145
+#: data/port_config_dialog.ui:143
 msgid "Stopbits:"
 msgstr "Stopbitek:"
 
-#: data/port_config_dialog.ui:154
+#: data/port_config_dialog.ui:152
 msgid "Flow control:"
 msgstr "Folyamvezérlés:"
 
-#: data/port_config_dialog.ui:226
+#. Translators: one entry per line, keep the order and the number of lines
+#: data/port_config_dialog.ui:194
+msgid ""
+"none\n"
+"RTS/CTS\n"
+"Xon/Xoff\n"
+"RS485-HalfDuplex(RTS)"
+msgstr ""
+"nincs\n"
+"RTS/CTS\n"
+"Xon/Xoff\n"
+"RS485-HalfDuplex(RTS)"
+
+#: data/port_config_dialog.ui:212
 msgid "Advanced Configuration Options"
 msgstr "Speciális beállítások"
 
-#: data/port_config_dialog.ui:235
+#: data/port_config_dialog.ui:221
 msgid "Custom port / baud rate"
 msgstr "Egyéni port / adatsebesség"
 
-#: data/port_config_dialog.ui:246
+#: data/port_config_dialog.ui:232
 msgid "Custom port:"
 msgstr "Egyéni port:"
 
-#: data/port_config_dialog.ui:266
+#: data/port_config_dialog.ui:252
 msgid "Custom baud rate:"
 msgstr "Egyéni adatsebesség:"
 
-#: data/port_config_dialog.ui:294
+#: data/port_config_dialog.ui:280
 msgid "Script execution"
 msgstr "Parancsfájl végrehajtása"
 
-#: data/port_config_dialog.ui:305
+#: data/port_config_dialog.ui:291
 msgid "End of line delay (milliseconds):"
 msgstr "Sorvégi késleltetés (ezredmásodperc):"
 
-#: data/port_config_dialog.ui:325
+#: data/port_config_dialog.ui:311
 msgid "Wait for this special character before passing to next line:"
 msgstr "Várakozás erre a speciális karakterre a következő sor előtt:"
 
-#: data/port_config_dialog.ui:353
+#: data/port_config_dialog.ui:339
 msgid "RS-485 half-duplex parameters (RTS signal used to send)"
 msgstr "RS-485 fél-duplex paraméterek (az RTS jellel küld)"
 
-#: data/port_config_dialog.ui:364
+#: data/port_config_dialog.ui:350
 msgid "Time with RTS 'on' before transmit (milliseconds):"
 msgstr "Aktív RTS ideje küldés előtt (ezredmásodperc):"
 
-#: data/port_config_dialog.ui:373
+#: data/port_config_dialog.ui:359
 msgid "Time with RTS 'on' after transmit (milliseconds):"
 msgstr "Aktív RTS ideje küldés után (ezredmásodperc):"
 
-#: data/save_config_dialog.ui:35
+#: data/save_config_dialog.ui:36
 msgid "Configuration name: "
 msgstr "Beállítás neve: "
 
-#: data/select_config_dialog.ui:30
+#: data/select_config_dialog.ui:31
 msgid "Configurations"
 msgstr "Konfigurációk"
 
-#: data/shortcuts_window.ui:13
-msgid "File"
-msgstr "Fájl"
-
-#: data/shortcuts_window.ui:16
-msgid "Quit"
-msgstr "Kilépés"
-
-#: data/shortcuts_window.ui:25
-msgid "Edit"
-msgstr "Szerkesztés"
-
-#: data/shortcuts_window.ui:28
-msgid "Copy"
-msgstr "Másolás"
-
-#: data/shortcuts_window.ui:34
-msgid "Paste"
-msgstr "Beillesztés"
-
-#: data/shortcuts_window.ui:40
-msgid "Find"
-msgstr "Keresés"
-
-#: data/shortcuts_window.ui:46
-msgid "Select All"
-msgstr "Összes kijelölése"
-
-#: data/shortcuts_window.ui:52
-msgid "Clear Screen"
-msgstr "Képernyő törlése"
-
-#: data/shortcuts_window.ui:64
-msgid "Port Settings"
-msgstr "Portbeállítások"
-
-#: data/shortcuts_window.ui:73
-msgid "Signals"
-msgstr "Jelek"
-
-#: data/shortcuts_window.ui:76
-msgid "Open Port"
-msgstr "Port megnyitása"
-
-#: data/shortcuts_window.ui:82
-msgid "Close Port"
-msgstr "Port lezárása"
-
-#: data/shortcuts_window.ui:100
-msgid "Send Break"
-msgstr "Break küldése"
-
-#: data/hex_entry.ui:10
+#: data/hex_entry.ui:11
 msgid "Hexadecimal data to send (separator: ';' or space): "
 msgstr "Hexadecimális adat küldés (elválasztó: ';' vagy szóköz):"
 
-#: data/about_dialog.ui.in:11
+#
+#: data/about_dialog.ui.in:5
+msgid "About GTKTerm"
+msgstr "A GTKTerm névjegye"
+
+#: data/about_dialog.ui.in:51
 msgid ""
 "GTKTerm is a simple GTK terminal used to communicate with the serial port."
 msgstr ""
 "A GTKTerm egy egyszerű GTK terminál a soros porton való kommunikációhoz."
+
+#: data/about_dialog.ui.in:67
+msgid "Credits"
+msgstr "Közreműködők"
+
+#: data/about_dialog.ui.in:100
+msgid "Copyright © the GTKTerm contributors"
+msgstr "Copyright © a GTKTerm közreműködői"
+
+#: data/about_dialog.ui.in:109
+msgid "This program comes with absolutely no warranty."
+msgstr "Ehhez a programhoz SEMMILYEN GARANCIA NEM JÁR."
+
+#: data/about_dialog.ui.in:117
+msgid "GNU General Public License, version 3 or later"
+msgstr "GNU General Public License, 3. vagy újabb változat"
+
+#
+#: data/about_dialog.ui.in:124
+msgid "System information"
+msgstr "Rendszerinformációk"
 
 #: data/gtkterm.desktop.in:4
 msgid "Serial Port Terminal"
@@ -928,13 +926,66 @@ msgstr "soros;konzol;terminál;"
 msgid "New Window"
 msgstr "Új ablak"
 
-#: src/gtkterm_tx_queue.c:244
+#: src/gtkterm_tx_queue.c:396
 msgid "A file is already being sent"
 msgstr "Már folyamatban van egy fájl küldése"
 
-#: src/gtkterm_tx_queue.c:578
-msgid "A file is being sent"
-msgstr "Fájl küldése folyamatban"
+#~ msgid "Legal"
+#~ msgstr "Jogi információk"
+
+#~ msgid "_Keyboard Shortcuts"
+#~ msgstr "_Gyorsbillentyűk"
+
+#~ msgid "none"
+#~ msgstr "nincs"
+
+#~ msgid "odd"
+#~ msgstr "páratlan"
+
+#~ msgid "even"
+#~ msgstr "páros"
+
+#~ msgid "File"
+#~ msgstr "Fájl"
+
+#~ msgid "Quit"
+#~ msgstr "Kilépés"
+
+#~ msgid "Edit"
+#~ msgstr "Szerkesztés"
+
+#~ msgid "Copy"
+#~ msgstr "Másolás"
+
+#~ msgid "Paste"
+#~ msgstr "Beillesztés"
+
+#~ msgid "Find"
+#~ msgstr "Keresés"
+
+#~ msgid "Select All"
+#~ msgstr "Összes kijelölése"
+
+#~ msgid "Clear Screen"
+#~ msgstr "Képernyő törlése"
+
+#~ msgid "Port Settings"
+#~ msgstr "Portbeállítások"
+
+#~ msgid "Signals"
+#~ msgstr "Jelek"
+
+#~ msgid "Open Port"
+#~ msgstr "Port megnyitása"
+
+#~ msgid "Close Port"
+#~ msgstr "Port lezárása"
+
+#~ msgid "Send Break"
+#~ msgstr "Break küldése"
+
+#~ msgid "A file is being sent"
+#~ msgstr "Fájl küldése folyamatban"
 
 #, fuzzy
 #~ msgid "--flow <Xon | RTS | RS-485> or -w : flow control (default none)\n"
@@ -1061,31 +1112,3 @@ msgstr "Fájl küldése folyamatban"
 #, c-format
 #~ msgid "Cannot find section %s\n"
 #~ msgstr "%s szekció nem található\n"
-
-#: data/menu.ui
-msgid "Backspace sends Ctrl+_H"
-msgstr "A Backspace Ctrl+_H-t küld"
-
-#. Translators: one entry per line, keep the order and the number of lines
-#: data/port_config_dialog.ui
-msgid ""
-"none\n"
-"odd\n"
-"even"
-msgstr ""
-"nincs\n"
-"páratlan\n"
-"páros"
-
-#. Translators: one entry per line, keep the order and the number of lines
-#: data/port_config_dialog.ui
-msgid ""
-"none\n"
-"RTS/CTS\n"
-"Xon/Xoff\n"
-"RS485-HalfDuplex(RTS)"
-msgstr ""
-"nincs\n"
-"RTS/CTS\n"
-"Xon/Xoff\n"
-"RS485-HalfDuplex(RTS)"

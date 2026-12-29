@@ -29,6 +29,7 @@
 #include "gtkterm_window.h"
 #include "gtkterm_terminal.h"
 #include "gtkterm_actions.h"
+#include "gtkterm_terminal_dialog.h"
 #include "gtkterm_search_bar.h"
 #include "gtkterm_hex_entry.h"
 #include "gtkterm_file_transfer.h"
@@ -230,6 +231,7 @@ static void apply_window_config (GtkTermWindow *window) {
 
   gtkterm_actions_set_accels (gtk_window_get_application (GTK_WINDOW (window)), !conf->disable_shortcuts);
   gtkterm_actions_update (window);
+  gtkterm_apply_theme (conf->theme);
 }
 
 /**
@@ -452,11 +454,12 @@ void gtkterm_window_show_about (GtkTermWindow *window) {
                           gtk_get_minor_version (), gtk_get_micro_version ());
 
   g_autoptr (GtkBuilder) builder = gtk_builder_new_from_resource ("/com/github/jeija/gtkterm/about_dialog.ui");
-  GtkAboutDialog *dialog = GTK_ABOUT_DIALOG (gtk_builder_get_object (builder, "about_dialog"));
+  GtkWindow *dialog = GTK_WINDOW (gtk_builder_get_object (builder, "about_dialog"));
+  GtkLabel *info = GTK_LABEL (gtk_builder_get_object (builder, "system_information"));
 
-  gtk_about_dialog_set_system_information (dialog, s->str);
-  gtk_window_set_transient_for (GTK_WINDOW (dialog), GTK_WINDOW (window));
-  gtk_window_present (GTK_WINDOW (dialog));
+  gtk_label_set_label (info, s->str);
+  gtk_window_set_transient_for (dialog, GTK_WINDOW (window));
+  gtk_window_present (dialog);
 
   g_string_free (s, TRUE);
   g_free (os_name);

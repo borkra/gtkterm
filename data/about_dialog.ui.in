@@ -1,28 +1,140 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!-- SPDX-License-Identifier: GPL-3.0-or-later -->
 <interface>
-  <object class="GtkAboutDialog" id="about_dialog">
+  <object class="GtkWindow" id="about_dialog">
+    <property name="title" translatable="yes">About GTKTerm</property>
     <property name="modal">1</property>
-    <property name="program-name">GTKTerm</property>
-    <property name="copyright">Copyright ©
-Julien Schmitt
+    <property name="destroy-with-parent">1</property>
+    <property name="default-width">400</property>
+    <child>
+      <object class="GtkShortcutController">
+        <child>
+          <object class="GtkShortcut">
+            <property name="trigger">Escape</property>
+            <property name="action">action(window.close)</property>
+          </object>
+        </child>
+      </object>
+    </child>
+    <child>
+      <object class="GtkScrolledWindow">
+        <property name="hscrollbar-policy">never</property>
+        <property name="propagate-natural-height">1</property>
+        <child>
+          <object class="GtkBox">
+            <property name="orientation">vertical</property>
+            <property name="spacing">6</property>
+            <property name="margin-top">18</property>
+            <property name="margin-bottom">18</property>
+            <property name="margin-start">18</property>
+            <property name="margin-end">18</property>
+            <child>
+              <object class="GtkImage">
+                <property name="resource">/com/github/jeija/gtkterm/gtkterm_128x128.png</property>
+                <property name="pixel-size">64</property>
+              </object>
+            </child>
+            <child>
+              <object class="GtkLabel">
+                <property name="label">GTKTerm</property>
+                <style><class name="title-1"/></style>
+              </object>
+            </child>
+            <child>
+              <object class="GtkLabel">
+                <property name="label">@VERSION@ (@RELEASE_DATE@)</property>
+                <style><class name="dim-label"/></style>
+              </object>
+            </child>
+            <child>
+              <object class="GtkLabel">
+                <property name="label" translatable="yes">GTKTerm is a simple GTK terminal used to communicate with the serial port.</property>
+                <property name="wrap">1</property>
+                <property name="justify">center</property>
+                <property name="max-width-chars">40</property>
+                <property name="margin-top">6</property>
+              </object>
+            </child>
+            <child>
+              <object class="GtkLinkButton">
+                <property name="label">github.com/wvdakker/gtkterm</property>
+                <property name="uri">https://github.com/wvdakker/gtkterm</property>
+                <property name="halign">center</property>
+              </object>
+            </child>
+            <child>
+              <object class="GtkLabel">
+                <property name="label" translatable="yes">Credits</property>
+                <property name="margin-top">12</property>
+                <style><class name="heading"/></style>
+              </object>
+            </child>
+            <child>
+              <object class="GtkBox">
+                <property name="halign">center</property>
+                <property name="spacing">24</property>
+                <child>
+                  <object class="GtkLabel">
+                    <property name="label">Julien Schmitt
 Zach Davis
 Florian Euchner
-Willem van den Akker
-Boris Krasnovskiy</property>
-    <property name="website">https://github.com/wvdakker/gtkterm</property>
-    <property name="website-label">https://github.com/wvdakker/gtkterm</property>
-    <property name="license-type">gpl-3-0</property>
-    <property name="version">@VERSION@ (@RELEASE_DATE@)</property>
-    <property name="comments" translatable="yes">GTKTerm is a simple GTK terminal used to communicate with the serial port.</property>
-    <property name="logo">resource:///com/github/jeija/gtkterm/gtkterm_48x48.png</property>
-    <property name="authors">Julien Schmitt
-Zach Davis
-Florian Euchner
-Willem van den Akker
-Stephan Enderlein
+Willem van den Akker</property>
+                    <property name="xalign">0</property>
+                    <property name="selectable">0</property>
+                  </object>
+                </child>
+                <child>
+                  <object class="GtkLabel">
+                    <property name="label">Stephan Enderlein
 Kevin Picot
 Jens Georg
 Boris Krasnovskiy</property>
+                    <property name="xalign">0</property>
+                    <property name="selectable">0</property>
+                  </object>
+                </child>
+              </object>
+            </child>
+            <child>
+              <object class="GtkLabel">
+                <property name="label" translatable="yes">Copyright © the GTKTerm contributors</property>
+                <property name="margin-top">12</property>
+                <property name="wrap">1</property>
+                <property name="justify">center</property>
+                <property name="max-width-chars">40</property>
+              </object>
+            </child>
+            <child>
+              <object class="GtkLabel">
+                <property name="label" translatable="yes">This program comes with absolutely no warranty.</property>
+                <property name="wrap">1</property>
+                <property name="justify">center</property>
+                <property name="max-width-chars">40</property>
+              </object>
+            </child>
+            <child>
+              <object class="GtkLinkButton">
+                <property name="label" translatable="yes">GNU General Public License, version 3 or later</property>
+                <property name="uri">https://www.gnu.org/licenses/gpl-3.0.html</property>
+                <property name="halign">center</property>
+              </object>
+            </child>
+            <child>
+              <object class="GtkLabel">
+                <property name="label" translatable="yes">System information</property>
+                <property name="margin-top">12</property>
+                <style><class name="heading"/></style>
+              </object>
+            </child>
+            <child>
+              <object class="GtkLabel" id="system_information">
+                <property name="halign">center</property>
+                <property name="selectable">1</property>
+              </object>
+            </child>
+          </object>
+        </child>
+      </object>
+    </child>
   </object>
 </interface>
